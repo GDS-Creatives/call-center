@@ -436,7 +436,9 @@ A fresh-context reviewer re-read the whole path. It **confirmed 8 of the 9 round
 
 ---
 
-## Phase F — Reports + Polish ⏸️ NOT STARTED
+## Phase F — Reports + Polish ⏸️ NOT STARTED (the build plan is written)
+
+**The full plan:** `docs/plans/PLAN_PHASE_F_REPORTS_AND_POLISH_2026-12-17.md`.
 
 | ID | Task | Test Gate |
 |---|---|---|
@@ -449,6 +451,14 @@ A fresh-context reviewer re-read the whole path. It **confirmed 8 of the 9 round
 
 **Gate:** Lighthouse a11y ≥ 95 on Command, Calls, Wallet · Client QA passes.  
 **Tests:** none new beyond phase-specific additions.
+
+> **Four things the plan settled that the spec left open.**
+> 1. **The Admin Reports export is broken today and the plan fixes it first.** `src/app/api/v1/reports/export/calls/route.ts` filters `WHERE c.agency_id = $1` with an admin's `agencyId = null` — and `c.agency_id = NULL` matches no row, so **a platform admin downloads an empty file**. It also **hard-codes 30 days** (ignoring the range the user picked) and **sums every invoice status** while the screen counts only *paid* ones — so **the download can disagree with the screen**. The plan routes every tab's export through the **same service call the table uses**, so the two cannot diverge, and reuses D5's 5,000-row cap + `X-Export-Truncated`.
+> 2. **An agent could read agency-wide money.** The `agent` role holds `reports:view` and the route filters by `agency_id`, so an agent could read their **whole agency's** call counts and revenue. F1 scopes the agent to **their own calls** and adds the missing **Reports nav item** for that role (the surface is currently undiscoverable).
+> 3. **A training gate that could pass itself.** `setup-status.ts` computes `trainingDone = tutorialCount === 0 || completed >= total`, so an agency with **no published tutorials** reports training as **complete**. F2 makes zero tutorials **"not started"**, not "done".
+> 4. **The `lint:ui` gate cannot see a per-file regression.** It enforces an **aggregate repository baseline** (266), so one file can gain ten inline styles while another loses ten and the gate still passes. F5 teaches the gate to fail **per file**, which is the only way a per-file zero is enforceable. (`src/app/dashboard/reports/page.tsx:145` still carries one today.)
+>
+> Also settled: **one money definition for the whole phase** (the canonical D5 finance service and the D7 judge own the numbers; a report never recomputes a charge and never contradicts the reconciliation verdict); **the leaderboard stays unshipped while D-41 is open** (the feed and the toast ship, the ranking does not); and **the two dead admin nav links stay dead** — `/dashboard/admin/logs` is Phase E's slot and `/dashboard/admin/compliance` is Phase G1's, so F fills neither.
 
 ---
 

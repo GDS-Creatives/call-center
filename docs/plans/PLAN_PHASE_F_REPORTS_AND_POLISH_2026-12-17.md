@@ -1,0 +1,258 @@
+# PLAN — Phase F: Reports + Polish
+
+**Date:** 17 December 2026
+**Status:** ⏸️ Not started — the build plan is written and ready.
+**Live queue:** `docs/WORKPLAN.md` → "Phase F" (F1–F6).
+**Master spec:** `docs/plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md` §F (F1–F6) + `docs/client/CLIENT_DECISIONS_2026-12-10.md` (the F6 decisions).
+**Effort:** ~5 dev-days.
+
+> **The headline finding.** Phase F is not "polish". Underneath F1's five-tab report host there is a **live money-reporting defect**: the Admin Reports export returns **an empty file to a platform admin**, because the query filters `WHERE c.agency_id = $1` with an admin's `agencyId = null` — and `c.agency_id = NULL` matches no row. Worse, the same export **ignores the range the user selected** (it hard-codes 30 days), **sums invoice totals across every invoice status** while the screen counts only *paid* ones, and has **no row cap and no truncation signal** — so the file an admin downloads can disagree with the numbers on the screen. Phase F fixes that first, because a report that contradicts the ledger is the one defect this phase must never ship.
+
+---
+
+## 1. What Phase F is for
+
+The client asked for the reporting to be a **real product**: five tabs, filters that stay put, a download on every tab, and the same quality of finish everywhere else (empty states, mobile, no inline styles).
+
+Three things make it hard:
+
+1. **A report must not become a second money truth.** Today four different surfaces compute "revenue" four different ways: the Reports summary (paid invoices only), the Reports export (all invoice statuses), Agent Earnings (pending invoice totals) and Top Performers (invoice totals with no status filter and **no agency scoping**). Phase F converges them on the canonical D5 finance service and the D7 reconciliation judge.
+2. **The export must match the screen.** Same range, same filters, same definitions, same cap — or the download is a lie.
+3. **The polish items are the visible ones.** An empty table that says "No data found", a training checkbox that ticks itself, a phone-width page that scrolls sideways.
+
+---
+
+## 2. What exists today (verified 2026-12-17)
+
+| Surface | State today |
+|---|---|
+| `src/app/dashboard/reports/page.tsx` | **One undifferentiated page.** A 7/30/90-day range, four stat cards, four charts, one CSV/XLSX export link. **No tab host, no per-tab export, no persistent filters.** |
+| `src/components/reports-charts.tsx` | Call Volume, Revenue, Conversion Rate, Avg Duration. Each empty state is literally **"No data yet."** — no icon, no CTA. |
+| `src/app/api/v1/reports/*/route.ts` | Five routes (`summary`, `calls-volume`, `revenue`, `conversion`, `duration`). Each takes only `days` and **issues its own SQL directly**. |
+| `src/app/api/v1/reports/export/calls/route.ts` | **The broken one.** See §3. |
+| `src/server/services/admin-finance.ts` | **The canonical money read.** D5 shipped it: filters, `normaliseMoneyColumns()`, the 5,000-row cap and `X-Export-Truncated`. Phase F reuses it rather than writing a second money query. |
+| `src/server/services/ledger-reconciliation.ts` | **The settlement judge.** The UI reads its verdicts; it never recalculates. Phase F must not recompute settlement either. |
+| `src/server/services/publisher-portal.ts` | Publisher Overview + Payouts aggregate the persisted `retreaver_calls.payout_cents`. The payout CSV is assembled **in the browser** — no XLSX, no truncation contract. |
+| `src/app/api/v1/agents/earnings/route.ts` | Sums **pending** invoice totals. |
+| `src/app/api/v1/agents/top-performers/route.ts` | Sums invoice totals **with no invoice-status filter and no agency scoping**. |
+| `src/app/dashboard/admin/dispositions/page.tsx` | The admin disposition review. The `sold` disposition already exists (`src/server/constants.ts`) and maps a lead to `converted` — but there is **no Closed Sale contract, entry path, feed, toast or leaderboard**. |
+| `src/server/services/setup-status.ts` | `trainingDone = tutorialCount === 0 \|\| completed >= total` — so an agency with **no published tutorials** reports training as **complete**. The `required` badge is badge-only and is excluded from the denominator. |
+| `src/components/empty-state.tsx` | Has **no icon** prop. |
+| `src/components/data-table.tsx` | Defaults to a bare **"No data found."** |
+| `src/server/services/permission-data.ts` | `admin → reports: ["manage"]`, `agent → reports: ["view"]`, `publisher → none`. |
+| `src/app/dashboard/layout.tsx` | **Only the admin nav has a Reports item.** Agents hold `reports:view` but have **no nav item** and cannot find the surface; publishers are excluded entirely. |
+
+---
+
+## 3. F1 — The five-tab report host
+
+### The tabs
+
+**Overview · Calls · Revenue · Agents · Publishers**, with the URL carrying the tab and the filters, so a link is shareable and the back button works.
+
+### The defect that must be fixed first: the export
+
+The current export route (`src/app/api/v1/reports/export/calls/route.ts`) has **four** problems, all confirmed by reading the code:
+
+| # | Problem | Consequence |
+|---|---|---|
+| 1 | `WHERE c.agency_id = $1` with an admin's `agencyId = null` | **A platform admin downloads an empty file.** `c.agency_id = NULL` matches nothing. |
+| 2 | `c.started_at >= NOW() - interval '30 days'` — hard-coded | **The export ignores the range the user picked** on the screen (7/30/90). |
+| 3 | `COALESCE(SUM(i.total_cents), 0)` over a `LEFT JOIN app.invoices` with **no status filter** | The export **sums every invoice status** while the summary screen counts **paid** invoices only — **the download and the screen disagree.** |
+| 4 | No row cap, no `X-Export-Truncated` | A large range produces an unbounded file. D5 already fixed this pattern for the Payments centre. |
+
+**The fix:** every tab's export is generated from **the same service call the tab's table uses**, with **the same filters**, so the two cannot diverge. The canonical machinery is already in the repo:
+
+- `src/lib/csv.ts` → `csvCell()` (formula-injection neutralisation) + `toCsv()`
+- `src/lib/excel.ts` → `toExcelBuffer()`
+- the D5 pattern → the **5,000-row cap** and the **`X-Export-Truncated`** response header
+
+**One money definition, used everywhere.** F1 introduces a single `src/server/services/reports.ts` (not yet written) that owns the metric definitions (calls, revenue, conversion, avg duration, per-agent, per-publisher) and reads them from the **canonical sources**: `admin-finance.ts` for money, the D7 judge's persisted verdicts for settlement, and `publisher-portal.ts`'s persisted `payout_cents` for publisher earnings. **A report never recomputes a charge.** The D7 three-era rule and the persisted `app.calls.buffer_charge_cents` stay authoritative — a report must never disagree with the reconciliation verdict.
+
+### The scope rules (this is where the current code is unsafe)
+
+| Caller | What they may see |
+|---|---|
+| Platform admin | **Every agency.** Today the admin gets nothing from the export — that is the bug. |
+| Agency head | **Their own agency.** |
+| Ordinary agent | **Their own calls only.** Today the agent holds `reports:view` and the route filters by `agency_id` — so an agent can read **agency-wide call counts and revenue**. That is an information leak and Phase F closes it. |
+| Publisher | **Their own calls and payouts only.** The publisher role has no `reports` permission today; F1 adds a scoped read, never a management one. |
+
+### The navigation gap
+
+Agents hold `reports:view` but have **no Reports nav item**, so the surface is undiscoverable. F1 adds the item for the agent role (and keeps the admin's). **The nav stays at 14 admin groups** — Reports is already one of them, so this is a new item inside an existing group, not a new group.
+
+### F1 acceptance
+
+- Five tabs; the tab and every filter survive a page reload and are shareable by URL.
+- **Every tab exports**, and the exported numbers **equal** the numbers on screen — proven by a test that renders the same fixture through both paths and compares them.
+- An admin's export is **not empty**; an agent's export contains **only their own** calls.
+- A report never contradicts the reconciliation verdict.
+
+---
+
+## 4. F2 — The training video
+
+**The defect:** `trainingDone = tutorialCount === 0 || completedTutorialCount >= tutorialCount`. An agency with **no published tutorials** therefore reports training as **complete** — the step ticks itself. A training gate that can be satisfied by having no training is not a gate.
+
+**The fix:**
+
+1. **Zero tutorials is NOT "done."** With no published tutorial the step is **"not started"**, not "done", and the copy says the agency has not published training yet.
+2. The Command page gains the training video surface (the spec's F2), with the progress recorded through the existing `app.tutorial_progress` machinery — `src/app/api/v1/tutorials/[id]/progress/route.ts` already persists it.
+3. Completing the video marks **setup step 4** done in `src/components/ui/setup-card.tsx`, and `setup-status.ts` keeps the one definition of "training done".
+
+**The `required` badge stays badge-only.** The existing comment in `setup-status.ts` is explicit: `required` is excluded from both the denominator and the go-live gate. That decision is not revisited here.
+
+---
+
+## 5. F3 — Empty states and copy
+
+The shared primitives are the fix, not a per-page patch.
+
+| File | Change |
+|---|---|
+| `src/components/empty-state.tsx` | Add an **icon** prop (the spec asks for icon + copy + CTA). |
+| `src/components/data-table.tsx` | The default empty state stops being the bare **"No data found."** — it becomes the shared `EmptyState` with an icon and a CTA. |
+| `src/components/reports-charts.tsx` | Each chart's empty state becomes a real one, not **"No data yet."** |
+| Command / Calls / Wallet | The remaining non-icon, non-CTA states are converted. |
+
+**Acceptance:** no surface ships a bare "No data" string. The rule is enforced by a test that walks the dashboard TSX for the banned strings, so it cannot regress.
+
+---
+
+## 6. F4 — The mobile pass (375px)
+
+The responsive groundwork exists (`FilterBar` becomes a sheet below 1023px; the Calls grid collapses; the console rail and wallet grid respond), but **nothing has been verified in a browser at 375px** — the claims are from reading the CSS, not from a rendered page.
+
+**F4 therefore starts with a browser pass, not a code change.** `test-worker` drives the real app at **375 / 768 / 1280px** on Command, Calls, Wallet and the new Reports host, and reports the real numbers: horizontal scroll, tap-target size, console/rail behaviour.
+
+**Acceptance:** no horizontal scroll at 375px on any of the four surfaces; the FilterBar collapses to a sheet; every tap target is ≥44px.
+
+---
+
+## 7. F5 — The inline-style sweep
+
+The committed baseline is **266** inline styles; the tree is at **250**. F5 drives the inline styles to **zero on every file Phase F touches** — not the whole repository (that is not F5's job, and the baseline gate stays).
+
+**The lint script's blind spot, fixed as part of F5.** `scripts/lint-ui.mjs` enforces an **aggregate repository baseline** (`lint-ui-baseline.json`), so a file can gain ten inline styles while another loses ten and the gate still passes. Its comment mentions a two-chart limit but the implementation only checks the four-Card limit. F5 makes the gate able to say **"this file regressed"**, which is the only way a per-file zero is enforceable.
+
+**Also fixed in the same pass:** `src/app/dashboard/reports/page.tsx:145` still carries an inline style.
+
+**Acceptance:** every Phase F file is at **zero** inline styles, and the gate fails on a per-file regression.
+
+---
+
+## 8. F6 — Closed Sale
+
+This is the largest F item and the one with the most client decisions attached.
+
+### What exists
+
+The `sold` disposition already exists (`src/server/constants.ts`) and maps a lead to `converted`. The admin disposition review page exists. The outbox + notification infrastructure exists. What does **not** exist: a Closed Sale contract, an entry path, a feed, a toast, a timestamp disclosure, or a leaderboard.
+
+### What the client answered (2026-12-10)
+
+**Both** a **new admin entry** *and* a **status change on an existing lead**, plus **agent-recorded sales**, a **platform-wide notification feed** — *"Congratulations to \<agent\>…"*, visible to **every agent on next login** — with **relative timestamps randomised within 2 min – 7 h** (stable per sale), **plus a leaderboard**.
+
+### What is still open
+
+| Decision | Status | Consequence for the build |
+|---|---|---|
+| **D-41 — the leaderboard** | **Not approved.** | The feed and the notification ship **independently**. **No ranking is shipped** until the client says yes. |
+| **D-40 — the timestamp disclosure** | **Not confirmed.** | The relative timestamp is randomised and stable per sale. Whether the **exact** timestamp is disclosed (and to whom) is **not decided** — so the exact timestamp is **not exposed** in the feed yet. |
+
+### The build
+
+1. **The contract.** The existing `sold` disposition is mapped explicitly to the client's "Closed" — rather than inventing a parallel concept. The disposition row gains the missing facts the client's model needs: the **product**, the **carrier**, and the **sale timestamp**.
+2. **Two entry paths.** The **admin entry** (new) and the **status change on an existing lead** — plus **agent-recorded sales**, which is a third path and needs its own permission: an agent may record a sale for **their own** lead, never for another agent's.
+3. **The feed.** A platform-wide feed row ("Congratulations to \<agent\>…"), delivered through the **existing outbox** so it is exactly-once and viewer-scoped — and visible to every agent **on next login**.
+4. **The toast.** Fires on the disposition becoming Closed.
+5. **The relative timestamp.** Randomised within **2 min – 7 h**, **stable per sale** — the randomisation is derived from the sale id (a hash), so it is stable across reloads and devices without a stored random value.
+
+**Money:** a Closed Sale **does not move money**. It is a disposition and a notification. The invoice/ledger paths are untouched.
+
+---
+
+## 9. The build order — six slices
+
+| Slice | What | Why it is its own slice |
+|---|---|---|
+| **F1a** | The reporting service (one metric definition) + the export defect + the scope rules | The money definitions and the export correctness must be right **before** any chart is drawn. |
+| **F1b** | The five-tab host, the panels, the per-tab exports, the nav items | A UI layer over a service that is already proven. |
+| **F2 + F3** | The training video + the shared empty-state/copy pass | Independent of each other; both are small and share the primitives. |
+| **F4 + F5** | The browser mobile pass + the per-file inline-style sweep | Both need the finished screens, and both are verified in a real browser. |
+| **F6** | The Closed Sale contract, the entry paths, the feed, the toast | The largest item, and the one with the open client decisions — built so the **open parts are switches**, not blockers. |
+
+**Nothing in Phase F moves money.** The four live money gates are re-run after Phase F, **one at a time**.
+
+---
+
+## 10. Tests
+
+| Suite | What it proves |
+|---|---|
+| `reports.test.ts` | The metric definitions; **the exported rows equal the displayed rows** for every tab and every filter combination. |
+| `reports-export.test.ts` | An admin's export is **not empty**; an agent's export contains **only their own** calls; the range and filters are honoured; the 5,000-row cap and `X-Export-Truncated` work; the CSV is formula-injection safe. |
+| `reports-scope.test.ts` | An agent cannot read another agent's or the agency's aggregate numbers; a publisher sees only its own. |
+| `setup-status.test.ts` (extended) | **Zero published tutorials is NOT "training done"**; completing the video marks step 4 done. |
+| `empty-state.test.ts` | No dashboard surface ships a bare "No data" string; `EmptyState` renders the icon; `DataTable`'s default empty state is the shared one. |
+| `closed-sale.test.ts` | The disposition contract; the agent may record a sale **only for their own** lead; the feed row is written **once**; the relative timestamp is **stable per sale** and inside the 2 min – 7 h window; **the leaderboard is absent** while D-41 is open. |
+| `lint-ui` (extended) | A per-file inline-style regression **fails** the gate. |
+| Playwright (375/768/1280px) | No horizontal scroll; the FilterBar collapses to a sheet; tap targets ≥44px. |
+
+---
+
+## 11. The Phase F gate
+
+```
+npm run typecheck          # 0 errors
+npx vitest run             # green — baseline 1609 passed / 5 skipped / 179 files, never below
+npm run build              # clean
+npm run lint:ui            # PASS, and every Phase F file at ZERO inline styles
+npm run audit:docs         # 0 broken references
+npm run check:migrations   # PASS
+npm run migrate:dry-run    # PASS
+npm run verify:money       # PASS — 40 checks
+npm run verify:money:replay# PASS — 42 checks
+npm run verify:credits     # PASS — 43 checks
+npm run verify:reconciliation # PASS — 29 checks
+Lighthouse a11y ≥ 95       # Command, Calls, Wallet (+ the new Reports host)
+Client QA                  # passes
+python scripts/graphify-update.py
+```
+
+---
+
+## 12. The risks worth naming now
+
+| Risk | Why it matters | What we do about it |
+|---|---|---|
+| **A report that disagrees with the screen** | The client downloads a file that does not match what they were looking at. | **One service, one definition.** The export is generated from the same call the table uses, and a test compares them row for row. |
+| **A second money truth** | Four surfaces already compute "revenue" four ways. | The canonical D5 finance service and the D7 judge own the numbers; F1 reads them and **never recomputes a charge**. |
+| **An agent reading agency-wide money** | The `agent` role holds `reports:view`, and the current route filters by agency. | The scope rules in §3 are enforced server-side and tested. |
+| **An unbounded export** | A large range produces a file with no cap. | The D5 pattern — 5,000-row cap + `X-Export-Truncated`. |
+| **A training gate that passes itself** | Zero tutorials currently reads as "training complete". | Zero tutorials is **"not started"**, and the setup card says so. |
+| **A lint gate that cannot see a regression** | An aggregate baseline lets one file regress while another improves. | The gate learns to fail **per file**. |
+| **Shipping a leaderboard the client did not approve** | Ranking agents is a product decision, not an implementation detail. | **D-41 stays open** → the feed and the toast ship; the ranking does not. |
+
+---
+
+## 13. Explicit non-goals for Phase F
+
+- **No money moves.** Phase F reads and reports; it never writes a ledger row, an invoice or a wallet entry.
+- **No settlement recalculation.** The D7 judge owns the verdict, the three eras stay authoritative, and the persisted `buffer_charge_cents` still wins over a mutable current price.
+- **No new admin nav group.** Reports already exists; F1 adds an item inside it and keeps the admin at 14 groups.
+- **No Phase E or Phase G work.** The Admin Logs slot (`/dashboard/admin/logs`) is Phase E's; the Compliance slot (`/dashboard/admin/compliance`) is Phase G1's. **Both stay dead links until their own phase ships** — F does not fill either.
+- **No leaderboard.** D-41 is open.
+
+---
+
+## 14. Where this plan lives
+
+| File | What it holds |
+|---|---|
+| **this file** | The full Phase F build plan. |
+| `docs/WORKPLAN.md` → "Phase F" | The live queue: the task table, the gate, the effort. |
+| `docs/PROGRESS.md` | The append-only log — one line per slice as it ships. |
+| `docs/plans/PLAN_PHASE_E_LOGS_AND_AGENT_360_2026-12-16.md` | The Phase E plan (runs before this one). |
+| `docs/plans/PLAN_PHASE_G_DEFERRED_INTEGRATIONS_2026-12-16.md` | The Phase G plan (runs last, after this one). |
