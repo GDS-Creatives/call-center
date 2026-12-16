@@ -234,19 +234,25 @@ export async function findRoutableAgentId(input: {
     ORDER BY a.priority ASC, a.last_assigned_at ASC NULLS FIRST
     LIMIT 1`;
   const queryArgs = [...params, input.campaignId];
+  const lockEnforced = isFundingLockEnforced();
   try {
-    // The lock clause references `app.agent_last_funding_at()` (migration
-    // 0092). When the migration has not been applied yet the query is retried
-    // WITHOUT the lock — a missing migration must never take the ping path
-    // down. The retry is logged, so the skew is visible.
-    const agent = await queryOne<{ id: string }>(sql(isFundingLockEnforced()), queryArgs);
+    // With enforcement off the lock clause is never built, so a failure in
+    // the D8 database function cannot affect the publisher ping path.
+    const agent = await queryOne<{ id: string }>(sql(lockEnforced), queryArgs);
     return agent?.id ?? null;
   } catch (e) {
+    // With enforcement off there is no D8 expression in the query, so this is
+    // an ordinary agent-read failure and must not be hidden by a retry.
+    if (!lockEnforced) throw e;
     const code = (e as { code?: string })?.code;
-    if (code !== "42883" && code !== "42P01") throw e;
     console.warn(
-      "[ping] funding lock unavailable (migration 0092 not applied) — ping without the lock",
+      code === "42883" || code === "42P01"
+        ? "[ping] funding lock unavailable (migration 0092 not applied) — ping without the lock"
+        : "[ping] funding lock read failed — ping without the lock",
     );
+    // A locked read can fail for ANY reason (missing migration, permission,
+    // reset connection, timeout). Retry without the lock so D8 never takes the
+    // publisher ping path down; an unknown lock state must never lock an agent.
     const agent = await queryOne<{ id: string }>(sql(false), queryArgs);
     return agent?.id ?? null;
   }

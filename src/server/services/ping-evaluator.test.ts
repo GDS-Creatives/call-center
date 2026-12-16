@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const queryOneMock = vi.fn<(sql: string, params?: unknown[]) => any>();
 const queryMock = vi.fn<(sql: string, params?: unknown[]) => any>(async () => [
@@ -172,6 +172,61 @@ describe("evaluatePing", () => {
     const [sql, params] = queryOneMock.mock.calls[1] as [string, unknown[]];
     expect(sql).toContain("$1::uuid[] IS NULL");
     expect(params[0]).toBeNull();
+  });
+
+  describe("D8 funding-lock fail-open", () => {
+    const originalFundingLockEnforcement = process.env.FUNDING_LOCK_ENFORCEMENT;
+    let warnSpy: ReturnType<typeof vi.spyOn> | undefined;
+
+    beforeEach(() => {
+      process.env.FUNDING_LOCK_ENFORCEMENT = "false";
+    });
+
+    afterEach(() => {
+      if (originalFundingLockEnforcement === undefined) {
+        delete process.env.FUNDING_LOCK_ENFORCEMENT;
+      } else {
+        process.env.FUNDING_LOCK_ENFORCEMENT = originalFundingLockEnforcement;
+      }
+      warnSpy?.mockRestore();
+      warnSpy = undefined;
+    });
+
+    it("does not build the D8 lock SQL when enforcement is off", async () => {
+      queryOneMock
+        .mockResolvedValueOnce(activeCampaign)
+        .mockResolvedValueOnce({ id: "agent-9" });
+
+      const result = await evaluatePing({ did: "+15550000000", caller: "+13125551234" });
+
+      expect(result).toMatchObject({ decision: "accept", agentId: "agent-9" });
+      const [sql] = queryOneMock.mock.calls[1] as [string, unknown[]];
+      expect(sql).not.toContain("app.agent_last_funding_at");
+    });
+
+    it("retries without the lock after any non-migration D8 read error", async () => {
+      process.env.FUNDING_LOCK_ENFORCEMENT = "true";
+      queryOneMock.mockImplementation(async (sql: string) => {
+        if (sql.includes("FROM app.phone_numbers")) return activeCampaign;
+        if (sql.includes("app.agent_last_funding_at")) {
+          const error = new Error("connection terminated");
+          (error as { code?: string }).code = "08006";
+          throw error;
+        }
+        return { id: "agent-9" };
+      });
+      warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+      const result = await evaluatePing({ did: "+15550000000", caller: "+13125551234" });
+
+      expect(result).toMatchObject({ decision: "accept", agentId: "agent-9" });
+      expect(queryOneMock).toHaveBeenCalledTimes(3);
+      const lockedSql = queryOneMock.mock.calls[1][0] as string;
+      const fallbackSql = queryOneMock.mock.calls[2][0] as string;
+      expect(lockedSql).toContain("app.agent_last_funding_at");
+      expect(fallbackSql).not.toContain("app.agent_last_funding_at");
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("funding lock"));
+    });
   });
 });
 

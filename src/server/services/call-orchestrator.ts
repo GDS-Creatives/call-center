@@ -377,14 +377,19 @@ export async function processProviderEvent(event: NormalizedProviderEvent) {
  * The per-candidate eligibility read: the wallet balance, the subscription /
  * postpaid legs and the D8 funding lock.
  *
- * MIGRATION SKEW: the lock expression calls `app.agent_last_funding_at()`
- * (migration 0092). When the migration has not been applied yet the query is
- * retried WITHOUT the lock — a missing migration must never take routing
- * down. The retry is logged, so the skew is visible.
+ * ENFORCEMENT OFF: the lock SQL is not built at all. An ordinary database
+ * role failure inside the D8 function therefore cannot affect routing while
+ * the feature is off.
+ *
+ * ENFORCEMENT ON: if the locked read fails for ANY reason — a missing
+ * migration, a permission error, a reset connection or a timeout — retry once
+ * WITHOUT the lock. A D8 failure must never take routing down, and an unknown
+ * lock state must never lock a live agent out of calls.
  */
 async function readCandidateEligibility(
   agentIds: string[],
   client?: PoolClient,
+  lockEnforced = isFundingLockEnforced(),
 ): Promise<Array<{
   id: string;
   wallet_cents: string;
@@ -409,12 +414,16 @@ async function readCandidateEligibility(
     FROM app.agents a
     WHERE a.id = ANY($1::uuid[])`;
   try {
-    return await query(sql(true), [agentIds], client);
+    return await query(sql(lockEnforced), [agentIds], client);
   } catch (e) {
+    // With enforcement off there is no D8 expression in the query, so this is
+    // an ordinary eligibility-read failure and must not be hidden by a retry.
+    if (!lockEnforced) throw e;
     const code = (e as { code?: string })?.code;
-    if (code !== "42883" && code !== "42P01") throw e;
     console.warn(
-      "[routeCall] funding lock unavailable (migration 0092 not applied) — routing without the lock",
+      code === "42883" || code === "42P01"
+        ? "[routeCall] funding lock unavailable (migration 0092 not applied) — routing without the lock"
+        : "[routeCall] funding lock read failed — routing without the lock",
     );
     return await query(sql(false), [agentIds], client);
   }
@@ -523,14 +532,14 @@ export async function routeCall(callId: string, options: { client?: PoolClient; 
   // cost them $1, and the reveal was blocked after they had already handled
   // it. Routing and charging can never disagree about the price.
   const priceCents = walletPriceCents(bidOverride?.price_cents ?? campaign?.price_cents ?? null);
+  // D8: the computed lock is only APPLIED while the enforcement flag is on.
+  // Read the flag BEFORE the eligibility query so the lock SQL is never even
+  // built while enforcement is off.
+  const lockEnforced = isFundingLockEnforced();
   const eligibilityRows = availableAgents.length > 0
-    ? await readCandidateEligibility(availableAgents.map((a) => a.id), client)
+    ? await readCandidateEligibility(availableAgents.map((a) => a.id), client, lockEnforced)
     : [];
   const eligibility = new Map(eligibilityRows.map((r) => [r.id, r]));
-  // D8: the computed lock is only APPLIED while the enforcement flag is on.
-  // While it is off the lock is still computed and reported, but no agent is
-  // taken out of routing.
-  const lockEnforced = isFundingLockEnforced();
 
   // P1.2 live-for-campaign: only agents live for THIS campaign may ring.
   // Legacy: if nobody ever selected this campaign, treat as open (all pass).

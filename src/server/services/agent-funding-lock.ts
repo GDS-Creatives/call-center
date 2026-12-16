@@ -69,8 +69,15 @@ export function isFundingLockEnforced(): boolean {
 
 export interface FundingLockState {
   agentId: string;
-  /** The agent's own pot balance (never the agency pot). */
-  balanceCents: number;
+  /**
+   * The agent's own pot balance (never the agency pot).
+   * `null` means UNKNOWN — the balance could not be read. An unknown balance
+   * is never treated as zero: a failed read must not look like an empty
+   * wallet, because an empty wallet is what makes an agent lock-eligible.
+   */
+  balanceCents: number | null;
+  /** Whether the balance was actually read (`false` = the read failed). */
+  balanceKnown: boolean;
   /** The newest funding row in the agent's pot — null when never funded. */
   lastFundingAt: string | null;
   /** When the funding clock started: the last funding, else `agents.created_at`. */
@@ -117,12 +124,21 @@ export function daysSinceFunding(
  *
  * "Skip if balance > 0" is a SEPARATE condition from the clock — a pot that
  * holds money is never locked, however old the last funding was.
+ *
+ * AN UNKNOWN BALANCE LOCKS NOBODY. `balanceCents === null` means the balance
+ * could not be read (a database error, a missing migration). Treating an
+ * unknown balance as zero would make a healthy agent lock-eligible on a
+ * transient error — which is exactly the "fail closed on a read error" defect
+ * an independent review caught. So an unknown balance produces neither a lock
+ * nor a warning: an unknown balance must never take a working agent out of
+ * the rota, and must never cry wolf with a false warning either.
  */
 export function evaluateFundingLock(input: {
-  balanceCents: number;
+  balanceCents: number | null;
   daysSinceFunding: number | null;
 }): { fundingLocked: boolean; fundingWarning: boolean } {
   const { balanceCents, daysSinceFunding: days } = input;
+  if (balanceCents == null) return { fundingLocked: false, fundingWarning: false };
   // A negative balance is not "funded" either — it is locked, not skipped.
   const positivelyFunded = balanceCents > 0;
   const fundingLocked = !positivelyFunded && days != null && days >= FUNDING_LOCK_DAYS;
@@ -148,14 +164,22 @@ export function fundingLockSql(agentAlias = "a", lockDays = FUNDING_LOCK_DAYS): 
 /**
  * The funding state of ONE agent, derived from the ledger.
  *
- * Fails OPEN on an unknown clock: if the ledger read fails (for example the
- * migration has not been applied yet), the agent is NOT locked — an unknown
- * clock must never lock a live agent out of calls.
+ * Fails OPEN on an unknown clock OR an unknown balance: if either read fails
+ * (for example the migration has not been applied yet, or the database is
+ * briefly unreachable), the agent is NOT locked — an unknown balance or an
+ * unknown clock must never lock a live agent out of calls, and must never
+ * produce a false warning.
  */
 export async function fundingLockState(agentId: string): Promise<FundingLockState> {
   const enforcementEnabled = isFundingLockEnforced();
-  const [balanceCents, funding] = await Promise.all([
-    walletEntries.fundingBalanceByAgent(agentId).catch(() => 0),
+  const [balance, funding] = await Promise.all([
+    // The balance read is NOT allowed to degrade to 0: 0 is a real, meaningful
+    // balance (an empty wallet), and treating a FAILED read as 0 would make a
+    // funded agent look empty — and therefore lock-eligible.
+    walletEntries.fundingBalanceByAgent(agentId).then(
+      (value) => ({ known: true as const, value }),
+      () => ({ known: false as const, value: null as number | null }),
+    ),
     walletEntries.lastFundingAt(agentId).then(
       (value) => ({ known: true as const, value }),
       () => ({ known: false as const, value: null as string | null }),
@@ -173,11 +197,15 @@ export async function fundingLockState(agentId: string): Promise<FundingLockStat
   }
 
   const days = funding.known ? daysSinceFunding(clockStart) : null;
-  const verdict = evaluateFundingLock({ balanceCents, daysSinceFunding: days });
+  const verdict = evaluateFundingLock({
+    balanceCents: balance.known ? balance.value : null,
+    daysSinceFunding: days,
+  });
 
   return {
     agentId,
-    balanceCents,
+    balanceCents: balance.known ? balance.value : null,
+    balanceKnown: balance.known,
     lastFundingAt: funding.known ? funding.value : null,
     clockStart,
     daysSinceFunding: days,
@@ -211,6 +239,8 @@ export function fundingNoticeId(topic: string, agentId: string, cycle: string): 
 interface FundingStateRow {
   agent_id: string;
   agency_id: string | null;
+  /** The signed-in user the agent row belongs to — the notice addressee. */
+  user_id: string | null;
   balance_cents: string | number;
   last_funding_at: string | null;
   clock_start: string | null;
@@ -254,7 +284,7 @@ export async function sweepFundingLocks(): Promise<FundingLockSweepResult> {
     // from the same function the app reads — so the sweep and the app can
     // never disagree about who is locked.
     states = await query<FundingStateRow>(
-      `SELECT f.agent_id, f.agency_id, f.balance_cents, f.last_funding_at,
+      `SELECT f.agent_id, f.agency_id, a.user_id, f.balance_cents, f.last_funding_at,
               f.clock_start, f.days_since_funding, f.funding_locked
          FROM app.agent_funding_state f
          JOIN app.agents a ON a.id = f.agent_id
@@ -304,6 +334,14 @@ export async function sweepFundingLocks(): Promise<FundingLockSweepResult> {
     const cycles = written.get(agentId) ?? new Map<string, Set<string>>();
     const already = cycles.get(cycle) ?? new Set<string>();
 
+    // The notice is addressed to the OWNING agent. A funding notice carries
+    // per-agent money facts, so it must never be readable by every viewer in
+    // the agency — `app.outbox` rows without a personal addressee are shown to
+    // every agency viewer. When the agent row has no user (a profile with no
+    // signed-in account), the agent id is used as the addressee token: no user
+    // matches it, so only a platform admin ever sees the notice.
+    const addressee = state.user_id ?? agentId;
+
     // The day-10 warning: the notice period before the lock.
     const inWarningWindow =
       balanceCents <= 0 && days != null && days >= FUNDING_WARNING_DAYS && days < FUNDING_LOCK_DAYS;
@@ -316,9 +354,9 @@ export async function sweepFundingLocks(): Promise<FundingLockSweepResult> {
         cycle,
         payload: {
           agent_id: agentId,
+          userId: addressee,
           cycle,
           days_since_funding: days,
-          balance_cents: balanceCents,
           message: `No funding for ${Math.floor(days)} days — add funds to keep taking calls.`,
           href: "/dashboard/wallet/agent",
         },
@@ -339,9 +377,9 @@ export async function sweepFundingLocks(): Promise<FundingLockSweepResult> {
         cycle,
         payload: {
           agent_id: agentId,
+          userId: addressee,
           cycle,
           days_since_funding: days,
-          balance_cents: balanceCents,
           message: "Locked — add funds to unlock automatically.",
           href: "/dashboard/wallet/agent",
         },
@@ -366,6 +404,7 @@ export async function sweepFundingLocks(): Promise<FundingLockSweepResult> {
         cycle: oldCycle,
         payload: {
           agent_id: agentId,
+          userId: addressee,
           cycle: oldCycle,
           unlocked_by_cycle: cycle,
           message: "Funds received — your account is unlocked.",

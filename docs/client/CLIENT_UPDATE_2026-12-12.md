@@ -146,7 +146,7 @@ Everything below was run on the current build against the live database, not est
 | Check | Result |
 |---|---|
 | Type checking | **0 errors** |
-| Automated tests | **1577 passed, 5 skipped, 0 failures** (176 test files) |
+| Automated tests | **1609 passed, 5 skipped, 0 failures** (179 test files) |
 | Production build | **Clean** — 185 pages |
 | Design/UI gate | **Passed** — no text under 13px, no hard-coded colours in the console, no nested cards |
 | Documentation links | **Passed** — 0 broken references |

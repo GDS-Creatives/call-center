@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mockProvider } from "@/domain/telephony";
 
 const {
@@ -727,5 +727,145 @@ describe("handleNoAnswer — failover claims", () => {
       expect.objectContaining({ ended_at: expect.any(String), routing_snapshot: expect.objectContaining({ triedAgentIds: ["a", "agent-1"] }) }),
       undefined,
     );
+  });
+});
+
+describe("routeCall — D8 funding-lock fail-open", () => {
+  const originalFundingLockEnforcement = process.env.FUNDING_LOCK_ENFORCEMENT;
+  let warnSpy: ReturnType<typeof vi.spyOn> | undefined;
+
+  function eligibleRows(ids: string[]) {
+    return ids.map((id) => ({
+      id,
+      wallet_cents: "100000",
+      has_sub: false,
+      agency_postpaid: false,
+      funding_locked: false,
+    }));
+  }
+
+  beforeEach(async () => {
+    process.env.FUNDING_LOCK_ENFORCEMENT = "false";
+    findByIdMock.mockResolvedValue(makeCall({ state: "routing" }));
+    campaignFindByIdMock.mockResolvedValue({
+      id: "campaign-1",
+      price_cents: 100,
+      routing_strategy: "priority",
+      allowed_endpoints: ["webrtc"],
+      target_states: [],
+      required_license: null,
+      required_skills: [],
+    });
+    findAvailableMock.mockResolvedValue([liveAgent("agent-1")]);
+    findLiveAgentIdsMock.mockResolvedValue(null);
+
+    const { query: dbQuery } = await import("@/server/db");
+    vi.mocked(dbQuery).mockReset();
+    vi.mocked(dbQuery).mockImplementation(async (sql: string, params?: unknown[]) => {
+      if (!sql.includes("wallet_cents")) return [];
+      const ids = (params?.[0] as string[]) ?? [];
+      return eligibleRows(ids);
+    });
+  });
+
+  afterEach(() => {
+    if (originalFundingLockEnforcement === undefined) {
+      delete process.env.FUNDING_LOCK_ENFORCEMENT;
+    } else {
+      process.env.FUNDING_LOCK_ENFORCEMENT = originalFundingLockEnforcement;
+    }
+    warnSpy?.mockRestore();
+    warnSpy = undefined;
+  });
+
+  it("does not build the D8 lock SQL when enforcement is off", async () => {
+    const { query: dbQuery } = await import("@/server/db");
+
+    const result = await routeCall("call-1");
+
+    expect(result.selected).toBe("agent-1");
+    const eligibilityQueries = (dbQuery as ReturnType<typeof vi.fn>).mock.calls.filter(
+      (call: unknown[]) => typeof call[0] === "string" && (call[0] as string).includes("wallet_cents"),
+    );
+    expect(eligibilityQueries).toHaveLength(1);
+    expect(eligibilityQueries[0][0]).not.toContain("app.agent_last_funding_at");
+  });
+
+  it("builds the D8 lock SQL when enforcement is on", async () => {
+    process.env.FUNDING_LOCK_ENFORCEMENT = "true";
+    const { query: dbQuery } = await import("@/server/db");
+
+    const result = await routeCall("call-1");
+
+    expect(result.selected).toBe("agent-1");
+    const eligibilityQueries = (dbQuery as ReturnType<typeof vi.fn>).mock.calls.filter(
+      (call: unknown[]) => typeof call[0] === "string" && (call[0] as string).includes("wallet_cents"),
+    );
+    expect(eligibilityQueries).toHaveLength(1);
+    expect(eligibilityQueries[0][0]).toContain("app.agent_last_funding_at");
+  });
+
+  it("retries without the lock after any non-migration D8 read error", async () => {
+    process.env.FUNDING_LOCK_ENFORCEMENT = "true";
+    const { query: dbQuery } = await import("@/server/db");
+    let failedLockedQuery = false;
+    vi.mocked(dbQuery).mockImplementation(async (sql: string, params?: unknown[]) => {
+      if (!sql.includes("wallet_cents")) return [];
+      if (sql.includes("app.agent_last_funding_at") && !failedLockedQuery) {
+        failedLockedQuery = true;
+        const error = new Error("connection terminated");
+        (error as { code?: string }).code = "08006";
+        throw error;
+      }
+      const ids = (params?.[0] as string[]) ?? [];
+      return eligibleRows(ids);
+    });
+    warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const client = { query: vi.fn() } as any;
+
+    const result = await routeCall("call-1", { client });
+
+    // The fallback is fail-open: the candidate is not treated as locked.
+    expect(result.selected).toBe("agent-1");
+    const eligibilityQueries = (dbQuery as ReturnType<typeof vi.fn>).mock.calls.filter(
+      (call: unknown[]) => typeof call[0] === "string" && (call[0] as string).includes("wallet_cents"),
+    ) as Array<[string, unknown[], unknown]>;
+    expect(eligibilityQueries).toHaveLength(2);
+    expect(eligibilityQueries[0][0]).toContain("app.agent_last_funding_at");
+    expect(eligibilityQueries[1][0]).not.toContain("app.agent_last_funding_at");
+    // The retry keeps the same arguments and the same database client.
+    expect(eligibilityQueries[1][1]).toEqual(eligibilityQueries[0][1]);
+    expect(eligibilityQueries[1][2]).toBe(eligibilityQueries[0][2]);
+    expect(eligibilityQueries[1][2]).toBe(client);
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("funding lock"));
+  });
+
+  it("keeps the migration-skew retry for SQLSTATE 42883", async () => {
+    process.env.FUNDING_LOCK_ENFORCEMENT = "true";
+    const { query: dbQuery } = await import("@/server/db");
+    let failedLockedQuery = false;
+    vi.mocked(dbQuery).mockImplementation(async (sql: string, params?: unknown[]) => {
+      if (!sql.includes("wallet_cents")) return [];
+      if (sql.includes("app.agent_last_funding_at") && !failedLockedQuery) {
+        failedLockedQuery = true;
+        const error = new Error("function app.agent_last_funding_at does not exist");
+        (error as { code?: string }).code = "42883";
+        throw error;
+      }
+      const ids = (params?.[0] as string[]) ?? [];
+      return eligibleRows(ids);
+    });
+    warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+    const result = await routeCall("call-1");
+
+    expect(result.selected).toBe("agent-1");
+    const eligibilityQueries = (dbQuery as ReturnType<typeof vi.fn>).mock.calls.filter(
+      (call: unknown[]) => typeof call[0] === "string" && (call[0] as string).includes("wallet_cents"),
+    );
+    expect(eligibilityQueries).toHaveLength(2);
+    expect(eligibilityQueries[0][0]).toContain("app.agent_last_funding_at");
+    expect(eligibilityQueries[1][0]).not.toContain("app.agent_last_funding_at");
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("migration 0092"));
   });
 });

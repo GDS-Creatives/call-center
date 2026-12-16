@@ -52,6 +52,7 @@ docs/
 |---|---|
 | `plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md` | **The master spec.** Decisions, flows, Phases 0–F + G, §10 decisions register. This is what `WORKPLAN.md` implements. |
 | `plans/PLAN_C7_BUFFER_CHARGE_2026-12-14.md` | **The Phase C7 plan** — the atomic buffer-crossing caller-ID charge: the client's contract, decisions D1–D9 (D6 = a subscription covers the call), the slices, and the risks. |
+| `plans/PLAN_PHASE_E_LOGS_AND_AGENT_360_2026-12-16.md` | **The Phase E plan** — the log centre and Agent 360: the `access_logs` and `webhook_events` migrations (0081, 0082), the honest IP resolver, the one canonical writer per evidence kind, the four Admin Logs tabs, Agent 360's six tabs and the derived fraud rules, and the 180-day purge + storage guard. **Four reviewable slices.** |
 | `plans/PLAN_PHASE_G_DEFERRED_INTEGRATIONS_2026-12-16.md` | **The Phase G plan** — the six deferred integrations (Didit identity, PandaDoc e-sign, Meta Pixel/CAPI, GoHighLevel, publisher provisioning, the agreement evidence trail): the four governing rules, the build order, the exact migrations (0083, 0094, 0095, 0096), the flags, the risks, and the client asks. **Runs last, after Phase F.** |
 | `plans/script-framework-extracted.txt` | Raw text extraction of the client's Final Expense sales-script framework (source material, not a spec) |
 

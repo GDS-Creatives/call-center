@@ -5,7 +5,13 @@ const queryMock = vi.hoisted(() =>
 );
 
 vi.mock("@/server/repositories", () => ({
-  walletEntries: { sumEffectiveByAgent: vi.fn() },
+  walletEntries: {
+    sumEffectiveByAgent: vi.fn(),
+    // D8: the funding lock reads the agent's own pot balance and its last
+    // funding row. Both must be mockable so the lock path can be exercised.
+    fundingBalanceByAgent: vi.fn(),
+    lastFundingAt: vi.fn(),
+  },
   agentSubscriptions: { findActiveByAgent: vi.fn() },
   agents: { findById: vi.fn() },
   agentCampaignSelections: { getLiveCampaignIds: vi.fn() },
@@ -38,6 +44,8 @@ function liveCampaigns(...prices: Array<number | null>) {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(walletEntries.sumEffectiveByAgent).mockResolvedValue(0);
+  vi.mocked(walletEntries.fundingBalanceByAgent).mockResolvedValue(0);
+  vi.mocked(walletEntries.lastFundingAt).mockResolvedValue(null);
   vi.mocked(agentSubscriptions.findActiveByAgent).mockResolvedValue(null);
   vi.mocked(queryOne).mockResolvedValue(null);
   vi.mocked(agents.findById).mockResolvedValue({
@@ -45,6 +53,9 @@ beforeEach(() => {
   } as never);
   vi.mocked(agentCampaignSelections.getLiveCampaignIds).mockResolvedValue(["camp-1"]);
   queryMock.mockImplementation(async () => []);
+  // D8's enforcement flag defaults OFF. Every test that cares sets it
+  // explicitly, and the flag is read from the environment on every call.
+  delete process.env.FUNDING_LOCK_ENFORCEMENT;
 });
 
 describe("funding gate (go-online eligibility)", () => {
@@ -195,6 +206,83 @@ describe("the funding gate is campaign-aware (Phase C7)", () => {
     expect(s.liveCampaignCount).toBe(0);
     expect(s.cheapestLiveCampaignCents).toBeNull();
     expect(s.funded).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// D8 — the 14-day funding lock at the Go-Online gate.
+// ---------------------------------------------------------------------------
+
+describe("the D8 funding lock (Go Online)", () => {
+  /** A wallet with no money, last funded 20 days ago. */
+  function staleUnfundedAgent() {
+    vi.mocked(walletEntries.sumEffectiveByAgent).mockResolvedValue(0);
+    vi.mocked(walletEntries.fundingBalanceByAgent).mockResolvedValue(0);
+    vi.mocked(walletEntries.lastFundingAt).mockResolvedValue(
+      new Date(Date.now() - 20 * 24 * 60 * 60 * 1000).toISOString(),
+    );
+    vi.mocked(queryOne).mockResolvedValue({ postpaid_bypass: false, require_subscription_for_online: false });
+    liveCampaigns(3500);
+  }
+
+  it("blocks Go Online when the lock is computed AND enforcement is on", async () => {
+    staleUnfundedAgent();
+    process.env.FUNDING_LOCK_ENFORCEMENT = "true";
+    const s = await fundingStatus("agent-1");
+    expect(s.fundingLocked).toBe(true);
+    expect(s.fundingLockEnforced).toBe(true);
+    expect(s.funded).toBe(false);
+    const blockers = await onlineBlockers("agent-1");
+    expect(blockers.join(" ")).toContain("locked");
+  });
+
+  it("does NOT block Go Online while enforcement is off, but still warns", async () => {
+    staleUnfundedAgent();
+    // Enforcement OFF — the lock is computed and reported, not applied.
+    const s = await fundingStatus("agent-1");
+    expect(s.fundingLocked).toBe(true);
+    expect(s.fundingLockEnforced).toBe(false);
+    expect(s.fundingWarning).toBe(true);
+    expect(s.funded).toBe(false); // still blocked by the empty wallet itself
+    const blockers = await onlineBlockers("agent-1");
+    expect(blockers.join(" ")).not.toContain("locked");
+  });
+
+  it("NEVER locks on a FAILED balance read — an unknown balance is not zero", async () => {
+    // THE BUG: the balance read used to degrade to 0, so a database error
+    // looked exactly like an empty wallet — and an empty wallet plus an old
+    // clock locks an agent out of calls. An unknown balance must fail OPEN.
+    staleUnfundedAgent();
+    vi.mocked(walletEntries.fundingBalanceByAgent).mockRejectedValue(new Error("db down"));
+    process.env.FUNDING_LOCK_ENFORCEMENT = "true";
+    const s = await fundingStatus("agent-1");
+    expect(s.fundingLocked).toBe(false);
+    expect(s.fundingWarning).toBe(false);
+    expect(s.daysSinceFunding).toBeGreaterThan(14);
+    const blockers = await onlineBlockers("agent-1");
+    expect(blockers.join(" ")).not.toContain("locked");
+  });
+
+  it("never locks on a FAILED clock read either", async () => {
+    vi.mocked(walletEntries.sumEffectiveByAgent).mockResolvedValue(0);
+    vi.mocked(walletEntries.fundingBalanceByAgent).mockResolvedValue(0);
+    vi.mocked(walletEntries.lastFundingAt).mockRejectedValue(new Error("db down"));
+    process.env.FUNDING_LOCK_ENFORCEMENT = "true";
+    const s = await fundingStatus("agent-1");
+    expect(s.fundingLocked).toBe(false);
+    expect(s.daysSinceFunding).toBeNull();
+  });
+
+  it("never locks an agent whose wallet still holds money", async () => {
+    vi.mocked(walletEntries.sumEffectiveByAgent).mockResolvedValue(25000);
+    vi.mocked(walletEntries.fundingBalanceByAgent).mockResolvedValue(25000);
+    vi.mocked(walletEntries.lastFundingAt).mockResolvedValue(
+      new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString(),
+    );
+    process.env.FUNDING_LOCK_ENFORCEMENT = "true";
+    const s = await fundingStatus("agent-1");
+    expect(s.fundingLocked).toBe(false);
+    expect(s.fundingWarning).toBe(false);
   });
 });
 

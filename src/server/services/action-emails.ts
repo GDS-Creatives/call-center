@@ -299,9 +299,14 @@ export async function sendSubscriptionActive(opts: {
  * D8 — the funding notices (day-10 warning, day-14 lock, unlock).
  *
  * These send the MAIL only. The outbox row is written by the funding sweep
- * itself, with a deterministic id, so the notice is exactly-once — and the
+ * itself, with a deterministic id, so the NOTICE is exactly-once — and the
  * sweep calls these functions only when it actually wrote the notice, so the
- * mail is exactly-once too.
+ * mail is ATTEMPTED exactly once.
+ *
+ * NOT exactly-once DELIVERED: the outbox row is committed before the mail is
+ * sent, and a mail failure is swallowed (it must never break the sweep), so a
+ * mail that fails is never retried. The outbox row is the durable,
+ * exactly-once record; the mail is a best-effort side-effect of it.
  *
  * Never throws: a mail failure must never break the sweep.
  */

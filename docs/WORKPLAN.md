@@ -11,15 +11,15 @@
 
 ---
 
-## Test Baseline (verified 2026-12-16, after D8 + D6 slice 1 + the Phase D review-fix round)
+## Test Baseline (verified 2026-12-16, after D8 + D6 slice 1 + the Phase D review-fix round + the D8/D6 re-review fix round)
 
 | Check | Result |
 |---|---|
 | `npx tsc --noEmit` | **0 errors** ✅ |
-| `npx vitest run` | **1577 passed / 5 skipped / 0 failed / 176 files** ✅ |
+| `npx vitest run` | **1609 passed / 5 skipped / 0 failed / 179 files** ✅ |
 | `npm run build` | **clean** — 185 static pages ✅ |
 | `npm run lint:ui` | **PASS** — inline styles 250 (baseline 266), no hex/rgba, no sub-13px text in TSX/CSS/components, no nested cards ✅ |
-| `npm run audit:docs` | **PASS** — 20 markdown files, 0 broken refs ✅ |
+| `npm run audit:docs` | **PASS** — 22 markdown files, 0 broken refs ✅ |
 | `npm run check:migrations` | **PASS** — 90 files, 0001→0093, all recorded ✅ |
 | `npm run migrate:dry-run` | **PASS** — 0092 + 0093 apply cleanly and roll back ✅ (both then applied to the live DB) |
 | `npm run verify:money` | **PASS** — **40/40**, re-run against the post-review-fix build with 0092 + 0093 applied |
@@ -27,10 +27,10 @@
 | `npm run verify:credits` | **PASS** — **43/43**, re-run (the real D3 service against the live DB inside one rolled-back transaction) |
 | `npm run verify:reconciliation` | **PASS** — **29/29**, re-run (the real D7 service against the live DB inside one rolled-back transaction: 0 mismatches, 0 unverified, 19 explained) |
 
-> Baseline floor: **1577 passed / 5 skipped / 176 files** (was 1493 / 5 / 169 before the D8 + D6-slice-1 + Phase-D-review-fix work, 1464 / 5 / 169 after the C7 round-2 fixes, 1376 / 5 / 163 at the D5 landing, 1143 / 5 / 153 at the Phase D1/D2 close, 1147 / 5 / 153 at the Phase C close, 1021 / 5 / 141 on 2026-12-09).
+> Baseline floor: **1609 passed / 5 skipped / 179 files** (was 1577 / 5 / 176 after the D8 + D6-slice-1 + Phase-D-review-fix work, 1493 / 5 / 169 before it, 1464 / 5 / 169 after the C7 round-2 fixes, 1376 / 5 / 163 at the D5 landing, 1143 / 5 / 153 at the Phase D1/D2 close, 1147 / 5 / 153 at the Phase C close, 1021 / 5 / 141 on 2026-12-09).
 > The four **live** gates above are the money proof and are re-run **one at a time** after every money change — never in parallel with each other, and never piped into a reader (a long-running script piped into `findstr`/`grep` can deadlock the transaction and leak the table locks).
 >
-> **Why the count moved:** Phase D3 added the CSV parser (46), the credit service (30), two credits route suites (14) and the Credits UI suite (14); Phase D7 added the three-era judge (51); Phase C7 added the buffer charge (20), the campaign-aware funding gate (21), the verdict-driven reveal (15), the rewritten finalize tests (17), the setup-status suite (8), the buffer-queue suite (5) and the routing/charging price-agreement regression tests (5); **D8 added `agent-funding-lock.test.ts` (21)** and the setup-card suite grew by 3; **D6 slice 1 added the fee-consent suite (13), the consent route suite (12), the agent-wallet consent suite (7) and the plans-page suite (5)**; **the Phase D review-fix round added 5 D7 regressions, 3 D3 regressions, 2 CSV regressions, the export-route suite (5) and the reconciliation-route suite (4)**.
+> **Why the count moved:** Phase D3 added the CSV parser (46), the credit service (30), two credits route suites (14) and the Credits UI suite (14); Phase D7 added the three-era judge (51); Phase C7 added the buffer charge (20), the campaign-aware funding gate (21), the verdict-driven reveal (15), the rewritten finalize tests (17), the setup-status suite (8), the buffer-queue suite (5) and the routing/charging price-agreement regression tests (5); **D8 added `agent-funding-lock.test.ts` (21)** and the setup-card suite grew by 3; **D6 slice 1 added the fee-consent suite (13), the consent route suite (12), the agent-wallet consent suite (7) and the plans-page suite (5)**; **the Phase D review-fix round added 5 D7 regressions, 3 D3 regressions, 2 CSV regressions, the export-route suite (5) and the reconciliation-route suite (4)**; **the D8/D6 re-review fix round added 32 more across 3 new files** — the funding sweep suite (7), the roster funding-authorization suite (4), the consent RLS suite (4), 6 routing/ping D8 regressions, 5 D8 lock-predicate regressions and the setup-card enforcement-off case.
 
 ---
 
@@ -44,7 +44,7 @@
 | A | Declutter | ✅ Done | 5 | — |
 | B | Signup + First-Run | 🟡 B1–B5 code-complete & verified; **B0 blocked on 10DLC data** | 7 | `setup-status.test.ts` (8), `setup-card.test.ts` (8), `phone-otp.test.ts` (10), `telnyx-messaging.test.ts` (10), `onboarding-bookings.test.ts` (4), `sheet-a11y.test.ts` (8), `agent-onboarding.test.ts` (13) |
 | C | Calls Hub | ✅ C1–C7 done & verified (6 review defects fixed 2026-12-11; C7 — the atomic buffer-crossing caller-ID charge — code-complete 2026-12-14) | 9 | `calls-filters.test.ts` (20), `calls-filters` repo (14), `url-state.test.ts` (34), `call-filters.test.ts` (7), `caller-reveal.test.ts` (7), `caller-reveal-privileged.test.ts` (4), `export/route.test.ts` (5), `caller-display.test.ts` (4), `buffer-charge.test.ts` (20), `agent-funding.test.ts` (21), `caller-reveal.test.ts` (15), `finalize-call.test.ts` (17), `setup-status.test.ts` (8) |
-| D | Money | 🟡 **D1, D2, D3, D4, D5, D7, D8 done & verified; D6 slice 1 done** (0078 + 0079 + 0086 + 0087 + 0088 + 0089 + 0090 + 0091 + **0092** + **0093** applied to the live DB); **D5's backend review PASS** (no MAJOR; 5 MINOR + 3 NIT, all fixed); **the Phase D review-fix round closed** (2 MAJOR + 9 MINOR + 1 NIT, all fixed with regression tests); **D6 slice 2 (the fee debit + the auto-charge sweep) waits on client answers B1 + B6** | 10 | `wallet-entries.test.ts` (9), `wallet-transfers.test.ts` (3), `payment-credit.test.ts` (6), `credit-csv.test.ts` (59), `admin-credits.test.ts` (33), the credits route suites (18), `credits-panel.test.ts` (14), `admin-finance.test.ts` (31), the finance route suite (11), `directory-options.test.ts` (6), `csv.test.ts` (11), `ledger-reconciliation.test.ts` (56), `agent-funding-lock.test.ts` (21), `fee-consent.test.ts` (13), the fee-consent route suite (12), the agent-wallet consent suite (7), the plans-page suite (5), `verify:money` live-DB suite (40 checks), `verify:money:replay` fresh-pool suite (42 checks), `verify:credits` (43 checks), `verify:reconciliation` (29 checks) |
+| D | Money | 🟡 **D1, D2, D3, D4, D5, D7, D8 done & verified; D6 slice 1 done** (0078 + 0079 + 0086 + 0087 + 0088 + 0089 + 0090 + 0091 + **0092** + **0093** applied to the live DB); **D5's backend review PASS** (no MAJOR; 5 MINOR + 3 NIT, all fixed); **the Phase D review-fix round closed** (2 MAJOR + 9 MINOR + 1 NIT, all fixed with regression tests); **the D8/D6 re-review fix round closed** (3 MAJOR + 3 MINOR + 1 NIT, all fixed with regression tests, and migration 0093's RLS repaired on the live DB); **D6 slice 2 (the fee debit + the auto-charge sweep) waits on client answers B1 + B6** | 10 | `wallet-entries.test.ts` (9), `wallet-transfers.test.ts` (3), `payment-credit.test.ts` (6), `credit-csv.test.ts` (59), `admin-credits.test.ts` (33), the credits route suites (18), `credits-panel.test.ts` (14), `admin-finance.test.ts` (31), the finance route suite (11), `directory-options.test.ts` (6), `csv.test.ts` (11), `ledger-reconciliation.test.ts` (56), `agent-funding-lock.test.ts` (27), `agent-funding-lock.sweep.test.ts` (7), `route.funding.test.ts` (4), `fee-consent-rls.test.ts` (4), `fee-consent.test.ts` (13), the fee-consent route suite (12), the agent-wallet consent suite (7), the plans-page suite (5), `verify:money` live-DB suite (40 checks), `verify:money:replay` fresh-pool suite (42 checks), `verify:credits` (43 checks), `verify:reconciliation` (29 checks) |
 | E | Logs & Agent 360 | ⏸️ Not started | 8 | access-log.test.ts |
 | F | Reports + Polish | ⏸️ Not started | 5 | — |
 | G | Deferred integrations | ⏸️ After F | ~15 | — |
@@ -278,6 +278,28 @@
 - **It fails closed, today.** The consent endpoint refuses to record anything until the CMS privacy page is active, non-empty and version-matched, so **no fee can be auto-charged yet** — which is exactly the specified behaviour until client answer **B1**. The repo has no published-version field, so the server half is implemented and the CMS half is left as a marked TODO rather than inventing a CMS field.
 - **What is in the UI:** the agent-wallet consent checkbox (off by default, disabled while the policy is inactive), the admin per-agency billing-mode radio on the plans page (Pay-as-you-go / Subscription + wallet), and the agency-detail wording.
 
+### The D8 + D6 slice 1 re-review fix round (2026-12-16): 3 MAJOR + 3 MINOR + 1 NIT, all closed
+
+An independent review of D8 and D6 slice 1 came back **FAIL**. All seven findings are now closed, each with a regression test, and the corrected migration 0093 policy has been applied to the **live** database.
+
+**The three MAJORs:**
+
+1. **A failed balance read was treated as a balance of zero.** `fundingLockState()` used to catch a rejected balance query and substitute `0` — but `0` is a *real* balance (an empty wallet), and an empty wallet plus an old clock is exactly what makes an agent lock-eligible. A transient database error could therefore take a healthy, funded agent out of the rota. **Fix:** the balance is now `number | null` with an explicit `balanceKnown` flag; `evaluateFundingLock()` treats an unknown balance as lock-eligible **never** (and warns never); a known zero still locks. `src/server/services/agent-funding.test.ts` now mocks the D8 balance/clock methods (it previously did not, so the D8 path was never exercised at all) and covers the failed-read case.
+2. **Routing and the Retreaver ping failed CLOSED, not open.** The locked query was retried without the lock only for SQLSTATE `42883`/`42P01`; every other error (a connection reset, a permission error, a timeout) propagated and took routing or ping evaluation down. Worse, routing evaluated the D8 SQL **unconditionally**, so an optional feature's failure could break routing even while enforcement was OFF. **Fix:** with enforcement off, the lock SQL is not built at all; with enforcement on, **any** error from the locked query is caught, logged and retried once without the lock using the same arguments and client. A non-D8 error while enforcement is off still propagates normally — the fix does not swallow unrelated failures.
+3. **The roster leaked per-agent money state to ordinary agency users.** `GET /api/v1/agents` attached `funding_balance_cents`, `funding_locked`, `funding_warning` and `days_since_funding` to every row, and the `agent` role holds `agents:view` — so any agent could read every other agent's wallet balance in their agency. The funding notices also carried `balance_cents` and **no addressee**, and `notifications.findForViewer()` shows an unaddressed row to every viewer in the agency. **Fix:** funding fields are attached only to platform admins, agency heads (`context.isHead`) and the caller's own agent row (matched on `user_id`); a row the caller may not see carries **no funding fields at all** — not `0`, not `false`, so "hidden" can never be mistaken for "no balance". The notices are now addressed with `payload.userId` (which `findForViewer()` already filters on) and no longer carry the balance. Four authorization tests cover the ordinary agent, the agency head, the platform admin and the agency-less 403.
+
+**The three MINORs:**
+
+4. **The UI reported a computed lock as an enforced lock.** While enforcement is off the lock is computed and reported but **nobody is actually taken out of routing** — yet the roster said "Locked / locked out of routing" and the setup card and Take Calls collapsed the same two states. **Fix:** the API now returns `funding_lock_enforced`, and all three surfaces distinguish **"Lock pending — not enforced"** from **"Locked"**. The day-10 warning still shows in both states, because the warning is always accurate.
+5. **The consent RLS isolated by agency, not by the consenting agent.** `agency_isolation` proves only that a row is in the caller's agency — a same-agency user could have forged **another agent's** consent event if a non-bypass role ever received INSERT. **Fix:** migration 0093 now adds `app.current_agent_id()` (SECURITY DEFINER, pinned `search_path`, reading the transaction-local `app.agent_id` setting) and a **RESTRICTIVE** `own_agent_consent_insert` policy for INSERT binding **both** `agency_id` and `agent_id`. RESTRICTIVE is deliberate: a second *permissive* policy would be ORed with `agency_isolation` and would **not** close the hole. INSERT is additionally revoked from `PUBLIC`, `anon` and `authenticated`.
+6. **The migration/TypeScript drift guard did not prove an exact match.** The old guard searched the whole migration file, so it could not detect an extra funding type in one of the two predicates. **Fix:** the guard now extracts the funding types from the SQL **function body** and from the **partial-index predicate** separately and compares the exact **sets** against the TypeScript `FUNDING_TYPES` — so a fourth type added to one and not the other fails the build.
+
+**The NIT:** the "mail exactly once" comment was inaccurate. The outbox row is committed before the direct email, and a mail failure is swallowed — so the **outbox row** is exactly-once and the **mail** is at-most-once and may never be delivered. The comment now says exactly that.
+
+**The live repair.** Migration 0093 had already been applied, so the live database still carried the original agency-only policy. The file's correction block is idempotent (`drop policy if exists` + `create policy`), so it was re-run through `scripts/apply-migration.cjs` — **18/18 statements OK** — and the live database now carries the restrictive policy, the helper and the revoked grants. Proven live, in rolled-back transactions: a forged consent naming another agent's id is **rejected** (`new row violates row-level security policy "own_agent_consent_insert"`), the caller's **own** consent is **allowed** (the policy is not a blanket block), a cross-agency consent is **rejected**, and UPDATE / DELETE / TRUNCATE / TRUNCATE CASCADE are all rejected. The existing agency default is untouched: **15 agencies, 14 `true` / 1 `false` — unchanged**.
+
+**The gates after the fix round:** `tsc --noEmit` 0 · `vitest` **179 files, 1609 passed / 5 skipped / 0 failed** · `build` clean (185 pages) · `lint:ui` PASS (250 inline styles vs the 266 baseline) · `audit:docs` PASS (22 files) · `check:migrations` PASS (90 files) · `migrate:dry-run` PASS · and all four live money gates re-run **one at a time**: `verify:money` **40/40**, `verify:money:replay` **42/42**, `verify:credits` **43/43**, `verify:reconciliation` **29/29** (0 mismatches, 0 unverified, 19 explained).
+
 ### D3 + D7 — the final independent review (2026-12-15): 2 MAJOR + 9 MINOR + 1 NIT, all being fixed
 
 The reviewer split its verdict: **"D3's audited money path is ship-ready, but D7 judges C7 charges against today's mutable bid instead of the persisted charge amount and assumes one agent charge row per call, so the reconciliation view can report false mismatches that block release."** The D3 gaps are all MINOR; the D7 gaps include two MAJOR.
@@ -389,20 +411,28 @@ A fresh-context reviewer re-read the whole path. It **confirmed 8 of the 9 round
 
 ---
 
-## Phase E — Logs & Agent 360 ⏸️ NOT STARTED
+## Phase E — Logs & Agent 360 ⏸️ NOT STARTED (the build plan is written)
 
 **Depends on:** Migration 0081–0085, proxy (A1).
+**The full plan:** `docs/plans/PLAN_PHASE_E_LOGS_AND_AGENT_360_2026-12-16.md`.
 
 | ID | Task | Depends | Test Gate |
 |---|---|---|---|
 | E1 | Access logs + table + fraud-prevention fields | 0081 | Login from new IP → appears in Access within 5s |
-| E2 | Webhook events table + writers (Stripe/Retreaver/Didit) | 0082 | Bad Stripe signature → status=error in Webhooks |
+| E2 | Webhook events table + writers (Stripe + Retreaver) | 0082 | Bad Stripe signature → status=error in Webhooks |
 | E3 | Admin › Logs: 4 tabs (Access, Webhooks, Payments, Calls), filter bar, export | E1, E2 | Every tab exports; filters work |
 | E4 | Agent 360: `/dashboard/agents/[id]` with 6 tabs + fraud dashboard | E3 | Single screen, no navigation needed; shows login history, calls taken, session timeline, risk flags |
 | E5 | 180-day purge worker + storage guard (monthly partitions, `pg_total_relation_size` monitor, 70% alert) | E1, E2 | Purge runs; storage panel shows table sizes |
 
 **Gate:** inject bad Stripe signature → row appears with `status='error'`; export contains IP.  
-**Tests:** `access-log.test.ts` (middleware writes + never blocks).
+**Tests:** `access-log.test.ts` (middleware writes + never blocks) + the webhook-log, admin-logs, agent-360, log-maintenance and access-risk suites.
+
+> **Three things the plan settled that the spec left open.**
+> 1. **Didit is NOT in Phase E.** The spec's E2 row names it, but Phase G owns it (the client's own instruction). Phase E builds the generic `webhook_events` table; G1 plugs Didit into it.
+> 2. **The spec's `UNIQUE (source, provider_event_id)` contradicts "one row per delivery, including duplicates".** A duplicate delivery would be silently dropped — losing the exact fraud signal the client wants. The plan splits it: a small `app.webhook_event_keys` table carries the uniqueness, and every delivery keeps its own row.
+> 3. **There is an existing unauthenticated `POST /api/v1/access-log` that accepts a caller-supplied IP** and only writes to the console — `src/proxy.ts` posts to it, trusting `x-forwarded-for` directly. **Phase E deletes it** and replaces it with one internal writer that resolves the IP itself through `clientIpDetails()`.
+>
+> Also settled: the customer IP for a payment is captured at **checkout** (the webhook delivery IP is the provider's server, not the customer), and the log centre is **platform-admin only** — agency heads get no access to IP addresses, device fingerprints and login history.
 
 ---
 
@@ -487,7 +517,7 @@ A fresh-context reviewer re-read the whole path. It **confirmed 8 of the 9 round
 ### Phase G gate
 
 1. `npx tsc --noEmit` → 0 errors
-2. `npx vitest run` → green (baseline **1577 passed / 5 skipped / 176 files**; never below it)
+2. `npx vitest run` → green (baseline **1609 passed / 5 skipped / 179 files**; never below it)
 3. `npm run build` → clean
 4. `npm run lint:ui` → not worse than baseline
 5. `npm run audit:docs` → 0 broken references
@@ -562,7 +592,7 @@ A fresh-context reviewer re-read the whole path. It **confirmed 8 of the 9 round
 ## Verification Cadence (every phase gate)
 
 1. `npx tsc --noEmit` → 0 errors
-2. `npx vitest run` → green (baseline **1577 passed / 5 skipped / 176 files**; never below it)
+2. `npx vitest run` → green (baseline **1609 passed / 5 skipped / 179 files**; never below it)
 3. `npm run build` → clean
 4. `npm run lint:ui` → not worse than baseline (inline styles currently **253**, baseline 266; drive toward 0)
 5. `npm run audit:docs` → 0 broken references (tombstones are excluded)

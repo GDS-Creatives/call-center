@@ -111,6 +111,7 @@ describe("setup card view model", () => {
     const steps = buildSetupSteps({
       ...completeSetup,
       wallet_funded: false,
+      funding_warning: true,
       funding_locked: true,
       funding_lock_enforced: true,
       days_since_funding: 15,
@@ -144,19 +145,31 @@ describe("setup card view model", () => {
     expect(steps[1].cta?.href).toBe("/dashboard/wallet/agent");
   });
 
-  it("does not warn while the lock is not enforced", () => {
+  it("shows a computed lock with enforcement off as pending, not locked out", () => {
     const steps = buildSetupSteps({
       ...completeSetup,
+      wallet_balance_cents: 0,
+      wallet_funded: false,
       funding_warning: true,
       funding_locked: true,
       funding_lock_enforced: false,
       days_since_funding: 30,
+      can_go_live: false,
+      blockers: [],
     });
 
-    // The lock is computed but NOT applied — the agent keeps a funded wallet
-    // step and is not told they are locked.
-    expect(steps[1].status).toBe("done");
-    expect(steps[1].detail).toContain("Wallet funded");
+    // The lock is computed but NOT applied. The warning is still accurate,
+    // but the agent must not be told that they are locked out of routing.
+    expect(steps[1].status).toBe("action");
+    expect(steps[1].statusLabel).toBe("Lock pending");
+    expect(steps[1].detail).toContain("not enforced");
+    expect(steps[1].detail).toContain("No funding for 30 days");
+    expect(steps[1].detail).not.toMatch(/^Locked/);
+    expect(steps[1].detail).not.toContain("locked out");
+    expect(steps[1].cta).toEqual({
+      href: "/dashboard/wallet/agent",
+      label: "Add funds",
+    });
   });
 });
 

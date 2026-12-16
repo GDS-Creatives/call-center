@@ -27,6 +27,8 @@ interface Agent {
   funding_locked?: boolean;
   funding_warning?: boolean;
   days_since_funding?: number | null;
+  /** Whether the computed funding lock is actually applied to routing. */
+  funding_lock_enforced?: boolean;
 }
 
 const PAGE_SIZE = 10;
@@ -190,6 +192,16 @@ function AgentsInner() {
           ? null
           : Math.floor(a.days_since_funding);
         if (a.funding_locked) {
+          if (!a.funding_lock_enforced) {
+            return (
+              <span
+                className="badge badge-warning"
+                title={`No funding for ${days ?? "?"} days — the funding lock is pending and not enforced; routing is not blocked`}
+              >
+                Lock pending — not enforced
+              </span>
+            );
+          }
           return (
             <span className="badge badge-danger" title="No funding for 14 days — locked out of routing until funds arrive">
               Locked

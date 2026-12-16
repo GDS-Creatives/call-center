@@ -631,35 +631,39 @@ function TakeCallsInner() {
 	const campaignsReady = liveCount > 0;
 	const fundingOk = funding != null ? funding.funded : false;
 	const fundingPending = !fundingChecked;
-	// D8: the funding lock is an INDEPENDENT hard exclusion, so it leads every
-	// funding message. While the enforcement flag is off the lock is only
-	// computed, so the agent sees the day-10 warning but is not blocked.
+	// D8: the funding lock is an INDEPENDENT hard exclusion, so an ENFORCED
+	// lock leads every funding message. While enforcement is off the lock is
+	// only computed: show that it is pending, keep the accurate warning, and
+	// never tell the agent they are locked out of routing.
 	const fundingLockedNow =
 		funding != null && funding.funding_locked && funding.funding_lock_enforced;
-	const fundingWarningNow =
-		funding != null && funding.funding_warning && !funding.funding_locked;
+	const fundingLockPending =
+		funding != null && funding.funding_locked && !funding.funding_lock_enforced;
+	const fundingWarningNow = funding != null && funding.funding_warning;
 	const fundingDesc = !fundingChecked
 		? "Checking subscription + wallet…"
 		: funding == null
 			? "Couldn't verify funding — refresh the page to retry. Online stays locked until verified."
 			: fundingLockedNow
 				? funding.funding_locked_message
-				: fundingWarningNow
-					? `No funding for ${Math.floor(funding.days_since_funding ?? 0)} days — add funds to keep taking calls.`
-					: funding.funded
-						? "Subscription active + wallet topped up"
-						: // The FUNDS message comes FIRST. The client's exact wording has
-						// to reach the agent whenever the wallet cannot cover ANY live
-						// campaign — including the common case where the agent also
-						// needs a subscription. Checking the subscription first hid
-						// the message behind "buy a subscription plan".
-						funding.cannot_afford_any_campaign && funding.min_live_price_cents != null
-							? funding.not_enough_funds_message
-							: funding.needs_subscription && funding.needs_topup
-								? "Buy a subscription plan and top up your wallet"
-								: funding.needs_subscription
-									? "Buy a subscription plan to go online"
-									: "Top up your wallet to go online";
+				: fundingLockPending
+					? `Funding lock pending — not enforced. No funding for ${Math.floor(funding.days_since_funding ?? 0)} days — add funds to keep taking calls.`
+					: fundingWarningNow
+						? `No funding for ${Math.floor(funding.days_since_funding ?? 0)} days — add funds to keep taking calls.`
+						: funding.funded
+							? "Subscription active + wallet topped up"
+							: // The FUNDS message comes FIRST. The client's exact wording has
+							// to reach the agent whenever the wallet cannot cover ANY live
+							// campaign — including the common case where the agent also
+							// needs a subscription. Checking the subscription first hid
+							// the message behind "buy a subscription plan".
+							funding.cannot_afford_any_campaign && funding.min_live_price_cents != null
+								? funding.not_enough_funds_message
+								: funding.needs_subscription && funding.needs_topup
+									? "Buy a subscription plan and top up your wallet"
+									: funding.needs_subscription
+										? "Buy a subscription plan to go online"
+										: "Top up your wallet to go online";
 	const readyChecks = [
 		{
 			ok: isApproved,

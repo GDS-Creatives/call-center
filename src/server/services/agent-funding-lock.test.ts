@@ -60,6 +60,27 @@ describe("evaluateFundingLock — the lock predicate", () => {
     expect(verdict.fundingWarning).toBe(false);
   });
 
+  it("never locks an agent whose BALANCE is unknown", () => {
+    // THE BUG an independent review caught: a failed balance read used to
+    // degrade to 0, and 0 is a real, meaningful balance — an empty wallet.
+    // So a transient database error looked exactly like "no money" and made
+    // an agent lock-eligible. `null` means UNKNOWN, and unknown locks nobody
+    // and warns nobody.
+    const verdict = evaluateFundingLock({ balanceCents: null, daysSinceFunding: 400 });
+    expect(verdict.fundingLocked).toBe(false);
+    expect(verdict.fundingWarning).toBe(false);
+  });
+
+  it("never warns on an unknown balance either — no false alarms", () => {
+    const verdict = evaluateFundingLock({ balanceCents: null, daysSinceFunding: 20 });
+    expect(verdict.fundingWarning).toBe(false);
+  });
+
+  it("still locks a KNOWN zero balance", () => {
+    // The unknown case must not weaken the real one.
+    expect(evaluateFundingLock({ balanceCents: 0, daysSinceFunding: 20 }).fundingLocked).toBe(true);
+  });
+
   it("warns from day 10 and keeps warning through the lock", () => {
     expect(evaluateFundingLock({ balanceCents: 0, daysSinceFunding: 10 }).fundingWarning).toBe(true);
     expect(evaluateFundingLock({ balanceCents: 0, daysSinceFunding: 9.9 }).fundingWarning).toBe(false);
@@ -163,7 +184,58 @@ describe("the SQL lock predicate", () => {
 describe("the drift guard — migration 0092 and the TypeScript agree", () => {
   const sql = readFileSync(MIGRATION, "utf8");
 
-  it("lists exactly the same funding types in SQL as in TypeScript", () => {
+  /**
+   * The EXACT set of ledger types a SQL fragment treats as funding.
+   *
+   * The old guard only asserted that each known funding type appeared
+   * somewhere in the file, and that a few known debit types did not. That
+   * cannot catch a fourth funding type added to one of the two predicates —
+   * the function and the partial index could drift apart, or the SQL could
+   * quietly grow a type the TypeScript does not know about. This extracts
+   * the types from each predicate and compares the SETS.
+   */
+  function fundingTypesIn(fragment: string): string[] {
+    return [...fragment.matchAll(/'([a-z_]+)'::app\.ledger_type/g)].map((m) => m[1]).sort();
+  }
+
+  function sqlBetween(start: RegExp, end: RegExp): string {
+    const from = sql.search(start);
+    expect(from, `no SQL fragment matched ${start}`).toBeGreaterThanOrEqual(0);
+    const rest = sql.slice(from);
+    const to = rest.search(end);
+    expect(to, `no SQL fragment matched ${end}`).toBeGreaterThanOrEqual(0);
+    return rest.slice(0, to);
+  }
+
+  const expectedTypes = [...FUNDING_TYPES].sort();
+
+  it("the FUNCTION funds from EXACTLY the TypeScript funding types", () => {
+    const fn = sqlBetween(
+      /create or replace function app\.agent_last_funding_at/i,
+      /\$\$;/,
+    );
+    expect(fundingTypesIn(fn)).toEqual(expectedTypes);
+  });
+
+  it("the PARTIAL INDEX funds from EXACTLY the same types as the function", () => {
+    // The index predicate must match the function's filter exactly, or the
+    // index and the query would disagree about which rows are funding rows.
+    const index = sqlBetween(
+      /create index if not exists idx_wallet_entries_agent_funding/i,
+      /;/,
+    );
+    expect(fundingTypesIn(index)).toEqual(expectedTypes);
+  });
+
+  it("neither predicate funds from a debit type", () => {
+    for (const fragment of [sqlBetween(/create or replace function app\.agent_last_funding_at/i, /\$\$;/), sqlBetween(/create index if not exists idx_wallet_entries_agent_funding/i, /;/)]) {
+      for (const type of ["charge", "refund", "payout", "release", "reserve"]) {
+        expect(fundingTypesIn(fragment)).not.toContain(type);
+      }
+    }
+  });
+
+  it("lists the same funding types in SQL as in TypeScript", () => {
     for (const type of FUNDING_TYPES) {
       expect(sql).toContain(`'${type}'::app.ledger_type`);
     }

@@ -113,11 +113,13 @@ export function formatSetupCurrency(cents: number): string {
 
 export function buildSetupSteps(data: SetupStatusData): SetupStep[] {
   const balance = formatSetupCurrency(data.wallet_balance_cents);
-  // D8: the wallet step carries the funding-lock state. A lock is shown as
-  // LOCKED (it takes the agent out of routing), the day-10 warning as an
-  // action to take before it locks.
+  // D8: the wallet step carries the funding-lock state. Only an ENFORCED lock
+  // takes the agent out of routing, so only an enforced lock is shown as
+  // LOCKED. A computed lock with enforcement off is PENDING: the day-10
+  // warning remains accurate, but the agent is not told they are locked out.
   const locked = data.funding_locked && data.funding_lock_enforced;
-  const warning = data.funding_warning && !data.funding_locked;
+  const lockPending = data.funding_locked && !data.funding_lock_enforced;
+  const warning = data.funding_warning && !locked;
 
   return [
     {
@@ -133,18 +135,22 @@ export function buildSetupSteps(data: SetupStatusData): SetupStep[] {
       title: "Wallet",
       detail: locked
         ? "Locked — no funding for 14 days. Add funds to unlock automatically."
-        : warning
-          ? `No funding for ${Math.floor(data.days_since_funding ?? 0)} days — add funds to keep taking calls.`
-          : data.wallet_funded
-            ? `Wallet funded · ${balance} available.`
-            : `${balance} available · Add funds to unlock calls.`,
+        : lockPending
+          ? `Funding lock pending — not enforced. No funding for ${Math.floor(data.days_since_funding ?? 0)} days — add funds to keep taking calls.`
+          : warning
+            ? `No funding for ${Math.floor(data.days_since_funding ?? 0)} days — add funds to keep taking calls.`
+            : data.wallet_funded
+              ? `Wallet funded · ${balance} available.`
+              : `${balance} available · Add funds to unlock calls.`,
       status: locked ? "locked" : data.wallet_funded && !warning ? "done" : "action",
       statusLabel: locked
         ? "Locked"
-        : data.wallet_funded && !warning
-          ? "Done"
-          : "Action needed",
-      ...(locked || !data.wallet_funded || warning
+        : lockPending
+          ? "Lock pending"
+          : data.wallet_funded && !warning
+            ? "Done"
+            : "Action needed",
+      ...(locked || lockPending || !data.wallet_funded || warning
         ? { cta: { href: "/dashboard/wallet/agent", label: "Add funds" } }
         : {}),
     },

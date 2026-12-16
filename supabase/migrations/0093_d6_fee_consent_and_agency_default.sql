@@ -1,5 +1,23 @@
 -- 0093: D6 slice 1 — the fee-consent event log + the per-agency plan default.
 --
+-- FILE CORRECTION AFTER APPLY (2026-12-16)
+-- ---------------------------------------------------------------------------
+-- An independent review found that `agency_isolation` alone is not a safe
+-- INSERT boundary for legal consent evidence: it proves only that the row is
+-- in the caller's agency, not that the row belongs to the consenting agent.
+-- A same-agency user could therefore forge another agent's consent event if
+-- any non-bypass role ever received INSERT.
+--
+-- This file was ALREADY APPLIED to the live database, so the live database
+-- still has the original agency-only policy. The correction below is
+-- idempotent: it drops and recreates the restrictive own-agent INSERT policy,
+-- so re-running this file repairs the live policy.
+--
+-- 0093 declares no GRANT INSERT to any role. The application writes through
+-- its direct table-owner/BYPASSRLS database connection, whose owner privilege
+-- remains intact. INSERT is revoked from PUBLIC and the non-bypass PostgREST
+-- roles (`anon` and `authenticated`), so no non-bypass role retains INSERT.
+--
 -- WHAT THIS MIGRATION DOES
 -- ------------------------
 -- 1. New agencies default to PAY-AS-YOU-GO (a funded wallet alone unlocks
@@ -112,6 +130,43 @@ begin
       with check (agency_id = app.current_agency_id());
   end if;
 end $$;
+
+-- The caller's own agent, for the consent INSERT boundary.
+--
+-- The repository had no caller-agent helper, so this mirrors the established
+-- `app.current_agency_id()` contract: the caller scope carries the agent id in
+-- the transaction-local `app.agent_id` setting. SECURITY DEFINER plus a fixed
+-- search_path keeps policy evaluation independent of the caller's search_path;
+-- the function reads no table, so it exposes no rows through definer rights.
+create or replace function app.current_agent_id()
+returns uuid
+language sql
+stable
+security definer
+set search_path = pg_catalog, pg_temp
+as $$
+  select nullif(current_setting('app.agent_id', true), '')::uuid
+$$;
+
+comment on function app.current_agent_id() is
+  'The caller''s own agent id, carried in the transaction-local app.agent_id setting. Used by the restrictive consent INSERT policy so legal evidence can only be appended for the consenting agent.';
+
+-- RESTRICTIVE is deliberate. The unchanged `agency_isolation` policy remains
+-- the permissive agency boundary; this policy is ANDed with it for INSERT, so
+-- a row must also name the caller's own agent. A second permissive policy
+-- would be ORed with agency_isolation and would NOT close the forgery hole.
+drop policy if exists own_agent_consent_insert on app.fee_consent_events;
+create policy own_agent_consent_insert on app.fee_consent_events
+  as restrictive
+  for insert
+  with check (
+    agency_id = app.current_agency_id()
+    and agent_id = app.current_agent_id()
+  );
+
+-- Belt and braces: no non-bypass role may append consent evidence directly.
+-- The application retains INSERT through its table-owner/BYPASSRLS connection.
+revoke insert on table app.fee_consent_events from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 3. The append-only guard: UPDATE and DELETE are rejected outright.
