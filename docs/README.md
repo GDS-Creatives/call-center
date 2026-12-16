@@ -27,7 +27,7 @@ docs/
 
 | File | What it is |
 |---|---|
-| `WORKPLAN.md` | **THE LIVE QUEUE.** Phases 0→F + G, task tables, dependencies, test gates, open questions. Every task carries a ✅ or a pending marker. |
+| `WORKPLAN.md` | **THE LIVE QUEUE.** Phases 0→F + G, task tables, dependencies, test gates, open questions. Every task carries a ✅ or a pending marker. The Phase G section is the workplan for the deferred integrations (runs last). |
 | `PROGRESS.md` | **THE LOG.** Append-only session history — newest entry at the bottom. Never rewritten. |
 | `README.md` | This index. |
 
@@ -52,6 +52,7 @@ docs/
 |---|---|
 | `plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md` | **The master spec.** Decisions, flows, Phases 0–F + G, §10 decisions register. This is what `WORKPLAN.md` implements. |
 | `plans/PLAN_C7_BUFFER_CHARGE_2026-12-14.md` | **The Phase C7 plan** — the atomic buffer-crossing caller-ID charge: the client's contract, decisions D1–D9 (D6 = a subscription covers the call), the slices, and the risks. |
+| `plans/PLAN_PHASE_G_DEFERRED_INTEGRATIONS_2026-12-16.md` | **The Phase G plan** — the six deferred integrations (Didit identity, PandaDoc e-sign, Meta Pixel/CAPI, GoHighLevel, publisher provisioning, the agreement evidence trail): the four governing rules, the build order, the exact migrations (0083, 0094, 0095, 0096), the flags, the risks, and the client asks. **Runs last, after Phase F.** |
 | `plans/script-framework-extracted.txt` | Raw text extraction of the client's Final Expense sales-script framework (source material, not a spec) |
 
 ## `reports/` — technical progress reports

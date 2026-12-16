@@ -1,7 +1,7 @@
 # Graph Report - call-center  (2026-12-16)
 
 ## Corpus Check
-- 769 files · ~1,317,747 words
+- 769 files · ~1,324,641 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary

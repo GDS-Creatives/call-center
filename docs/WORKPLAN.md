@@ -70,16 +70,16 @@
 | Phase E — Logs & Agent 360 (E1–E5) | 8 dev-days | **~1–1.5 weeks** | Bad Stripe signature → `status='error'`; export contains IP |
 | Phase F — Reports + polish (F1–F6) | 5 dev-days | **~3–4 days** | Lighthouse a11y ≥ 95; client QA |
 | **Everything we control** | **~16 dev-days** | **~2–2.5 weeks → ≈ 30 Dec 2026** | Every phase gate green |
-| Phase G — the deferred integrations (G1–G6) | ~15 dev-days | **~2–2.5 weeks** — **gated on 4 external credentials** | Each item behind its own flag |
+| Phase G — the deferred integrations (G1–G6) | ~15 dev-days | **~2–2.5 weeks** — **gated on 7 client answers (D1–D7)** and on Phase F closing first | Each item behind its own flag · the full plan: `docs/plans/PLAN_PHASE_G_DEFERRED_INTEGRATIONS_2026-12-16.md` |
 | **Everything, including Phase G** | **~31 dev-days** | **~4.5–5.5 weeks → ≈ 15 Jan 2027**, +2 weeks QA buffer → **end of Jan 2027** | |
 
 **The one item that is not ours to schedule — the SMS OTP (B0).** The OTP code is **complete and tested** (`phone-otp.test.ts` 10, `telnyx-messaging.test.ts` 10: 6 digits, 10-minute expiry, 5 attempts, 3/hour throttle, unverified → `/verify-phone`). What is missing is **carrier approval**: Telnyx cannot register a 10DLC brand without the client's EIN, exact legal name, registered address and three sample SMS messages, and we need Telnyx account access to register the `2FA` campaign and assign the number. Carrier review is **1–3 business days** on a clean submission, **1–2 weeks** if it is rejected and resubmitted. If the paperwork lands **this week**, the OTP can be live **by 22–29 Dec 2026**; every week the paperwork is late pushes it out a week.
 
 **Critical path:** `B0 paperwork → Telnyx brand + campaign → number → staging run-through`. It runs **in parallel** with Phases E and F and blocks **nothing** except the Phase B end-to-end gate (signup → email → SMS OTP → dashboard → book call → add funds → go live).
 
-**Assumptions this estimate rests on:** (1) the client answers the asks in "Client-side asks" within 1–2 working days — the 4 Phase G credentials and the 5 one-line confirmations; (2) the parallel-worker setup keeps running; (3) no third review round finds another class of defect (two have so far, both money-critical, both closed with regression tests); (4) client QA and content (privacy policy, scripts, training video) are supplied as they come.
+**Assumptions this estimate rests on:** (1) the client answers the asks in "Client-side asks" within 1–2 working days — the 7 Phase G answers (D1–D7) and the 5 one-line confirmations; (2) the parallel-worker setup keeps running; (3) no third review round finds another class of defect (two have so far, both money-critical, both closed with regression tests); (4) client QA and content (privacy policy, scripts, training video) are supplied as they come.
 
-> **Delivery risk worth flagging:** every change since the last commit (24 Oct 2026) is **uncommitted** — ~220 modified/untracked files. The work is on disk and tested, but it is not in git history. A commit checkpoint should happen before the next phase starts.
+> **Delivery risk worth flagging:** ~~every change since the last commit (24 Oct 2026) is uncommitted~~ — **RESOLVED 2026-12-16.** The whole tree was committed as `49ce0a2` ("Checkpoint: Phases 0.8–D shipped"), 320 files, with the full gate set green at the time of the commit. The working tree is clean.
 
 ---
 
@@ -422,18 +422,81 @@ A fresh-context reviewer re-read the whole path. It **confirmed 8 of the 9 round
 
 ---
 
-## Phase G — Deferred Integrations (after F only)
+## Phase G — Deferred Integrations ⏸️ DEFERRED TO THE VERY END (runs last, after F)
 
-| ID | Task | Why deferred | Needs |
-|---|---|---|---|
-| G1 | Didit identity verification + Compliance queue + Settings toggle | Client: core plan first | Internal |
-| G2 | PandaDoc e-sign gate before card entry + signature record | External assets | API key, template ID, agreement doc — ⚠️ **elevated 2026-12-10: the client confirmed this is a hard gate — a first-time signer must sign before adding a card**, and the signature evidence (agreement version, signer, timestamp, IP/device, document ref) links to the funding record for chargeback defence (D-43) |
-| G3 | Meta Pixel / Conversion API | Client parked it | Pixel ID, CAPI token, test event code |
-| G4 | GoHighLevel signup workflow | Client parked it | GHL API key + location ID |
-| G5 | Publisher provisioning: Retreaver campaign + Telnyx DID + tracking link, one screen | Core plan first | DID budget model |
-| G6 | Agreement evidence trail (signature + access logs + call tracking) | Depends on G2 | — |
+**The client's instruction (2026-12-07):** *"keep didit, esign, metapixel, ghl and publisher new changes at end bcz we will do first what was agreed in plan first."* Phase G is therefore the **last** phase, and it is worked **only after Phase F is closed and verified**.
 
-**Gate:** each G item behind its own flag; none can block or roll back Phases 0–F.
+**The detailed plan:** `docs/plans/PLAN_PHASE_G_DEFERRED_INTEGRATIONS_2026-12-16.md`.
+
+### The four rules that govern every G item
+
+1. **Each item is behind its own flag.** A G item is switched on one at a time, on its own schedule. **Nothing in Phase G can block or roll back Phases 0–F** — the platform must be shippable with every G flag off.
+2. **Nothing in Phase G moves money.** The wallet, the ledger, the fee auto-charge and the reconciliation view are Phase D's, and they stay exactly as they are. A G item may *read* a balance (G2 links a signature to a funding record); it may never write one.
+3. **The platform owns every decision; a provider never does.** GHL may drive a notification; it must never be the lock authority, and a provider outage must never fail open. This is the rule that survives every provider change.
+4. **Verdicts, not artifacts.** Where a provider holds documents (Didit), we store the **redacted verdict only** — never the document, never raw PII, never a face image.
+
+### The six tasks
+
+| ID | Task | Depends on | What the client must supply | Flag | Effort | Status |
+|---|---|---|---|---|---|---|
+| **G1** | **Didit identity verification** + the Compliance queue + the Settings toggle | **E2** (the `webhook_events` table — a Didit delivery is a webhook event, including a declined one) | Nothing external — but a Didit account + workflow ID must be created before it can be tested live | `identity_verification_enabled` | ~3 dev-days | ⏸️ Deferred |
+| **G2** | **PandaDoc e-sign gate before card entry** + the signature record | The Stripe card-entry point (Phase B funding flow) | 🔴 **PandaDoc API key, template ID, the agreement document, and a decision on whether agency admins also sign** (ask **D2**) | `esign_required_for_card` | ~3 dev-days | ⏸️ Deferred — ⚠️ **elevated 2026-12-10: the client confirmed this is a HARD gate, not a nice-to-have** — a first-time signer must sign before adding a card, and the signature evidence (agreement version, signer, timestamp, IP/device, document ref) links to the funding record for chargeback defence (D-43) |
+| **G3** | **Meta Pixel / Conversion API** (`Lead`, `CompleteRegistration`, `Purchase`) | Nothing | 🔴 Pixel ID, CAPI token, test event code (ask **D3**) | `meta_pixel_enabled` | ~1.5 dev-days | ⏸️ Deferred — client parked it |
+| **G4** | **GoHighLevel sign-up workflow** (`agent.created` + licensed states) | The Phase B sign-up event | 🔴 GHL API key + location ID (ask **D4**) | `ghl_sync_enabled` | ~2 dev-days | ⏸️ Deferred — client parked it |
+| **G5** | **Publisher provisioning** — Retreaver campaign + Telnyx DID + tracking link, on **one** admin screen | The Retreaver + Telnyx adapters | 🔴 The DID budget model — buy per publisher on demand (~$1.10/number/month) or hold a pre-bought pool (ask **D1**) | `publisher_provisioning_enabled` | ~4 dev-days | ⏸️ Deferred — core plan first |
+| **G6** | **The agreement evidence trail** — signature + access logs + call tracking, in one place | **G2** + **E1** (access logs) + **E4** (Agent 360) | Nothing | rides on G2's flag | ~1.5 dev-days | ⏸️ Deferred |
+
+### The order we would build it in
+
+```
+   Phase F closes
+        │
+        ▼
+   ┌─────────────┐        ┌─────────────┐        ┌─────────────┐
+   │ G3  Meta    │        │ G4  GHL     │        │ G5  Publisher│
+   │ Pixel/CAPI  │        │ signup      │        │ provisioning │
+   │ (independent│        │ (independent│        │ (independent │
+   │  — no deps) │        │  — no deps) │        │  — no deps)  │
+   └──────┬──────┘        └──────┬──────┘        └──────┬──────┘
+          │                     │                      │
+          └─────────────────────┼──────────────────────┘
+                                ▼
+                     ┌─────────────────────┐
+                     │ G1  Didit identity  │  ← needs E2's webhook_events
+                     │ + Compliance queue  │
+                     └──────────┬──────────┘
+                                ▼
+                     ┌─────────────────────┐
+                     │ G2  PandaDoc e-sign │  ← the hard gate before card entry
+                     │ + signature record  │
+                     └──────────┬──────────┘
+                                ▼
+                     ┌─────────────────────┐
+                     │ G6  Evidence trail  │  ← needs G2 + E1 + E4
+                     └─────────────────────┘
+```
+
+**Why this order:** G3, G4 and G5 depend on nothing inside Phase G, so they can be built **in parallel** with each other and can even be started while Phase F is still being polished. G1 needs E2 (the webhook-events table that records every provider delivery). G2 is the client's hard gate, so it gets its own full review round. G6 is last because it is the evidence view that reads what G2, E1 and E4 wrote — there is nothing for it to show until they exist.
+
+### Cross-phase dependencies to honour
+
+- **E4's "Compliance" tab** is specified in the master spec as one of Agent 360's six tabs. It ships in Phase E **as an empty state** and is populated by **G1** — so E4 must not be blocked waiting for G1, and G1 must not have to rewrite E4.
+- **G2's signature record** and **D3's consent record** are two different append-only evidence tables for two different things (agreement evidence vs automatic-charge consent). They are **not** merged, and neither is a second copy of the other.
+- **G4 must not become the lock authority.** An earlier note in `docs/client/CLIENT_REPLIES_REPORT_2026-12-07.md` §3 proposed `agents.funding_locked_at` as the platform's lock. **D8 superseded that** — the lock is now *computed from the ledger* and has no stored column at all. GHL may send the day-10 warning; it may never decide who is locked.
+
+### Phase G gate
+
+1. `npx tsc --noEmit` → 0 errors
+2. `npx vitest run` → green (baseline **1577 passed / 5 skipped / 176 files**; never below it)
+3. `npm run build` → clean
+4. `npm run lint:ui` → not worse than baseline
+5. `npm run audit:docs` → 0 broken references
+6. `npm run check:migrations` → PASS · `npm run migrate:dry-run` → PASS
+7. **The four live money gates re-run green** (`verify:money`, `verify:money:replay`, `verify:credits`, `verify:reconciliation`) — **Phase G must not move a cent.**
+8. **Every G flag OFF → the app behaves exactly as it does today** (the "all flags off" test is a real gate, not a formality).
+9. Visual check at 375 / 768 / 1280 · `graphify update .`
+
+**Effort:** ~15 dev-days in total, **~2–2.5 weeks** on the parallel-worker setup, **gated on 4 external credentials (D1–D4)** and on Phase F closing first.
 
 ---
 
@@ -475,6 +538,9 @@ A fresh-context reviewer re-read the whole path. It **confirmed 8 of the 9 round
 | **D2** | **PandaDoc**: which template, which API key, and does an agency admin sign as well as an agent? | G2 — **now a hard gate before a first-time signer can add a card**, so it is worth answering before G starts |
 | **D3** | **Meta Pixel / Conversion API**: pixel ID, CAPI token, test event code | G3 |
 | **D4** | **GoHighLevel sign-up workflow**: GHL API key + location ID | G4 |
+| **D5** | **Does a DID purchase appear as a cost in the admin Payments centre?** *(found while planning G5, 2026-12-16)* | G5 — a number bought off the books is a number nobody reconciles. **We recommend recording it as a ledger cost so it shows on the admin screen.** |
+| **D6** | **How often is an approved agent re-verified?** *(found while planning G1, 2026-12-16)* | G1 — yearly? on a change of address? never? **We recommend never re-verifying automatically** unless the client wants otherwise. |
+| **D7** | **Cookie consent for the Meta pixel?** *(found while planning G3, 2026-12-16)* | G3 — the platform has no cookie banner today. Either the client accepts tracking-without-a-banner on the funnel pages, or we add one. |
 
 ### The answer to each question, and where it is recorded
 
