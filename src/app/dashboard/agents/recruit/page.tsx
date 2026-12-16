@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COLORS } from "@/lib/ui-colors";
 import { Suspense, useState, useEffect, useMemo, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
@@ -130,7 +131,7 @@ function RecruitInner() {
 
   if (loading) return (
     <div className="dashboard-page">
-      <div className="stack" style={{ gap: 12 }}>{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+      <div className="stack u-gap-var-space-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
     </div>
   );
 
@@ -152,14 +153,14 @@ function RecruitInner() {
   const paginatedInvites = useMemo(() => filteredInvites.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), [filteredInvites, page]);
 
   const inviteColumns: Column<Invite>[] = [
-    { key: "invitee_email", header: "Email", render: (inv) => <span className="text-mono-sm" style={{ fontWeight: 500 }}>{inv.invitee_email}</span> },
+    { key: "invitee_email", header: "Email", render: (inv) => <span className="text-mono-sm u-font-weight-500">{inv.invitee_email}</span> },
     { key: "status", header: "Status", render: (inv) => <span className={`badge${inv.status === "accepted" ? " badge-success" : inv.status === "pending" ? " badge-warning" : inv.status === "expired" ? " badge-danger" : ""}`}>{inv.status}</span> },
-    { key: "token", header: "Link", render: (inv) => <span className="text-mono-sm" style={{ fontSize: 10 }}>{origin}/register?invite={inv.token.slice(0, 8)}…</span> },
+    { key: "token", header: "Link", render: (inv) => <span className="text-mono-sm u-font-size-var-text-xs">{origin}/register?invite={inv.token.slice(0, 8)}…</span> },
     { key: "created_at", header: "Date", render: (inv) => <span className="text-mono-sm">{new Date(inv.created_at).toLocaleDateString()}</span> },
   ];
 
   const subColumns: Column<any>[] = [
-    { key: "name", header: "Name", render: (a) => <span style={{ fontWeight: 500 }}>{a.name}</span> },
+    { key: "name", header: "Name", render: (a) => <span className="u-font-weight-500">{a.name}</span> },
     { key: "slug", header: "Slug", render: (a) => <span className="text-mono-sm">{a.slug}</span> },
     { key: "commission_rate", header: "Commission", render: (a) => <span className="badge badge-info">{a.commission_rate}%</span> },
   ];
@@ -172,22 +173,22 @@ function RecruitInner() {
           <h1>Recruit</h1>
         </div>
         <div className="search-bar">
-          <input className="input" type="search" placeholder="Search invites..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} style={{ maxWidth: 180 }} />
+          <input className="input u-max-width-180px" type="search" placeholder="Search invites..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
         </div>
       </div>
 
       {error && <p className="form-error">{error}</p>}
-      {success && <p className="form-success" style={{ color: "var(--acid)" }}>{success}</p>}
+      {success && <p className="form-success u-color-var-acid">{success}</p>}
 
       <div className="card">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: "var(--space-3)", flexWrap: "wrap" }}>
+        <div className="u-display-flex u-justify-content-space-between u-align-items-center u-gap-var-space-3 u-margin-bottom-var-space-3 u-flex-wrap-wrap">
           <h2>Sub-Agencies</h2>
-          <div className="filter-bar filter-bar--plain" style={{ flex: "1 1 220px", maxWidth: 320, justifyContent: "flex-end" }}>
-            <input className="input" type="search" placeholder="Search sub-agencies..." value={subQ} onChange={(e) => setSubQ(e.target.value)} style={{ maxWidth: 260 }} />
+          <div className="filter-bar filter-bar--plain u-flex-1-1-220px u-max-width-320px u-justify-content-flex-end">
+            <input className="input u-max-width-260px" type="search" placeholder="Search sub-agencies..." value={subQ} onChange={(e) => setSubQ(e.target.value)} />
           </div>
         </div>
         {filteredSubs.length === 0 ? (
-          <p className="text-muted" style={{ padding: "var(--space-3) 0", fontSize: 12 }}>{subAgencies.length === 0 ? "No sub-agencies yet. Create one below." : `No sub-agencies match "${subQ}".`}</p>
+          <p className="text-muted u-padding-var-space-3-0 u-font-size-var-text-xs">{subAgencies.length === 0 ? "No sub-agencies yet. Create one below." : `No sub-agencies match "${subQ}".`}</p>
         ) : (
           <DataTable
               columns={subColumns as any}
@@ -202,11 +203,11 @@ function RecruitInner() {
               onSort={() => {}}
             />
         )}
-        <button className="btn btn-primary btn-sm" style={{ marginTop: "var(--space-4)" }} onClick={() => setShowCreateSub(!showCreateSub)}>
+        <button className="btn btn-primary btn-sm u-margin-top-var-space-4" onClick={() => setShowCreateSub(!showCreateSub)}>
           {showCreateSub ? "Cancel" : "Create Sub-Agency"}
         </button>
         {showCreateSub && (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-4)", marginTop: "var(--space-4)", padding: "var(--space-4)", border: "1px solid var(--line)", borderRadius: "var(--radius-sm)", background: "rgba(20,10,38,0.4)" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-4)", marginTop: "var(--space-4)", padding: "var(--space-4)", border: "1px solid var(--line)", borderRadius: "var(--radius-input)", background: UI_COLORS.value_q66x6h }}>
             <div className="form-group">
               <label className="form-label">Agency name</label>
               <input className="input" placeholder="Acme Sub" value={subName} onChange={(e) => setSubName(e.target.value)} />
@@ -219,8 +220,8 @@ function RecruitInner() {
               <label className="form-label">Commission Rate (%)</label>
               <input className="input" type="number" min={0} max={100} value={subCommission} onChange={(e) => setSubCommission(Number(e.target.value))} />
             </div>
-            <div style={{ display: "flex", alignItems: "flex-end" }}>
-              <button className="btn btn-primary btn-sm" onClick={handleCreateSub} disabled={sending || !subName || !subSlug} style={{ height: 42, width: "100%" }}>Create</button>
+            <div className="u-display-flex u-align-items-flex-end">
+              <button className="btn btn-primary btn-sm u-height-42px u-width-100" onClick={handleCreateSub} disabled={sending || !subName || !subSlug}>Create</button>
             </div>
           </div>
         )}
@@ -228,9 +229,9 @@ function RecruitInner() {
 
       <div className="card">
         <h2>Send Invite</h2>
-        <div className="filter-bar filter-bar--plain" style={{ marginTop: "var(--space-3)", padding: 0, gap: "var(--space-3)" }}>
-          <input className="input" type="email" placeholder="email@example.com" value={email} onChange={(e) => setEmail(e.target.value)} style={{ flex: 1 }} />
-          <button className="btn btn-primary btn-sm" onClick={handleSendInvite} disabled={sending || !email} style={{ height: 38, whiteSpace: "nowrap" }}>{sending ? "Sending..." : "Send Invite"}</button>
+        <div className="filter-bar filter-bar--plain u-margin-top-var-space-3 u-padding-0 u-gap-var-space-3">
+          <input className="input u-flex-1" type="email" placeholder="email@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <button className="btn btn-primary btn-sm u-height-38px u-white-space-nowrap" onClick={handleSendInvite} disabled={sending || !email}>{sending ? "Sending..." : "Send Invite"}</button>
         </div>
       </div>
 

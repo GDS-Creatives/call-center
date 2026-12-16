@@ -204,7 +204,7 @@ function DisputesInner() {
       render: (c) => {
         const name = campaignMap[c.campaign_id];
         return (
-          <span title={c.campaign_id} style={{ fontWeight: 500 }}>
+          <span title={c.campaign_id} className="u-font-weight-500">
             {name ?? c.campaign_id.slice(0, 8)}
           </span>
         );
@@ -217,7 +217,7 @@ function DisputesInner() {
         if (!c.agent_id) return <span className="text-mono-sm">—</span>;
         const name = agentMap[c.agent_id];
         return (
-          <span title={c.agent_id} style={{ fontWeight: 500 }}>
+          <span title={c.agent_id} className="u-font-weight-500">
             {name ?? c.agent_id.slice(0, 8)}
           </span>
         );
@@ -243,7 +243,7 @@ function DisputesInner() {
       key: "actions",
       header: "Actions",
       render: (c) => (
-        <div style={{ display: "flex", gap: 6, justifyContent: "flex-end", flexWrap: "nowrap" }}>
+        <div className="u-display-flex u-gap-6px u-justify-content-flex-end u-flex-wrap-nowrap">
           <button className="btn btn-success btn-sm" disabled={acting === c.id} onClick={() => handleResolve(c.id, "confirm")}>
             Confirm (payout)
           </button>
@@ -258,7 +258,7 @@ function DisputesInner() {
   if (loading)
     return (
       <div className="dashboard-page">
-        <div className="stack" style={{ gap: 12 }}>
+        <div className="stack u-gap-var-space-3">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="skeleton skeleton-text" />
           ))}
@@ -274,11 +274,11 @@ function DisputesInner() {
             <i /> ADMIN / DISPUTES
           </p>
           <h1>Disputes</h1>
-          <p className="text-muted" style={{ fontSize: 12, marginTop: 6 }}>
+          <p className="text-muted u-font-size-var-text-xs u-margin-top-6px">
             Calls marked as disputed during the live call. Admin reviews and decides payout — agents cannot hide disputed calls.
           </p>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div className="u-display-flex u-gap-var-space-2">
           <Link href="/dashboard/calls?state=disputed" className="btn btn-ghost btn-sm">
             View in Calls
           </Link>
@@ -294,7 +294,7 @@ function DisputesInner() {
         <button className={`btn btn-sm ${filter === "all" ? "btn-primary" : "btn-secondary"}`} onClick={() => handleFilterChange("all")}>
           All
         </button>
-        <div style={{ position: "relative", flex: "1 1 220px", maxWidth: 340 }}>
+        <div className="u-position-relative u-flex-1-1-220px u-max-width-340px">
           <input
             className="input"
             placeholder="Search call, caller, campaign, agent…"
@@ -306,20 +306,20 @@ function DisputesInner() {
             <button
               onClick={() => setSearchInput("")}
               aria-label="Clear search"
-              style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "var(--muted)", fontSize: 16 }}
+              className="u-position-absolute u-right-8px u-top-50 u-transform-translatey-50 u-background-none u-border-none u-cursor-pointer u-color-var-muted u-font-size-var-text-md"
             >
               ×
             </button>
           )}
         </div>
-        <span className="text-muted" style={{ fontSize: 11, whiteSpace: "nowrap", marginLeft: "auto" }}>
+        <span className="text-muted u-font-size-var-text-xs u-white-space-nowrap u-margin-left-auto">
           {filtered.length} result(s){filtered.length > PAGE_SIZE ? ` — page ${safePage}/${totalPages}` : ""} {debouncedQ ? "(filtered)" : ""}
         </span>
       </div>
       {filtered.length === 0 ? (
-        <div className="card" style={{ padding: 24, textAlign: "center" }}>
+        <div className="card u-padding-var-space-6 u-text-align-center">
           <p className="text-muted">{debouncedQ ? `No disputed calls match “${debouncedQ}”.` : "No disputed calls — all clear."}</p>
-          <p style={{ fontSize: 11, color: "var(--muted)", marginTop: 8 }}>
+          <p className="u-font-size-var-text-xs u-color-var-muted u-margin-top-var-space-2">
             When an agent or system marks a call <code>disputed</code>, it appears here for admin review. Use <code>PATCH /api/v1/calls/{"{id}"}</code> with{" "}
             <code>{"{state:\"disputed\"}"}</code> from the call detail to create a test disputed call.
           </p>
@@ -345,7 +345,7 @@ function DisputesInner() {
 
 export default function DisputesPage() {
   return (
-    <Suspense fallback={<div className="dashboard-page"><div className="skeleton skeleton-text" style={{ height: 18, width: 200 }} /></div>}>
+    <Suspense fallback={<div className="dashboard-page"><div className="skeleton skeleton-text u-height-18px u-width-200px" /></div>}>
       <DisputesInner />
     </Suspense>
   );

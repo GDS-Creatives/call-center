@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { showToast } from "@/lib/use-toast";
@@ -137,13 +138,13 @@ export default function NewScriptPage() {
         <div>
           <p className="eyebrow"><i /> OPERATIONS / SCRIPTS / NEW</p>
           <h1>New Script</h1>
-          <p style={{ fontSize: 12, color: "var(--muted)", marginTop: 6, maxWidth: 640 }}>Use chips to insert dynamic placeholders. They render as <span style={{ color: "var(--accent)" }}>[Your Name]</span> in the editor and auto-fill during calls (Final Expense 13-step: intro, trust, WHY, beneficiary, process, health, income, options, trust, benefits, application, banking, close).</p>
+          <p className="u-font-size-var-text-xs u-color-var-muted u-margin-top-6px u-max-width-640px">Use chips to insert dynamic placeholders. They render as <span className="u-color-var-accent">[Your Name]</span> in the editor and auto-fill during calls (Final Expense 13-step: intro, trust, WHY, beneficiary, process, health, income, options, trust, benefits, application, banking, close).</p>
         </div>
       </div>
-      <div className="split" style={{ gap: "var(--space-6)", alignItems: "start" } as React.CSSProperties}>
-        <form onSubmit={handleSubmit} className="card card--form" style={{ flex: 1.4, minWidth: 0 }}>
+      <div className="split u-gap-var-space-6 u-align-items-start">
+        <form onSubmit={handleSubmit} className="card card--form u-flex-1-4 u-min-width-0">
           {error && <div className="error-banner"><p>{error}</p></div>}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-4)" }}>
+          <div className="u-display-grid u-grid-template-columns-1fr-1fr u-gap-var-space-4">
             <div className="form-group">
               <label className="form-label">Script Title</label>
               <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Welcome Call, Follow-up Script" />
@@ -190,35 +191,35 @@ export default function NewScriptPage() {
           </div>
           <div className="form-group">
             <label className="form-label">Script Content</label>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+            <div className="u-display-flex u-gap-6px u-flex-wrap-wrap u-margin-bottom-var-space-2">
               {PLACEHOLDERS.map((ph) => (
-                <button key={ph.chip} type="button" className="badge badge-info" onClick={() => insertChip(ph.chip)} title={`${ph.desc} - inserts ${ph.chip}`} style={{ cursor: "pointer", border: 0, fontSize: 11, padding: "6px 10px" }}>
+                <button key={ph.chip} type="button" className="badge badge-info u-cursor-pointer u-border-0 u-font-size-var-text-xs u-padding-6px-10px" onClick={() => insertChip(ph.chip)} title={`${ph.desc} - inserts ${ph.chip}`}>
                   + {ph.chip}
                 </button>
               ))}
             </div>
-            <textarea ref={textareaRef} className="textarea" rows={14} value={content} onChange={(e) => setContent(e.target.value)} placeholder={"Write the full script here. Include talking points, objection responses, and call flow instructions...\n\nExample: Hello, this is [Your Name] (NPN [NPN Number]) calling from [State]. May I confirm beneficiary [Beneficiary Name]? Call me at [Phone Number]."} style={{ fontFamily: "var(--mono)", fontSize: 14, lineHeight: 1.6 }} />
+            <textarea ref={textareaRef} className="textarea u-font-family-var-mono u-font-size-var-text-sm u-line-height-1-6" rows={14} value={content} onChange={(e) => setContent(e.target.value)} placeholder={"Write the full script here. Include talking points, objection responses, and call flow instructions...\n\nExample: Hello, this is [Your Name] (NPN [NPN Number]) calling from [State]. May I confirm beneficiary [Beneficiary Name]? Call me at [Phone Number]."} />
             <span className="form-hint">
               Click a chip to insert at cursor. Also supports {"{{agent_name}}"}, {"{{phone}}"}, {"{{npn}}"}, {"{{state}}"}, {"{{beneficiary}}"}. Live preview on the right shows filled values.
             </span>
           </div>
-          <div style={{ display: "flex", gap: "var(--space-3)", paddingTop: "var(--space-4)", borderTop: "1px solid var(--line)", marginTop: "var(--space-2)" }}>
-            <button className="btn btn-primary" type="submit" disabled={saving} style={{ whiteSpace: "nowrap" }}>{saving ? "Saving..." : "Create Script"}</button>
+          <div className="u-display-flex u-gap-var-space-3 u-padding-top-var-space-4 u-border-top-1px-solid-var-line u-margin-top-var-space-2">
+            <button className="btn btn-primary u-white-space-nowrap" type="submit" disabled={saving}>{saving ? "Saving..." : "Create Script"}</button>
             <button className="btn btn-ghost" type="button" onClick={() => router.back()}>Cancel</button>
           </div>
         </form>
-        <div style={{ flex: 1, minWidth: 280, position: "sticky", top: "var(--space-6)", alignSelf: "start" }}>
-          <div className="card" style={{ background: "rgba(168,85,247,0.06)", border: "1px solid var(--line)", padding: "var(--space-4)", minHeight: 320, maxHeight: "calc(100vh - 120px)", overflow: "auto" }}>
-            <p style={{ font: "600 10px var(--mono)", letterSpacing: "0.12em", color: "var(--muted)", margin: "0 0 12px", display: "flex", alignItems: "center", gap: 6 }}>
-              <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--accent)", boxShadow: "0 0 8px rgba(168,85,247,0.5)" }} />LIVE PREVIEW — sample agent
+        <div className="u-flex-1 u-min-width-280px u-position-sticky u-top-var-space-6 u-align-self-start">
+          <div className="card" style={{ background: UI_COLORS.value_qu3c24, border: "1px solid var(--line)", padding: "var(--space-4)", minHeight: 320, maxHeight: "calc(100vh - 120px)", overflow: "auto" }}>
+            <p className="u-font-600-10px-var-mono u-letter-spacing-0-12em u-color-var-muted u-margin-0-0-12px u-display-flex u-align-items-center u-gap-6px">
+              <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--accent)", boxShadow: UI_COLORS.value_ieo3hx }} />LIVE PREVIEW — sample agent
             </p>
             {content.trim() ? (
-              <pre style={{ whiteSpace: "pre-wrap", font: "13px/1.65 var(--mono)", margin: 0, color: "var(--ink)", wordBreak: "break-word" }}>{preview}</pre>
+              <pre className="u-white-space-pre-wrap u-font-13px-1-65-var-mono u-margin-0 u-color-var-ink u-word-break-break-word">{preview}</pre>
             ) : (
-              <p className="text-muted" style={{ fontSize: 12, lineHeight: 1.6, margin: 0, fontStyle: "italic" }}>Start typing your script — preview will appear here with sample values:<br />[Your Name] → Alex Johnson<br />[NPN Number] → 12345678<br />[State] → CA<br />[Beneficiary Name] → Jane Doe</p>
+              <p className="text-muted u-font-size-var-text-xs u-line-height-1-6 u-margin-0 u-font-style-italic">Start typing your script — preview will appear here with sample values:<br />[Your Name] → Alex Johnson<br />[NPN Number] → 12345678<br />[State] → CA<br />[Beneficiary Name] → Jane Doe</p>
             )}
           </div>
-          <p className="text-muted" style={{ fontSize: 10, marginTop: 8, lineHeight: 1.5, textAlign: "center" }}>Preview updates as you type. Placeholders auto-fill during live calls.</p>
+          <p className="text-muted u-font-size-var-text-xs u-margin-top-var-space-2 u-line-height-1-5 u-text-align-center">Preview updates as you type. Placeholders auto-fill during live calls.</p>
         </div>
       </div>
     </div>

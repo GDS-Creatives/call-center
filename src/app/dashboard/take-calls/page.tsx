@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COLORS } from "@/lib/ui-colors";
 import {
 	Suspense,
 	useState,
@@ -18,6 +19,7 @@ import DeviceTest from "@/components/device-test";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
 import { useTelnyxWebRTC } from "@/lib/use-telnyx-webrtc";
+import { maskCallerNumber } from "../calls/caller-display";
 
 type Avail = "offline" | "available" | "busy" | "away";
 
@@ -25,6 +27,10 @@ interface CallRow {
 	id: string;
 	state: string;
 	from_hash: string | null;
+	/** Present only once the campaign buffer has crossed (and the wallet covers it). */
+	caller_number?: string | null;
+	/** Last four digits only — safe to show masked before the buffer crosses. */
+	caller_number_last4?: string | null;
 	caller_state: string | null;
 	campaign_id: string;
 	started_at: string | null;
@@ -55,9 +61,9 @@ const STATUS_LABELS: Record<Avail, string> = {
 
 const STATUS_COLORS: Record<Avail, string> = {
 	offline: "var(--muted)",
-	available: "var(--success, #22c55e)",
-	busy: "var(--warning, #f59e0b)",
-	away: "var(--amber, #f59e0b)",
+	available: UI_COLORS.value_3acmyu,
+	busy: UI_COLORS.value_60n0ig,
+	away: UI_COLORS.value_j45bm9,
 };
 
 const CALL_STATE_COLORS: Record<string, string> = {
@@ -93,12 +99,12 @@ function ChecklistRow({
 				alignItems: "flex-start",
 				padding: "12px 12px",
 				borderRadius: 10,
-				border: `1px solid ${ok ? "rgba(34,197,94,0.22)" : pending ? "rgba(245,158,11,0.18)" : "var(--line)"}`,
+				border: `1px solid ${ok ? UI_COLORS.value_zhr5te : pending ? UI_COLORS.value_fikykd : "var(--line)"}`,
 				background: ok
-					? "rgba(34,197,94,0.07)"
+					? UI_COLORS.value_zhr76h
 					: pending
-						? "rgba(245,158,11,0.06)"
-						: "rgba(255,255,255,0.02)",
+						? UI_COLORS.value_fikxry
+						: UI_COLORS.value_8ufu1l,
 			}}>
 			<span
 				aria-hidden
@@ -110,39 +116,30 @@ function ChecklistRow({
 					placeItems: "center",
 					flexShrink: 0,
 					background: ok
-						? "rgba(34,197,94,0.14)"
+						? UI_COLORS.value_zhr6id
 						: pending
-							? "rgba(245,158,11,0.14)"
-							: "rgba(255,255,255,0.04)",
-					border: `1px solid ${ok ? "rgba(34,197,94,0.28)" : pending ? "rgba(245,158,11,0.22)" : "var(--line)"}`,
-					color: ok ? "#86efac" : pending ? "#fbbf24" : "var(--muted)",
+							? UI_COLORS.value_fikygx
+							: UI_COLORS.value_8uftzv,
+					border: `1px solid ${ok ? UI_COLORS.value_zhr5o8 : pending ? UI_COLORS.value_fikz5w : "var(--line)"}`,
+					color: ok ? UI_COLORS.value_r4y464 : pending ? UI_COLORS.value_4oqi1n : "var(--muted)",
 					fontSize: 13,
 					fontWeight: 700,
 					lineHeight: 1,
 				}}>
 				{ok ? "✓" : pending ? "•" : "×"}
 			</span>
-			<div style={{ flex: 1, minWidth: 0 }}>
+			<div className="u-flex-1 u-min-width-0">
 				<div
-					style={{
-						display: "flex",
-						gap: 8,
-						alignItems: "center",
-						flexWrap: "wrap",
-					}}>
+					className="u-display-flex u-gap-var-space-2 u-align-items-center u-flex-wrap-wrap">
 					<strong
-						style={{
-							font: "600 13px var(--sans)",
-							letterSpacing: "-0.01em",
-							color: "var(--ink)",
-						}}>
+						className="u-font-600-13px-var-sans u-letter-spacing-0-01em u-color-var-ink">
 						{label}
 					</strong>
 					{meta && (
 						<span
 							className={`badge ${ok ? "badge-success" : pending ? "badge-warning" : ""}`}
 							style={{
-								fontSize: 9,
+								fontSize: 13,
 								padding: "2px 6px",
 								textTransform: "uppercase",
 								letterSpacing: 0.6,
@@ -155,7 +152,7 @@ function ChecklistRow({
 					style={{
 						margin: "4px 0 0",
 						font: "400 12px/1.5 var(--sans)",
-						color: ok ? "#b9d7c3" : "var(--muted)",
+						color: ok ? UI_COLORS.value_77g7nn : "var(--muted)",
 						opacity: ok ? 0.95 : 0.9,
 					}}>
 					{desc}
@@ -195,7 +192,20 @@ function TakeCallsInner() {
 	// Funding gate (subscription AND top-up): resolved from the same rule
 	// the server enforces on Go Online. Null while loading — never blocks
 	// the checklist on its own; the server is the final gate.
-	const [funding, setFunding] = useState<{ funded: boolean; needs_subscription: boolean; needs_topup: boolean } | null>(null);
+	const [funding, setFunding] = useState<{
+		funded: boolean;
+		needs_subscription: boolean;
+		needs_topup: boolean;
+		cannot_afford_any_campaign: boolean;
+		min_live_price_cents: number | null;
+		not_enough_funds_message: string;
+		// D8 — the computed 14-day funding lock and the day-10 warning.
+		funding_locked: boolean;
+		funding_lock_enforced: boolean;
+		days_since_funding: number | null;
+		funding_warning: boolean;
+		funding_locked_message: string;
+	} | null>(null);
 	const [fundingChecked, setFundingChecked] = useState(false);
 	const [liveCampaigns, setLiveCampaigns] = useState<
 		Array<{ id: string; name: string; is_live_for_me?: boolean }>
@@ -333,6 +343,18 @@ function TakeCallsInner() {
 					funded: b.data.funded ?? false,
 					needs_subscription: b.data.needs_subscription ?? false,
 					needs_topup: b.data.needs_topup ?? false,
+					cannot_afford_any_campaign: b.data.cannot_afford_any_campaign ?? false,
+					min_live_price_cents: b.data.min_live_price_cents ?? null,
+					not_enough_funds_message:
+						b.data.not_enough_funds_message ??
+						"Not enough funds in the wallet. Please add funds to go live.",
+					funding_locked: b.data.funding_locked ?? false,
+					funding_lock_enforced: b.data.funding_lock_enforced ?? false,
+					days_since_funding: b.data.days_since_funding ?? null,
+					funding_warning: b.data.funding_warning ?? false,
+					funding_locked_message:
+						b.data.funding_locked_message ??
+						"a funding top-up in the last 14 days (your account is locked — add funds to unlock automatically)",
 				});
 			}
 		}).catch(() => {}).finally(() => setFundingChecked(true));
@@ -473,7 +495,8 @@ function TakeCallsInner() {
 		return calls.filter(
 			(c) =>
 				c.id.toLowerCase().includes(q) ||
-				(c.from_hash ?? "").toLowerCase().includes(q) ||
+				(c.caller_number ?? "").toLowerCase().includes(q) ||
+				(c.caller_number_last4 ?? "").toLowerCase().includes(q) ||
 				c.state.toLowerCase().includes(q) ||
 				(campaignMap[c.campaign_id] ?? "").toLowerCase().includes(q),
 		);
@@ -509,12 +532,21 @@ function TakeCallsInner() {
 		},
 		{
 			key: "from_hash",
-			header: "From",
-			render: (c) => (
-				<span className='text-mono-sm' title={c.from_hash ?? ""}>
-					{c.from_hash?.slice(0, 12) ?? "—"}
-				</span>
-			),
+			header: "Caller",
+			render: (c) =>
+				c.caller_number ? (
+					<span className='text-mono-sm u-font-weight-600'>{c.caller_number}</span>
+				) : maskCallerNumber(c.caller_number_last4) ? (
+					// The caller number unlocks only after the campaign buffer
+					// crosses (and the wallet can cover it). Until then only
+					// the last four digits are shown — the hash is never
+					// rendered here, it would let the agent recover the number.
+					<span className='text-mono-sm text-muted'>
+						{maskCallerNumber(c.caller_number_last4)}
+					</span>
+				) : (
+					<span className='text-muted'>Locked</span>
+				),
 		},
 		{
 			key: "caller_state",
@@ -599,17 +631,35 @@ function TakeCallsInner() {
 	const campaignsReady = liveCount > 0;
 	const fundingOk = funding != null ? funding.funded : false;
 	const fundingPending = !fundingChecked;
+	// D8: the funding lock is an INDEPENDENT hard exclusion, so it leads every
+	// funding message. While the enforcement flag is off the lock is only
+	// computed, so the agent sees the day-10 warning but is not blocked.
+	const fundingLockedNow =
+		funding != null && funding.funding_locked && funding.funding_lock_enforced;
+	const fundingWarningNow =
+		funding != null && funding.funding_warning && !funding.funding_locked;
 	const fundingDesc = !fundingChecked
 		? "Checking subscription + wallet…"
 		: funding == null
 			? "Couldn't verify funding — refresh the page to retry. Online stays locked until verified."
-			: funding.funded
-				? "Subscription active + wallet topped up"
-				: funding.needs_subscription && funding.needs_topup
-					? "Buy a subscription plan and top up your wallet"
-					: funding.needs_subscription
-						? "Buy a subscription plan to go online"
-						: "Top up your wallet to go online";
+			: fundingLockedNow
+				? funding.funding_locked_message
+				: fundingWarningNow
+					? `No funding for ${Math.floor(funding.days_since_funding ?? 0)} days — add funds to keep taking calls.`
+					: funding.funded
+						? "Subscription active + wallet topped up"
+						: // The FUNDS message comes FIRST. The client's exact wording has
+						// to reach the agent whenever the wallet cannot cover ANY live
+						// campaign — including the common case where the agent also
+						// needs a subscription. Checking the subscription first hid
+						// the message behind "buy a subscription plan".
+						funding.cannot_afford_any_campaign && funding.min_live_price_cents != null
+							? funding.not_enough_funds_message
+							: funding.needs_subscription && funding.needs_topup
+								? "Buy a subscription plan and top up your wallet"
+								: funding.needs_subscription
+									? "Buy a subscription plan to go online"
+									: "Top up your wallet to go online";
 	const readyChecks = [
 		{
 			ok: isApproved,
@@ -684,21 +734,28 @@ function TakeCallsInner() {
 		? "Awaiting admin approval"
 		: !fundingChecked
 			? "Checking funding…"
-			: !fundingOk
-				? (funding == null
-					? "Couldn't verify funding — refresh to retry"
-					: funding.needs_subscription && funding.needs_topup
-						? "Buy a subscription + top up to go online"
-						: funding.needs_subscription
-							? "Buy a subscription plan to go online"
-							: "Top up your wallet to go online")
-				: !campaignsReady
-				? "Select a campaign to go live"
-				: !endpointReady
-					? "Endpoint not ready"
-					: !deviceReady
-						? "Test mic & speaker first"
-						: null;
+			: fundingLockedNow
+				? funding.funding_locked_message
+				: !fundingOk
+					? (funding == null
+						? "Couldn't verify funding — refresh to retry"
+						: // The FUNDS message comes FIRST — the client's exact
+						// wording must not be hidden behind the subscription
+						// blocker.
+						funding.cannot_afford_any_campaign && funding.min_live_price_cents != null
+							? funding.not_enough_funds_message
+							: funding.needs_subscription && funding.needs_topup
+								? "Buy a subscription + top up to go online"
+								: funding.needs_subscription
+									? "Buy a subscription plan to go online"
+									: "Top up your wallet to go online")
+					: !campaignsReady
+						? "Select a campaign to go live"
+						: !endpointReady
+							? "Endpoint not ready"
+							: !deviceReady
+								? "Test mic & speaker first"
+								: null;
 	const isGoOnlineDisabled = !isOnline && !!goOnlineBlockedReason;
 
 	// Self-heal: an agent left online from an earlier session (or approved
@@ -726,7 +783,7 @@ function TakeCallsInner() {
 	if (loading)
 		return (
 			<div className='dashboard-page'>
-				<div className='stack' style={{ gap: 12 }}>
+				<div className="stack u-gap-var-space-3">
 					{Array.from({ length: 6 }).map((_, i) => (
 						<div key={i} className='skeleton skeleton-text' />
 					))}
@@ -757,10 +814,9 @@ function TakeCallsInner() {
 								: (agentInfo?.approval_status ?? (agentLoadError ? "Profile error" : "Pending approval"))}
 						</span>
 						<span
-							className='badge'
+							className="badge u-text-transform-uppercase u-letter-spacing-0-6px"
 							role='listitem'
-							title={agentInfo?.endpoint_types?.join(", ") ?? "No endpoint"}
-							style={{ textTransform: "uppercase", letterSpacing: 0.6 }}>
+							title={agentInfo?.endpoint_types?.join(", ") ?? "No endpoint"}>
 							{agentInfo?.endpoint_types?.length
 								? agentInfo.endpoint_types.join(" · ")
 								: "No endpoint"}
@@ -779,7 +835,7 @@ function TakeCallsInner() {
 						{hasWebRTC && (
 							<span
 								className={`badge ${webrtc.isReady ? "badge-success" : webrtc.error ? "badge-danger" : "badge-warning"}`}
-								style={{ fontSize: 9 }}
+								style={{ fontSize: 13 }}
 								title={webrtc.error ?? webrtcLabel}>
 								{webrtcLabel}
 							</span>
@@ -793,31 +849,30 @@ function TakeCallsInner() {
 							className='take-calls-dot'
 							style={{
 								background: STATUS_COLORS[availability],
-								boxShadow: isOnline ? "0 0 12px rgba(34,197,94,0.45)" : "none",
+								boxShadow: isOnline ? UI_COLORS.value_49qqu4 : "none",
 							}}
 							aria-hidden
 						/>
-						<div style={{ flex: 1, minWidth: 0 }}>
-							<p className='take-calls-label' style={{ margin: 0 }}>
+						<div className="u-flex-1 u-min-width-0">
+							<p className="take-calls-label u-margin-0">
 								Availability
 							</p>
 							<p
 								className='take-calls-value'
 								style={{
 									margin: "2px 0 0",
-									color: isOnline ? "var(--success, #22c55e)" : "var(--ink)",
+									color: isOnline ? UI_COLORS.value_3acmyu : "var(--ink)",
 								}}>
 								{STATUS_LABELS[availability]}
 							</p>
 						</div>
 						{isOnline ? (
 							<span
-								className='badge badge-success'
-								style={{ fontSize: 9, flexShrink: 0 }}>
+								className="badge badge-success u-font-size-var-text-xs u-flex-shrink-0">
 								RECEIVING
 							</span>
 						) : (
-							<span className='badge' style={{ fontSize: 9, flexShrink: 0 }}>
+							<span className="badge u-font-size-var-text-xs u-flex-shrink-0">
 								{allReady ? "READY" : `${passCount}/${readyChecks.length} checks`}
 							</span>
 						)}
@@ -826,7 +881,7 @@ function TakeCallsInner() {
 					{agentId ? (
 						<>
 							<div
-								style={{ position: "relative" }}
+								className="u-position-relative"
 								title={goOnlineBlockedReason ?? undefined}>
 								<button
 									className={`btn ${isOnline ? "btn-danger" : "btn-primary"} tc-cta-btn`}
@@ -855,8 +910,7 @@ function TakeCallsInner() {
 										<span style={{ width: `${(passCount / readyChecks.length) * 100}%` }} />
 									</div>
 									<span
-										className='text-mono-sm'
-										style={{ fontSize: 10, color: "var(--muted)" }}>
+										className="text-mono-sm u-font-size-var-text-xs u-color-var-muted">
 										{passCount}/{readyChecks.length} ready
 									</span>
 								</div>
@@ -931,54 +985,47 @@ function TakeCallsInner() {
 				<div className='tc-grid__left'>
 					{/* Live Campaigns — P1.2: agent selects which offers to receive */}
 					<section
-						className='card card--spacious tc-card'
-						aria-labelledby='tc-campaigns-title'
-						style={{ maxHeight: "400px", overflowY: "scroll" }}>
+						className="card card--spacious tc-card u-max-height-400px u-overflow-y-scroll"
+						aria-labelledby='tc-campaigns-title'>
 						<div className='tc-card__head'>
 							<div>
 								<h2
 									id='tc-campaigns-title'
-									style={{
-										margin: 0,
-										font: "600 16px var(--serif)",
-										letterSpacing: "-0.03em",
-									}}>
+									className="u-margin-0 u-font-600-16px-var-serif u-letter-spacing-0-03em">
 									Live Campaigns
 								</h2>
 								<p
-									className='text-muted'
-									style={{ margin: "4px 0 0", fontSize: 12, lineHeight: 1.5 }}>
+									className="text-muted u-margin-4px-0-0 u-font-size-var-text-xs u-line-height-1-5">
 									Select the offers you want calls from. You only ring for
 									campaigns marked live.
 								</p>
 							</div>
 							<span
 								className={`badge ${campaignsReady ? "badge-success" : "badge-warning"}`}
-								style={{ flexShrink: 0, fontSize: 10 }}>
+								style={{ flexShrink: 0, fontSize: 13 }}>
 								{campaignsReady ? `${liveCount} live` : "Select one"}
 							</span>
 						</div>
-						<div style={{ margin: "0 0 10px" }}>
+						<div className="u-margin-0-0-10px">
 							<input
-								className='input'
+								className="input u-font-size-var-text-xs"
 								type='search'
 								placeholder='Search campaigns…'
 								value={campaignSearch}
 								onChange={(e) => setCampaignSearch(e.target.value)}
 								aria-label='Search live campaigns'
-								style={{ fontSize: 12 }}
 							/>
 						</div>
 						{liveCampaigns.length === 0 ? (
-							<p className='text-muted' style={{ fontSize: 12, margin: 0 }}>
+							<p className="text-muted u-font-size-var-text-xs u-margin-0">
 								No active campaigns available. Contact your admin.
 							</p>
 						) : visibleCampaigns.length === 0 ? (
-							<p className='text-muted' style={{ fontSize: 12, margin: 0 }}>
+							<p className="text-muted u-font-size-var-text-xs u-margin-0">
 								No campaigns match “{campaignSearch.trim()}”.
 							</p>
 						) : (
-							<div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+							<div className="u-display-flex u-flex-direction-column u-gap-var-space-2">
 								{visibleCampaigns.map((c) => {
 									const live = !!c.is_live_for_me;
 									const busy = togglingCampaign === c.id;
@@ -991,10 +1038,10 @@ function TakeCallsInner() {
 												gap: 10,
 												padding: "10px 12px",
 												borderRadius: 10,
-												border: `1px solid ${live ? "rgba(34,197,94,0.28)" : "var(--line)"}`,
+												border: `1px solid ${live ? UI_COLORS.value_zhr5o8 : "var(--line)"}`,
 												background: live
-													? "rgba(34,197,94,0.07)"
-													: "rgba(255,255,255,0.02)",
+													? UI_COLORS.value_zhr76h
+													: UI_COLORS.value_8ufu1l,
 											}}>
 											<span
 												aria-hidden
@@ -1003,20 +1050,13 @@ function TakeCallsInner() {
 													height: 8,
 													borderRadius: 999,
 													background: live
-														? "var(--success, #22c55e)"
+														? UI_COLORS.value_3acmyu
 														: "var(--muted)",
 													flexShrink: 0,
 												}}
 											/>
 											<strong
-												style={{
-													fontSize: 13,
-													flex: 1,
-													minWidth: 0,
-													overflow: "hidden",
-													textOverflow: "ellipsis",
-													whiteSpace: "nowrap",
-												}}>
+												className="u-font-size-var-text-xs u-flex-1 u-min-width-0 u-overflow-hidden u-text-overflow-ellipsis u-white-space-nowrap">
 												{c.name}
 											</strong>
 											<button
@@ -1024,7 +1064,7 @@ function TakeCallsInner() {
 												disabled={busy}
 												onClick={() => toggleLiveCampaign(c.id, !live)}
 												aria-pressed={live}
-												style={{ fontSize: 11, whiteSpace: "nowrap" }}>
+												style={{ fontSize: 13, whiteSpace: "nowrap" }}>
 												{busy ? "…" : live ? "Live ✓" : "Go live"}
 											</button>
 										</div>
@@ -1042,24 +1082,18 @@ function TakeCallsInner() {
 							<div>
 								<h2
 									id='tc-device-title'
-									style={{
-										margin: 0,
-										font: "600 16px var(--serif)",
-										letterSpacing: "-0.03em",
-									}}>
+									className="u-margin-0 u-font-600-16px-var-serif u-letter-spacing-0-03em">
 									Device Readiness
 								</h2>
 								<p
-									className='text-muted'
-									style={{ margin: "4px 0 0", fontSize: 12, lineHeight: 1.5 }}>
+									className="text-muted u-margin-4px-0-0 u-font-size-var-text-xs u-line-height-1-5">
 									Verify headset on this browser. We gate{" "}
 									<span
-										className='text-mono-sm'
-										style={{ fontSize: 11, color: "var(--ink)" }}>
+										className="text-mono-sm u-font-size-var-text-xs u-color-var-ink">
 										Go Online
 									</span>{" "}
 									until mic & speaker are tested. Stored per device as{" "}
-									<span className='text-mono-sm' style={{ fontSize: 10 }}>
+									<span className="text-mono-sm u-font-size-var-text-xs">
 										cc-device-ready
 									</span>
 									.
@@ -1067,7 +1101,7 @@ function TakeCallsInner() {
 							</div>
 							<span
 								className={`badge ${deviceReady ? "badge-success" : "badge-warning"}`}
-								style={{ flexShrink: 0, fontSize: 10 }}>
+								style={{ flexShrink: 0, fontSize: 13 }}>
 								{deviceReady ? "Verified" : "Action needed"}
 							</span>
 						</div>
@@ -1083,10 +1117,10 @@ function TakeCallsInner() {
 								className='text-mono-sm'
 								style={{
 									margin: "10px 0 0",
-									fontSize: 11,
-									color: "var(--warning, #f59e0b)",
-									background: "rgba(245,158,11,0.08)",
-									border: "1px solid rgba(245,158,11,0.18)",
+									fontSize: 13,
+									color: UI_COLORS.value_60n0ig,
+									background: UI_COLORS.value_fikxto,
+									border: UI_COLORS.value_wk744h,
 									padding: "8px 10px",
 									borderRadius: 8,
 								}}>
@@ -1105,16 +1139,11 @@ function TakeCallsInner() {
 							<div className='tc-card__head'>
 								<h2
 									id='tc-snapshot-title'
-									style={{
-										margin: 0,
-										font: "600 14px var(--serif)",
-										letterSpacing: "-0.02em",
-									}}>
+									className="u-margin-0 u-font-600-14px-var-serif u-letter-spacing-0-02em">
 									Agent Snapshot
 								</h2>
 								<span
-									className='badge'
-									style={{ fontSize: 9, textTransform: "uppercase" }}>
+									className="badge u-font-size-var-text-xs u-text-transform-uppercase">
 									{availability}
 								</span>
 							</div>
@@ -1122,13 +1151,13 @@ function TakeCallsInner() {
 							<div className='tc-snapshot-grid'>
 								<div className='tc-snapshot-field'>
 									<span className='call-detail-label'>Approval</span>
-									<span className='call-detail-value' style={{ fontSize: 13 }}>
+									<span className="call-detail-value u-font-size-var-text-xs">
 										{isApproved ? (
-											<span style={{ color: "var(--success, #22c55e)" }}>
+											<span style={{ color: UI_COLORS.value_3acmyu }}>
 												Approved
 											</span>
 										) : (
-											<span style={{ color: "#f59e0b" }}>
+											<span style={{ color: UI_COLORS.value_5e7fyo }}>
 												{agentInfo.approval_status}
 											</span>
 										)}
@@ -1137,8 +1166,7 @@ function TakeCallsInner() {
 								<div className='tc-snapshot-field'>
 									<span className='call-detail-label'>Endpoint</span>
 									<span
-										className='call-detail-value text-mono-sm'
-										style={{ fontSize: 12, wordBreak: "break-all" }}>
+										className="call-detail-value text-mono-sm u-font-size-var-text-xs u-word-break-break-all">
 										{agentInfo.endpoint_types?.length
 											? agentInfo.endpoint_types.join(" · ")
 											: "—"}
@@ -1147,65 +1175,48 @@ function TakeCallsInner() {
 								<div className='tc-snapshot-field'>
 									<span className='call-detail-label'>Forwarding</span>
 									<span
-										className='call-detail-value text-mono-sm'
-										style={{ fontSize: 12 }}>
+										className="call-detail-value text-mono-sm u-font-size-var-text-xs">
 										{agentInfo.forwarding_number ?? "Not set"}
 									</span>
 								</div>
 								<div className='tc-snapshot-field'>
 									<span className='call-detail-label'>Priority</span>
 									<span
-										className='call-detail-value text-mono-sm'
-										style={{ fontSize: 12 }}>
+										className="call-detail-value text-mono-sm u-font-size-var-text-xs">
 										{agentInfo.priority ?? "—"}
 									</span>
 								</div>
 								<div
-									className='tc-snapshot-field'
-									style={{ gridColumn: "1 / -1" }}>
+									className="tc-snapshot-field u-grid-column-1-1">
 									<span className='call-detail-label'>Licensed States</span>
 									<div
-										style={{
-											display: "flex",
-											gap: 6,
-											flexWrap: "wrap",
-											marginTop: 6,
-										}}>
+										className="u-display-flex u-gap-6px u-flex-wrap-wrap u-margin-top-6px">
 										{agentInfo.states?.length ? (
 											agentInfo.states.slice(0, 8).map((c: string) => (
 												<span
 													key={c}
-													className='badge badge-info'
-													style={{ fontSize: 10 }}>
+													className="badge badge-info u-font-size-var-text-xs">
 													{c}
 												</span>
 											))
 										) : (
 											<span
-												className='text-mono-sm'
-												style={{ fontSize: 11, color: "var(--muted)" }}>
+												className="text-mono-sm u-font-size-var-text-xs u-color-var-muted">
 												Any state (no restriction)
 											</span>
 										)}
 										{(agentInfo.states?.length ?? 0) > 8 && (
-											<span className='badge' style={{ fontSize: 10 }}>
+											<span className="badge u-font-size-var-text-xs">
 												+{(agentInfo.states?.length ?? 0) - 8} more
 											</span>
 										)}
 									</div>
 								</div>
 								<div
-									className='tc-snapshot-field'
-									style={{
-										gridColumn: "1 / -1",
-										borderTop: "1px solid var(--line)",
-										paddingTop: 10,
-										marginTop: 2,
-									}}>
+									className="tc-snapshot-field u-grid-column-1-1 u-border-top-1px-solid-var-line u-padding-top-10px u-margin-top-2px">
 									<span className='call-detail-label'>Last assigned</span>
 									<span
-										className='call-detail-value text-mono-sm'
-										style={{ fontSize: 11, color: "var(--muted)" }}>
+										className="call-detail-value text-mono-sm u-font-size-var-text-xs u-color-var-muted">
 										{agentInfo.last_assigned_at
 											? new Date(agentInfo.last_assigned_at).toLocaleString(
 													"en-GB",
@@ -1221,16 +1232,10 @@ function TakeCallsInner() {
 									</span>
 								</div>
 								<div
-									className='tc-snapshot-field'
-									style={{ gridColumn: "1 / -1" }}>
+									className="tc-snapshot-field u-grid-column-1-1">
 									<span className='call-detail-label'>Agent ID</span>
 									<span
-										className='call-detail-value text-mono-sm'
-										style={{
-											fontSize: 10,
-											color: "var(--muted)",
-											wordBreak: "break-all",
-										}}>
+										className="call-detail-value text-mono-sm u-font-size-var-text-xs u-color-var-muted u-word-break-break-all">
 										{agentInfo.id}
 									</span>
 								</div>
@@ -1239,14 +1244,12 @@ function TakeCallsInner() {
 							<div className='tc-snapshot-actions'>
 								<Link
 									href='/dashboard/settings'
-									className='btn btn-sm btn-ghost'
-									style={{ flex: 1, fontSize: 11 }}>
+									className="btn btn-sm btn-ghost u-flex-1 u-font-size-var-text-xs">
 									Settings
 								</Link>
 								<a
 									href='#tc-states'
-									className='btn btn-sm btn-secondary'
-									style={{ flex: 1, fontSize: 11 }}>
+									className="btn btn-sm btn-secondary u-flex-1 u-font-size-var-text-xs">
 									Edit states
 								</a>
 							</div>
@@ -1256,10 +1259,10 @@ function TakeCallsInner() {
 									className='text-mono-sm'
 									style={{
 										margin: "10px 0 0",
-										fontSize: 11,
-										color: "#fbbf24",
-										background: "rgba(245,158,11,0.08)",
-										border: "1px solid rgba(245,158,11,0.18)",
+										fontSize: 13,
+										color: UI_COLORS.value_4oqi1n,
+										background: UI_COLORS.value_fikxto,
+										border: UI_COLORS.value_wk744h,
 										padding: "8px 10px",
 										borderRadius: 8,
 									}}>
@@ -1277,36 +1280,31 @@ function TakeCallsInner() {
 					<section
 						className='card card--spacious tc-card'
 						aria-labelledby='tc-checklist-title'>
-						<div className='tc-card__head' style={{ marginBottom: 14 }}>
+						<div className="tc-card__head u-margin-bottom-14px">
 							<div>
 								<h2
 									id='tc-checklist-title'
-									style={{
-										margin: 0,
-										font: "600 16px var(--serif)",
-										letterSpacing: "-0.03em",
-									}}>
+									className="u-margin-0 u-font-600-16px-var-serif u-letter-spacing-0-03em">
 									Call Readiness Checklist
 								</h2>
 								<p
-									className='text-muted'
-									style={{ margin: "4px 0 0", fontSize: 12 }}>
+									className="text-muted u-margin-4px-0-0 u-font-size-var-text-xs">
 									All green to receive calls. Mirrors routing gates.
 								</p>
 							</div>
 							<span
 								className='text-mono-sm'
 								style={{
-									fontSize: 10,
+									fontSize: 13,
 									letterSpacing: 0.6,
 									textTransform: "uppercase",
-									color: allReady ? "var(--success, #22c55e)" : "var(--muted)",
-									border: `1px solid ${allReady ? "rgba(34,197,94,0.28)" : "var(--line)"}`,
+									color: allReady ? UI_COLORS.value_3acmyu : "var(--muted)",
+									border: `1px solid ${allReady ? UI_COLORS.value_zhr5o8 : "var(--line)"}`,
 									padding: "4px 8px",
 									borderRadius: 999,
 									background: allReady
-										? "rgba(34,197,94,0.10)"
-										: "rgba(255,255,255,0.03)",
+										? UI_COLORS.value_zhr6lt
+										: UI_COLORS.value_8ufu0q,
 								}}>
 								{passCount}/{readyChecks.length} PASS
 							</span>
@@ -1407,10 +1405,10 @@ function TakeCallsInner() {
 								marginTop: 14,
 								padding: "10px 12px",
 								borderRadius: 10,
-								border: `1px solid ${allReady ? "rgba(34,197,94,0.22)" : "var(--line)"}`,
+								border: `1px solid ${allReady ? UI_COLORS.value_zhr5te : "var(--line)"}`,
 								background: allReady
-									? "rgba(34,197,94,0.06)"
-									: "rgba(255,255,255,0.02)",
+									? UI_COLORS.value_zhr77c
+									: UI_COLORS.value_8ufu1l,
 								display: "flex",
 								justifyContent: "space-between",
 								alignItems: "center",
@@ -1420,14 +1418,14 @@ function TakeCallsInner() {
 							<span
 								className='text-mono-sm'
 								style={{
-									fontSize: 11,
-									color: allReady ? "#b9d7c3" : "var(--muted)",
+									fontSize: 13,
+									color: allReady ? UI_COLORS.value_77g7nn : "var(--muted)",
 								}}>
 								{allReady
 									? "All checks pass — you can go online."
 									: `${readyChecks.length - passCount} check(s) still needed — Go Online is disabled.`}
 							</span>
-							<span style={{ display: "inline-flex", gap: 6 }}>
+							<span className="u-display-inline-flex u-gap-6px">
 								{readyChecks.map((c) => (
 									<i
 										key={c.label}
@@ -1437,9 +1435,9 @@ function TakeCallsInner() {
 											height: 8,
 											borderRadius: 999,
 											background: c.ok
-												? "var(--success, #22c55e)"
+												? UI_COLORS.value_3acmyu
 												: "var(--line)",
-											boxShadow: c.ok ? "0 0 8px rgba(34,197,94,0.45)" : "none",
+											boxShadow: c.ok ? UI_COLORS.value_6nckur : "none",
 											display: "inline-block",
 										}}
 									/>
@@ -1457,21 +1455,16 @@ function TakeCallsInner() {
 							<div className='tc-card__head'>
 								<h2
 									id='tc-states-title'
-									style={{
-										margin: 0,
-										font: "600 14px var(--serif)",
-										letterSpacing: "-0.02em",
-									}}>
+									className="u-margin-0 u-font-600-14px-var-serif u-letter-spacing-0-02em">
 									Licensed States
 								</h2>
 								{!editingStates ? (
 									<button
-										className='btn btn-sm btn-ghost'
+										className="btn btn-sm btn-ghost u-font-size-var-text-xs u-padding-6px-10px"
 										onClick={() => {
 											setStatesDraft([...(agentInfo?.states ?? [])]);
 											setEditingStates(true);
-										}}
-										style={{ fontSize: 11, padding: "6px 10px" }}>
+										}}>
 										Edit
 									</button>
 								) : null}
@@ -1479,10 +1472,9 @@ function TakeCallsInner() {
 
 							{editingStates ? (
 								<div
-									style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+									className="u-display-flex u-flex-direction-column u-gap-10px">
 									<p
-										className='text-muted'
-										style={{ fontSize: 11, margin: 0, lineHeight: 1.5 }}>
+										className="text-muted u-font-size-var-text-xs u-margin-0 u-line-height-1-5">
 										Pick states you are licensed to handle. Leave empty for “any
 										state”. Used for state-wise routing — only calls from these
 										states will route to you.
@@ -1497,7 +1489,7 @@ function TakeCallsInner() {
 											padding: 10,
 											border: "1px solid var(--line)",
 											borderRadius: 10,
-											background: "rgba(255,255,255,0.02)",
+											background: UI_COLORS.value_8ufu1l,
 										}}>
 										{US_STATES.map((s) => (
 											<button
@@ -1513,7 +1505,7 @@ function TakeCallsInner() {
 													cursor: "pointer",
 													border: 0,
 													fontFamily: "var(--mono)",
-													fontSize: 10,
+													fontSize: 13,
 													padding: "5px 8px",
 												}}
 												title={s.name}
@@ -1522,7 +1514,7 @@ function TakeCallsInner() {
 											</button>
 										))}
 									</div>
-									<div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+									<div className="u-display-flex u-gap-var-space-2 u-flex-wrap-wrap">
 										<button
 											className='btn btn-primary btn-sm'
 											onClick={saveStates}
@@ -1544,8 +1536,7 @@ function TakeCallsInner() {
 										)}
 									</div>
 									<p
-										className='text-mono-sm'
-										style={{ fontSize: 10, color: "var(--muted)", margin: 0 }}>
+										className="text-mono-sm u-font-size-var-text-xs u-color-var-muted u-margin-0">
 										{statesDraft.length} selected ·{" "}
 										{statesDraft.length === 0
 											? "Any state"
@@ -1555,31 +1546,24 @@ function TakeCallsInner() {
 								</div>
 							) : (
 								<>
-									<div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+									<div className="u-display-flex u-gap-6px u-flex-wrap-wrap">
 										{agentInfo?.states?.length ? (
 											agentInfo.states.map((c: string) => (
 												<span
 													key={c}
-													className='badge badge-info'
-													style={{ fontSize: 10 }}>
+													className="badge badge-info u-font-size-var-text-xs">
 													{c}
 												</span>
 											))
 										) : (
 											<span
-												className='text-mono-sm'
-												style={{ fontSize: 11, color: "var(--muted)" }}>
+												className="text-mono-sm u-font-size-var-text-xs u-color-var-muted">
 												Any state (no restriction)
 											</span>
 										)}
 									</div>
 									<p
-										className='text-muted'
-										style={{
-											fontSize: 11,
-											margin: "10px 0 0",
-											lineHeight: 1.5,
-										}}>
+										className="text-muted u-font-size-var-text-xs u-margin-10px-0-0 u-line-height-1-5">
 										State filter is live for routing. Ask admin to adjust
 										campaign allowed states if you are not receiving calls.
 									</p>
@@ -1590,12 +1574,11 @@ function TakeCallsInner() {
 
 					{!agentId && (
 						<section className='card card--spacious tc-card'>
-							<h2 style={{ margin: 0, font: "600 14px var(--serif)" }}>
+							<h2 className="u-margin-0 u-font-600-14px-var-serif">
 								No agent profile
 							</h2>
 							<p
-								className='text-muted'
-								style={{ fontSize: 12, marginTop: 8, lineHeight: 1.6 }}>
+								className="text-muted u-font-size-var-text-xs u-margin-top-var-space-2 u-line-height-1-6">
 								Create your agent profile to configure states and verify
 								devices. An admin must approve you before routing begins.
 							</p>
@@ -1607,8 +1590,8 @@ function TakeCallsInner() {
 					style={{
 						marginTop: 4,
 						padding: "10px 12px",
-						background: "rgba(239,68,68,0.08)",
-						border: "1px solid rgba(239,68,68,0.18)",
+						background: UI_COLORS.value_3cxafv,
+						border: UI_COLORS.value_m8mapk,
 						borderRadius: 8,
 					}}>
 					{error}
@@ -1617,60 +1600,35 @@ function TakeCallsInner() {
 
 			{/* Recent Calls: right column, under Licensed States */}
 			<section
-				className='card card--table tc-calls-card'
-				aria-labelledby='tc-calls-title'
-				style={{ overflow: "hidden" }}>
-				<div className='card-header' style={{ gap: 16, alignItems: "center" }}>
-					<div style={{ flex: "1 1 160px", minWidth: 0 }}>
+				className="card card--table tc-calls-card u-overflow-hidden"
+				aria-labelledby='tc-calls-title'>
+				<div className="card-header u-gap-var-space-4 u-align-items-center">
+					<div className="u-flex-1-1-160px u-min-width-0">
 						<h2
 							id='tc-calls-title'
-							style={{
-								margin: 0,
-								font: "600 16px var(--serif)",
-								letterSpacing: "-0.02em",
-							}}>
+							className="u-margin-0 u-font-600-16px-var-serif u-letter-spacing-0-02em">
 							Recent Calls
 						</h2>
 						<p
-							className='text-muted'
-							style={{ margin: "4px 0 0", fontSize: 11 }}>
+							className="text-muted u-margin-4px-0-0 u-font-size-var-text-xs">
 							Your last routed calls. Search by ID, hash, state or campaign.
 						</p>
 					</div>
 					<div
-						style={{
-							display: "flex",
-							gap: 10,
-							alignItems: "center",
-							flexWrap: "wrap",
-							flex: "1 1 280px",
-							justifyContent: "flex-end",
-						}}>
+						className="u-display-flex u-gap-10px u-align-items-center u-flex-wrap-wrap u-flex-1-1-280px u-justify-content-flex-end">
 						<div
-							style={{
-								position: "relative",
-								flex: "1 1 200px",
-								maxWidth: 280,
-							}}>
+							className="u-position-relative u-flex-1-1-200px u-max-width-280px">
 							<input
-								className='input'
+								className="input u-min-width-0 u-padding-left-36px"
 								type='search'
 								placeholder='Search calls…'
 								value={callSearch}
 								onChange={(e) => setCallSearch(e.target.value)}
 								aria-label='Search calls'
-								style={{ minWidth: 0, paddingLeft: 36 }}
 							/>
 							<span
 								aria-hidden
-								style={{
-									position: "absolute",
-									left: 12,
-									top: "50%",
-									transform: "translateY(-50%)",
-									color: "var(--muted)",
-									fontSize: 12,
-								}}>
+								className="u-position-absolute u-left-12px u-top-50 u-transform-translatey-50 u-color-var-muted u-font-size-var-text-xs">
 								⌕
 							</span>
 						</div>
@@ -1678,12 +1636,12 @@ function TakeCallsInner() {
 							className='text-mono-sm'
 							style={{
 								whiteSpace: "nowrap",
-								fontSize: 11,
+								fontSize: 13,
 								color: "var(--muted)",
 								border: "1px solid var(--line)",
 								padding: "6px 10px",
 								borderRadius: 999,
-								background: "rgba(255,255,255,0.02)",
+								background: UI_COLORS.value_8ufu1l,
 							}}>
 							{filteredCalls.length} call(s){callDebounced ? " · filtered" : ""}
 							{filteredCalls.length > PAGE_SIZE
@@ -1694,10 +1652,9 @@ function TakeCallsInner() {
 				</div>
 
 				<div
-					className='data-table-wrap'
-					style={{ borderTop: "1px solid var(--line)" }}>
+					className="data-table-wrap u-border-top-1px-solid-var-line">
 					{filteredCalls.length === 0 ? (
-						<div className='empty-state' style={{ padding: "36px 24px" }}>
+						<div className="empty-state u-padding-36px-24px">
 							<div
 								style={{
 									width: 48,
@@ -1705,8 +1662,8 @@ function TakeCallsInner() {
 									borderRadius: 999,
 									display: "grid",
 									placeItems: "center",
-									background: "rgba(168,85,247,0.10)",
-									border: "1px solid rgba(168,85,247,0.18)",
+									background: UI_COLORS.value_qu3cnn,
+									border: UI_COLORS.value_r5ejkh,
 									color: "var(--acid)",
 									fontSize: 20,
 									marginBottom: 12,
@@ -1715,31 +1672,21 @@ function TakeCallsInner() {
 								◯
 							</div>
 							<p
-								style={{
-									margin: 0,
-									font: "600 14px var(--serif)",
-									color: "var(--ink)",
-								}}>
+								className="u-margin-0 u-font-600-14px-var-serif u-color-var-ink">
 								{calls.length === 0
 									? "No calls yet"
 									: `No calls match “${callDebounced}”`}
 							</p>
 							<p
-								style={{
-									margin: "6px 0 0",
-									fontSize: 12,
-									maxWidth: 420,
-									lineHeight: 1.6,
-								}}>
+								className="u-margin-6px-0-0 u-font-size-var-text-xs u-max-width-420px u-line-height-1-6">
 								{calls.length === 0
 									? "Once you go online, inbound calls routed to you will appear here. Test devices and go online to start."
 									: "Try a different search or clear the filter to see all calls."}
 							</p>
 							{callDebounced && (
 								<button
-									className='btn btn-sm btn-ghost'
-									onClick={() => setCallSearch("")}
-									style={{ marginTop: 12, fontSize: 11 }}>
+									className="btn btn-sm btn-ghost u-margin-top-var-space-3 u-font-size-var-text-xs"
+									onClick={() => setCallSearch("")}>
 									Clear search
 								</button>
 							)}
@@ -1772,8 +1719,7 @@ export default function TakeCallsPage() {
 			fallback={
 				<div className='dashboard-page'>
 					<div
-						className='skeleton skeleton-text'
-						style={{ height: 18, width: 200 }}
+						className="skeleton skeleton-text u-height-18px u-width-200px"
 					/>
 				</div>
 			}>

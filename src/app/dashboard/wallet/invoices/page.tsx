@@ -56,7 +56,7 @@ export default function InvoicesPage() {
           <p className="eyebrow"><i /> FINANCE / INVOICES</p>
           <h1>Invoices</h1>
         </div>
-        <Link href="/dashboard/wallet" className="text-mono-sm" style={{ color: "var(--cyan)" }}>← Back to wallet</Link>
+        <Link href="/dashboard/wallet" className="text-mono-sm u-color-var-cyan">← Back to wallet</Link>
       </div>
       <div className="filter-bar">
         <select className="input" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>

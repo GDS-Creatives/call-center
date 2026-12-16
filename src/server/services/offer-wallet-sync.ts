@@ -26,8 +26,8 @@ export interface OfferWalletSyncResult {
  * effective bid, IGNORING busy — busy is transient and must not flap Retreaver
  * state; the ping-time gate still enforces not-busy on every call).
  *
- * Runs every 30s via pg-boss plus fire-and-forget after pool/allocations
- * writes. Retreaver PUTs happen only on state change (current state read via
+ * Runs every 30s via pg-boss plus fire-and-forget after wallet writes.
+ * Retreaver PUTs happen only on state change (current state read via
  * getCampaign first), so steady state is GET-only. When Retreaver is not
  * configured the provider calls are skipped but local evaluation still runs
  * (returned in the result for observability).

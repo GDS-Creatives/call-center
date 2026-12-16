@@ -55,3 +55,63 @@ describe("caller reveal gate (Option A escrow)", () => {
     expect(connectedSecondsOf(base)).toBe(120);
   });
 });
+
+/**
+ * Phase C7 — the reveal is the RECEIPT of the atomic reveal+deduction event.
+ * The persisted verdict (`app.calls.caller_reveal_state`) is the authority;
+ * the elapsed time alone no longer opens the number.
+ */
+describe("caller reveal gate (Phase C7 — the verdict is the receipt)", () => {
+  // Well past the buffer: only the verdict can keep this masked now.
+  const past = { ...base, caller_reveal_state: "pending" };
+
+  it("keeps the number masked while the event is still pending", () => {
+    expect(callerRevealFor(past, 30)).toEqual({ revealed: false, caller_number: null });
+  });
+
+  it("keeps the number masked when the wallet was short (blocked)", () => {
+    expect(callerRevealFor({ ...past, caller_reveal_state: "blocked" }, 30)).toEqual({
+      revealed: false,
+      caller_number: null,
+    });
+  });
+
+  it("keeps the number masked when the call ended before the buffer", () => {
+    expect(callerRevealFor({ ...past, caller_reveal_state: "not_crossed" }, 30)).toEqual({
+      revealed: false,
+      caller_number: null,
+    });
+  });
+
+  it("opens the number once the wallet has paid (charged)", () => {
+    expect(callerRevealFor({ ...past, caller_reveal_state: "charged" }, 30)).toEqual({
+      revealed: true,
+      caller_number: "+15551234567",
+    });
+  });
+
+  it("opens the number when there was nothing to pay (free)", () => {
+    expect(callerRevealFor({ ...past, caller_reveal_state: "free" }, 30)).toEqual({
+      revealed: true,
+      caller_number: "+15551234567",
+    });
+  });
+
+  it("applies the OLD time-only rule to a pre-C7 (legacy) call", () => {
+    expect(callerRevealFor({ ...past, caller_reveal_state: "legacy", ended_at: "2026-09-26T10:00:20.000Z" }, 30).revealed).toBe(false);
+    expect(callerRevealFor({ ...past, caller_reveal_state: "legacy" }, 30).revealed).toBe(true);
+  });
+
+  it("falls back to the legacy rule when the column is absent (pre-migration rows)", () => {
+    expect(callerRevealFor({ ...base, caller_reveal_state: undefined, ended_at: "2026-09-26T10:00:20.000Z" }, 30).revealed).toBe(false);
+    expect(callerRevealFor({ ...base, caller_reveal_state: undefined }, 30).revealed).toBe(true);
+  });
+
+  it("keeps a privileged viewer unblocked even when the wallet was short", () => {
+    // The admin/head bypass is unchanged: they are not the payer.
+    expect(callerRevealFor({ ...past, caller_reveal_state: "blocked" }, 30, { privileged: true })).toEqual({
+      revealed: true,
+      caller_number: "+15551234567",
+    });
+  });
+});

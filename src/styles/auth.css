@@ -8,6 +8,18 @@
    ───────────────────────────────────────────────────────── */
 
 .auth-shell {
+  /* The auth experience is deliberately dark. It pins its own palette so a
+     light dashboard theme can never half-theme the sign-in screens (white
+     page + dark card + dark labels). */
+  --ink: #FAFAFC;
+  --muted: #B9B2CC;
+  --ground: #12071E;
+  --panel: #1F1037;
+  --line: #3A225D;
+  --acid: #A855F7;
+  --cyan: #60A5FA;
+  --amber: #F59E0B;
+  --orange: #EF4444;
   min-height: 100dvh;
   position: relative;
   isolation: isolate;
@@ -78,7 +90,7 @@
 }
 
 .auth-editorial__eyebrow {
-  font: 11px var(--mono);
+  font: var(--text-xs) var(--mono);
   letter-spacing: 1.6px;
   text-transform: uppercase;
   color: var(--muted);
@@ -135,7 +147,7 @@
   border-bottom: 0;
 }
 .auth-editorial__rule-num {
-  font: 11px var(--mono);
+  font: var(--text-xs) var(--mono);
   letter-spacing: 1px;
   color: var(--acid);
   padding-top: 2px;
@@ -161,7 +173,7 @@
   flex-wrap: wrap;
   gap: 10px 18px;
   align-items: center;
-  font: 11px var(--mono);
+  font: var(--text-xs) var(--mono);
   letter-spacing: 0.4px;
   color: var(--muted);
 }
@@ -208,7 +220,7 @@
   border-radius: 12px;
   box-shadow:
     0 16px 48px rgba(0, 0, 0, 0.45),
-    0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 1px 0 var(--surface-hover) inset,
     0 0 0 1px rgba(168, 85, 247, 0.06);
   padding: clamp(20px, 2.4vw, 28px);
   backdrop-filter: blur(10px);
@@ -248,7 +260,7 @@
   margin-bottom: 18px;
 }
 .auth-card__eyebrow {
-  font: 11px var(--mono);
+  font: var(--text-xs) var(--mono);
   letter-spacing: 1.4px;
   text-transform: uppercase;
   color: var(--acid);
@@ -289,11 +301,110 @@
 .auth-form .form-group {
   gap: 7px;
 }
-.auth-form .form-label {
-  font: 11px var(--mono);
+.auth-form .form-label,
+.auth-form .auth-label {
+  font: var(--text-xs) var(--mono);
   letter-spacing: 1px;
   text-transform: uppercase;
   color: #d8d2e8;
+}
+
+/* ── signup wizard — step 1: terms checkbox ── */
+.auth-check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(23, 12, 43, 0.55);
+}
+.auth-check input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  flex: none;
+  accent-color: var(--acid);
+  cursor: pointer;
+}
+.auth-check input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--acid);
+  outline-offset: 2px;
+}
+.auth-check__label {
+  font: 400 13px / 1.6 var(--sans);
+  color: var(--muted);
+  cursor: pointer;
+}
+.auth-check__label a {
+  color: #c4b5fd;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── signup wizard — step 2: products + licensed states ── */
+.auth-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.auth-legend {
+  font: var(--text-xs) var(--mono);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #d8d2e8;
+  padding: 0;
+  margin: 0 0 9px;
+}
+.auth-product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 8px;
+}
+.auth-product {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(23, 12, 43, 0.45);
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+.auth-product:hover {
+  border-color: rgba(168, 85, 247, 0.55);
+}
+.auth-product input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  accent-color: var(--acid);
+  cursor: pointer;
+}
+.auth-product input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--acid);
+  outline-offset: 2px;
+}
+.auth-product span {
+  font: 400 13px / 1.4 var(--sans);
+  color: var(--ink);
+}
+.auth-states {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+  gap: 8px;
+  margin-top: 9px;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(23, 12, 43, 0.45);
+  max-height: 216px;
+  overflow-y: auto;
+}
+.auth-centered {
+  text-align: center;
 }
 
 /* inputs — ensure 16px on mobile to prevent iOS zoom */
@@ -355,7 +466,7 @@
   color: #fff;
   box-shadow:
     0 8px 22px rgba(168, 85, 247, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    inset 0 1px 0 var(--border-soft);
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   transition: transform 150ms ease, box-shadow 150ms ease, opacity 150ms ease, border-color 150ms ease;
@@ -382,7 +493,7 @@
 /* secondary button (verify resend) */
 .auth-card .btn-secondary {
   border-radius: 9999px;
-  font: 600 12px var(--mono);
+  font: 600 var(--text-xs) var(--mono);
   letter-spacing: 0.5px;
   text-transform: uppercase;
   touch-action: manipulation;
@@ -399,7 +510,7 @@
 }
 .auth-actions-row .text-link,
 .auth-card .text-link {
-  font: 12px var(--mono);
+  font: var(--text-xs) var(--mono);
   color: #9a90b5;
   text-decoration: none;
   border-radius: 4px;
@@ -419,7 +530,7 @@
   margin-top: 18px;
   padding-top: 16px;
   border-top: 1px solid rgba(255, 255, 255, 0.07);
-  font: 12px var(--mono);
+  font: var(--text-xs) var(--mono);
   color: var(--muted);
   display: flex;
   flex-wrap: wrap;
@@ -437,7 +548,7 @@
 
 .auth-meta {
   text-align: center;
-  font: 11px var(--mono);
+  font: var(--text-xs) var(--mono);
   color: #6f6790;
   margin: 0;
   letter-spacing: 0.3px;
@@ -458,7 +569,7 @@
 .auth-warning {
   padding: 11px 13px;
   border-radius: 10px;
-  font: 12px / 1.5 var(--mono);
+  font: var(--text-xs) / 1.5 var(--mono);
   border: 1px solid;
   word-break: break-word;
 }
@@ -489,7 +600,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  font: 11px var(--mono);
+  font: var(--text-xs) var(--mono);
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--muted);
@@ -500,7 +611,7 @@
   content: "";
   flex: 1;
   height: 1px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surface-inset);
 }
 
 /* password toggle — 44px hit target on mobile, keyboard accessible */
@@ -522,7 +633,7 @@
   background: transparent;
   border: 1px solid transparent;
   color: #c4b5fd;
-  font: 11px var(--mono);
+  font: var(--text-xs) var(--mono);
   letter-spacing: 0.6px;
   text-transform: uppercase;
   cursor: pointer;
@@ -532,17 +643,17 @@
   transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 .password-toggle:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.08);
+  background: var(--surface-inset);
+  border-color: var(--surface-inset);
   color: #fff;
 }
 .password-toggle:active {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surface-inset);
 }
 
 /* inline form hint */
 .auth-hint {
-  font: 11px var(--mono);
+  font: var(--text-xs) var(--mono);
   color: var(--muted);
   margin: -2px 0 0;
 }
@@ -600,7 +711,7 @@
   color: #12071e;
   padding: 8px 12px;
   border-radius: 8px;
-  font: 12px var(--mono);
+  font: var(--text-xs) var(--mono);
   z-index: 10;
 }
 .auth-skip:focus {

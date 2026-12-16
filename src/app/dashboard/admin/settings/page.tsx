@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { showToast } from "@/lib/use-toast";
@@ -25,8 +26,8 @@ function KeyInput({ label, value, onChange, placeholder, configuredNote }: {
   return (
     <div>
       <label className="settings-label">{label} {configuredNote ? <span className="text-muted">({configuredNote})</span> : null}</label>
-      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-        <input className="input" type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} autoComplete="off" style={{ flex: 1, minHeight: 42 }} />
+      <div className="u-display-flex u-gap-var-space-2 u-align-items-center">
+        <input className="input u-flex-1 u-min-height-42px" type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} autoComplete="off" />
         <button type="button" className="btn btn-sm" onClick={() => setShow((v) => !v)} aria-label={show ? `Hide ${label}` : `Show ${label}`} title={show ? "Hide" : "Show"}>{show ? "🙈" : "👁"}</button>
       </div>
     </div>
@@ -135,9 +136,9 @@ function StripeIntegrationCard() {
       : { cls: "badge-danger", text: "Not connected" };
 
   return (
-    <section className="card card--spacious" style={{ padding: 22 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
-        <div style={{ minWidth: 0 }}>
+    <section className="card card--spacious u-padding-22px">
+      <div className="u-display-flex u-align-items-flex-start u-justify-content-space-between u-gap-var-space-4 u-flex-wrap-wrap">
+        <div className="u-min-width-0">
           <h2 className="settings-card-title">Stripe Integration</h2>
           <p className="settings-card-sub">Test and live keys from Stripe Dashboard → Developers → API keys. Stored encrypted, never displayed again. Switching mode activates that pair everywhere instantly.</p>
         </div>
@@ -147,9 +148,9 @@ function StripeIntegrationCard() {
       </div>
 
       {/* Mode switcher */}
-      <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 16, flexWrap: "wrap" }}>
-        <span className="text-muted" style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em" }}>MODE</span>
-        <div style={{ display: "inline-flex", gap: 4, padding: 4, borderRadius: 9999, border: "1px solid var(--line)", background: "rgba(255,255,255,0.03)" }} role="tablist" aria-label="Stripe mode">
+      <div className="u-display-flex u-gap-var-space-2 u-align-items-center u-margin-top-var-space-4 u-flex-wrap-wrap">
+        <span className="text-muted u-font-size-var-text-xs u-font-weight-700 u-letter-spacing-0-08em">MODE</span>
+        <div style={{ display: "inline-flex", gap: 4, padding: 4, borderRadius: 9999, border: "1px solid var(--line)", background: UI_COLORS.value_8ufu0q }} role="tablist" aria-label="Stripe mode">
           {(["test", "live"] as const).map((m) => {
             const active = mode === m;
             const configured = m === "test" ? status?.test_configured : status?.live_configured;
@@ -164,44 +165,44 @@ function StripeIntegrationCard() {
                 title={m === "test" ? "Stripe test mode — no real charges" : "Stripe live mode — REAL charges"}
                 style={{
                   display: "inline-flex", alignItems: "center", gap: 8, border: 0, cursor: "pointer", borderRadius: 9999,
-                  padding: "8px 16px", fontSize: 12, fontWeight: active ? 700 : 500,
-                  color: active ? "#fff" : "var(--muted)",
-                  background: active ? (m === "live" ? "linear-gradient(135deg, #059669, #10B981)" : "linear-gradient(135deg, #D97706, #F59E0B)") : "transparent",
+                  padding: "8px 16px", fontSize: 13, fontWeight: active ? 700 : 500,
+                  color: active ? UI_COLORS.value_oioz : "var(--muted)",
+                  background: active ? (m === "live" ? UI_COLORS.value_d3znyc : UI_COLORS.value_wb73x0) : "transparent",
                 }}
               >
-                <span style={{ width: 8, height: 8, borderRadius: "50%", background: configured ? "var(--green)" : "var(--muted)" }} />
+                <span style={{ width: 8, height: 8, borderRadius: "50%", background: configured ? "var(--success)" : "var(--muted)" }} />
                 {m === "test" ? "Test" : "Live"}
-                {current ? <span style={{ fontSize: 9, opacity: 0.85 }}>(active)</span> : null}
+                {current ? <span className="u-font-size-var-text-xs u-opacity-0-85">(active)</span> : null}
               </button>
             );
           })}
         </div>
         {mode === "live" && (
-          <span className="badge badge-danger" style={{ fontSize: 10 }}>REAL charges in live mode</span>
+          <span className="badge badge-danger u-font-size-var-text-xs">REAL charges in live mode</span>
         )}
       </div>
 
-      <p className="text-muted" style={{ fontSize: 11, margin: "12px 0 0", border: "1px solid var(--line)", borderRadius: 9, padding: "8px 10px", background: "rgba(255,255,255,.02)", fontFamily: "var(--mono)" }}>
-        Webhook endpoint: <code style={{ color: "var(--ink)" }}>&lt;your-domain&gt;/api/webhooks/stripe</code>
-        <span style={{ display: "block", marginTop: 6, fontFamily: "var(--sans)" }}>Localhost testing: run <code style={{ color: "var(--ink)" }}>stripe listen --forward-to localhost:30001/api/webhooks/stripe</code> — it prints a <code style={{ color: "var(--ink)" }}>whsec_…</code> secret; paste it as the Test webhook secret above.</span>
+      <p className="text-muted" style={{ fontSize: 13, margin: "12px 0 0", border: "1px solid var(--line)", borderRadius: 9, padding: "8px 10px", background: UI_COLORS.value_206iij, fontFamily: "var(--mono)" }}>
+        Webhook endpoint: <code className="u-color-var-ink">&lt;your-domain&gt;/api/webhooks/stripe</code>
+        <span className="u-display-block u-margin-top-6px u-font-family-var-sans">Localhost testing: run <code className="u-color-var-ink">stripe listen --forward-to localhost:30001/api/webhooks/stripe</code> — it prints a <code className="u-color-var-ink">whsec_…</code> secret; paste it as the Test webhook secret above.</span>
       </p>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 14, marginTop: 18 }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 14, padding: 14, border: "1px solid var(--line)", borderRadius: 12, background: mode === "test" ? "rgba(245,158,11,0.05)" : "transparent" }}>
-          <strong style={{ fontSize: 12 }}>Test keys <span className="text-muted" style={{ fontWeight: 400 }}>— no real charges</span></strong>
+      <div className="u-display-grid u-grid-template-columns-repeat-auto-fit-minmax-240px-1fr u-gap-14px u-margin-top-18px">
+        <div style={{ display: "flex", flexDirection: "column", gap: 14, padding: 14, border: "1px solid var(--line)", borderRadius: 12, background: mode === "test" ? UI_COLORS.value_fikxr3 : "transparent" }}>
+          <strong className="u-font-size-var-text-xs">Test keys <span className="text-muted u-font-weight-400">— no real charges</span></strong>
           <KeyInput label="Test secret key" value={testSecret} onChange={setTestSecret} placeholder={status?.test_configured ? "•••••••• (saved)" : "sk_test_..."} configuredNote={status?.test_configured ? "saved" : ""} />
           <KeyInput label="Test webhook secret" value={testWebhook} onChange={setTestWebhook} placeholder="whsec_... (from stripe listen)" configuredNote="" />
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 14, padding: 14, border: "1px solid var(--line)", borderRadius: 12, background: mode === "live" ? "rgba(16,185,129,0.05)" : "transparent" }}>
-          <strong style={{ fontSize: 12 }}>Live keys <span className="text-muted" style={{ fontWeight: 400 }}>— real charges</span></strong>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14, padding: 14, border: "1px solid var(--line)", borderRadius: 12, background: mode === "live" ? UI_COLORS.value_xh67i9 : "transparent" }}>
+          <strong className="u-font-size-var-text-xs">Live keys <span className="text-muted u-font-weight-400">— real charges</span></strong>
           <KeyInput label="Live secret key" value={liveSecret} onChange={setLiveSecret} placeholder={status?.live_configured ? "•••••••• (saved)" : "sk_live_..."} configuredNote={status?.live_configured ? "saved" : ""} />
           <KeyInput label="Live webhook secret" value={liveWebhook} onChange={setLiveWebhook} placeholder="whsec_... (from Stripe dashboard)" configuredNote="" />
         </div>
       </div>
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, flexWrap: "wrap", marginTop: 16 }}>
-        <button className="btn btn-sm" onClick={testConnection} disabled={testing} title="Check Stripe connectivity in the active mode" style={{ minHeight: 36 }}>
+      <div className="u-display-flex u-justify-content-flex-end u-gap-var-space-2 u-flex-wrap-wrap u-margin-top-var-space-4">
+        <button className="btn btn-sm u-min-height-36px" onClick={testConnection} disabled={testing} title="Check Stripe connectivity in the active mode">
           {testing ? "Testing…" : "Test Connection"}
         </button>
-        <button className="btn btn-primary btn-sm" onClick={save} disabled={saving} style={{ minHeight: 36, minWidth: 128 }} title={`Save keys and switch to ${mode} mode`}>
+        <button className="btn btn-primary btn-sm u-min-height-36px u-min-width-128px" onClick={save} disabled={saving} title={`Save keys and switch to ${mode} mode`}>
           {saving ? "Verifying..." : `Save & Use ${mode === "test" ? "Test" : "Live"}`}
         </button>
       </div>
@@ -277,9 +278,9 @@ function ProviderConnectionCard({ title, sub, endpoint, rows }: {
       : { cls: "badge-danger", text: "Not connected" };
 
   return (
-    <section className="card card--spacious" style={{ padding: 22 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
-        <div style={{ minWidth: 0 }}>
+    <section className="card card--spacious u-padding-22px">
+      <div className="u-display-flex u-align-items-flex-start u-justify-content-space-between u-gap-var-space-4 u-flex-wrap-wrap">
+        <div className="u-min-width-0">
           <h2 className="settings-card-title">{title}</h2>
           <p className="settings-card-sub">{sub}</p>
         </div>
@@ -288,35 +289,35 @@ function ProviderConnectionCard({ title, sub, endpoint, rows }: {
         </span>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 16 }}>
+      <div className="u-display-flex u-flex-direction-column u-gap-10px u-margin-top-var-space-4">
         {rows.map((r) => {
           const present = status?.[r.key] === true;
           return (
-            <div key={r.key} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 14px", border: "1px solid var(--line)", borderRadius: 10, background: "rgba(255,255,255,.02)" }}>
+            <div key={r.key} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 14px", border: "1px solid var(--line)", borderRadius: 10, background: UI_COLORS.value_206iij }}>
               <div>
-                <strong style={{ fontSize: 13, color: "var(--ink)" }}>{r.label}</strong>
-                <p className="text-muted" style={{ fontSize: 11, margin: "2px 0 0" }}>{r.hint}</p>
+                <strong className="u-font-size-var-text-xs u-color-var-ink">{r.label}</strong>
+                <p className="text-muted u-font-size-var-text-xs u-margin-2px-0-0">{r.hint}</p>
               </div>
               <span className={`badge ${present ? "badge-success" : "badge-danger"}`}>{present ? "Set" : "Missing"}</span>
             </div>
           );
         })}
         {status?.webhook_url ? (
-          <p className="text-muted" style={{ fontSize: 11, margin: "2px 0 0", border: "1px solid var(--line)", borderRadius: 9, padding: "8px 10px", background: "rgba(255,255,255,.02)", fontFamily: "var(--mono)", overflowWrap: "anywhere" }}>
-            Webhook endpoint: <code style={{ color: "var(--ink)" }}>{String(status.webhook_url).replace(/token=[^&]+/, "token=••••")}</code>
+          <p className="text-muted" style={{ fontSize: 13, margin: "2px 0 0", border: "1px solid var(--line)", borderRadius: 9, padding: "8px 10px", background: UI_COLORS.value_206iij, fontFamily: "var(--mono)", overflowWrap: "anywhere" }}>
+            Webhook endpoint: <code className="u-color-var-ink">{String(status.webhook_url).replace(/token=[^&]+/, "token=••••")}</code>
           </p>
         ) : null}
         {message ? (
-          <p className="text-muted" style={{ fontSize: 12, margin: "2px 0 0" }}>{message}</p>
+          <p className="text-muted u-font-size-var-text-xs u-margin-2px-0-0">{message}</p>
         ) : null}
       </div>
 
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, flexWrap: "wrap", marginTop: 16 }}>
-        <button className="btn btn-sm" onClick={testConnection} disabled={testing} title={`Ping the live ${title} API with the configured key`} style={{ minHeight: 36 }}>
+      <div className="u-display-flex u-justify-content-flex-end u-gap-var-space-2 u-flex-wrap-wrap u-margin-top-var-space-4">
+        <button className="btn btn-sm u-min-height-36px" onClick={testConnection} disabled={testing} title={`Ping the live ${title} API with the configured key`}>
           {testing ? "Testing…" : "Test Connection"}
         </button>
       </div>
-      <p className="text-muted" style={{ fontSize: 11, margin: "10px 0 0", lineHeight: 1.5 }}>Keys live in server env vars (never displayed here). Set them on the VPS, restart, then Test Connection.</p>
+      <p className="text-muted u-font-size-var-text-xs u-margin-10px-0-0 u-line-height-1-5">Keys live in server env vars (never displayed here). Set them on the VPS, restart, then Test Connection.</p>
     </section>
   );
 }
@@ -398,7 +399,7 @@ export default function AdminSystemSettingsPage() {
 
   if (loading) return (
     <div className="dashboard-page">
-      <div className="stack" style={{ gap: 12 }}>{Array.from({ length: 3 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+      <div className="stack u-gap-var-space-3">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
     </div>
   );
 
@@ -407,33 +408,33 @@ export default function AdminSystemSettingsPage() {
       <div className="dashboard-page-header">
         <div>
           <p className="eyebrow"><i /> ADMIN / SYSTEM</p>
-          <h1 style={{ margin:"8px 0 0" }}>System Settings</h1>
-          <p className="text-muted" style={{ fontSize:13, margin:"6px 0 0", maxWidth:560 }}>Telnyx, Retreaver and Stripe live-connection checks, plus agency creation and platform toggles — grouped for one-glance control.</p>
+          <h1 className="u-margin-8px-0-0">System Settings</h1>
+          <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0 u-max-width-560px">Telnyx, Retreaver and Stripe live-connection checks, plus agency creation and platform toggles — grouped for one-glance control.</p>
         </div>
       </div>
 
       <div className="settings-layout">
-        <div style={{ display:"flex", flexDirection:"column", gap:"var(--space-6)" }}>
-          <p className="eyebrow" style={{ margin:0 }}><i /> Integrations — live connection checks</p>
+        <div className="u-display-flex u-flex-direction-column u-gap-var-space-6">
+          <p className="eyebrow u-margin-0"><i /> Integrations — live connection checks</p>
           <TelnyxIntegrationCard />
           <RetreaverIntegrationCard />
           <StripeIntegrationCard />
-          <p className="eyebrow" style={{ margin:"var(--space-2) 0 0" }}><i /> Platform guarantees</p>
-          <section className="card card--spacious" style={{ padding:22 }}>
+          <p className="eyebrow u-margin-var-space-2-0-0"><i /> Platform guarantees</p>
+          <section className="card card--spacious u-padding-22px">
             <h2 className="settings-card-title">Security & Data</h2>
             <p className="settings-card-sub">Retention and encryption are managed centrally. Contact ops for rotation.</p>
-            <div style={{ display:"flex", flexDirection:"column", gap:10, marginTop:14 }}>
-              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"12px 14px", border:"1px solid var(--line)", borderRadius:10, background:"rgba(255,255,255,.02)" }}>
+            <div className="u-display-flex u-flex-direction-column u-gap-10px u-margin-top-14px">
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"12px 14px", border:"1px solid var(--line)", borderRadius:10, background:UI_COLORS.value_206iij }}>
                 <div>
-                  <strong style={{ fontSize:13, color:"var(--ink)" }}>Recording encryption</strong>
-                  <p className="text-muted" style={{ fontSize:11, margin:"2px 0 0" }}>AES-256 at rest — managed by platform</p>
+                  <strong className="u-font-size-var-text-xs u-color-var-ink">Recording encryption</strong>
+                  <p className="text-muted u-font-size-var-text-xs u-margin-2px-0-0">AES-256 at rest — managed by platform</p>
                 </div>
                 <span className="badge badge-success">Enabled</span>
               </div>
-              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"12px 14px", border:"1px solid var(--line)", borderRadius:10, background:"rgba(255,255,255,.02)" }}>
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"12px 14px", border:"1px solid var(--line)", borderRadius:10, background:UI_COLORS.value_206iij }}>
                 <div>
-                  <strong style={{ fontSize:13, color:"var(--ink)" }}>Webhook retries</strong>
-                  <p className="text-muted" style={{ fontSize:11, margin:"2px 0 0" }}>Automatic retry with idempotency</p>
+                  <strong className="u-font-size-var-text-xs u-color-var-ink">Webhook retries</strong>
+                  <p className="text-muted u-font-size-var-text-xs u-margin-2px-0-0">Automatic retry with idempotency</p>
                 </div>
                 <span className="badge badge-info">3×</span>
               </div>
@@ -442,33 +443,33 @@ export default function AdminSystemSettingsPage() {
         </div>
 
         <aside className="settings-rail">
-          <p className="eyebrow" style={{ margin:0 }}><i /> Agency setup</p>
-          <section className="card card--spacious" style={{ padding:18 }}>
-            <h2 className="settings-card-title" style={{ fontSize:14 }}>Platform home agency</h2>
+          <p className="eyebrow u-margin-0"><i /> Agency setup</p>
+          <section className="card card--spacious u-padding-18px">
+            <h2 className="settings-card-title u-font-size-var-text-sm">Platform home agency</h2>
             <p className="settings-card-sub">Solo agents approved with no team auto-join this agency — they can fund, subscribe and take calls without creating one. Teams and invites are unaffected.</p>
-            <div style={{ marginTop:14 }}>
+            <div className="u-margin-top-14px">
               <label className="settings-label">Home agency</label>
-              <select className="input" value={platformAgencyId} onChange={(e) => setPlatformAgencyId(e.target.value)} style={{ minHeight:42 }}>
+              <select className="input u-min-height-42px" value={platformAgencyId} onChange={(e) => setPlatformAgencyId(e.target.value)}>
                 <option value="">Not set (approval only, as before)</option>
                 {agencies.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
             </div>
-            <div style={{ marginTop:14, display: "flex", justifyContent: "flex-end" }}>
-              <button className="btn btn-primary btn-sm" onClick={handleSave} disabled={saving} style={{ minWidth:110, minHeight:36 }}>
+            <div className="u-margin-top-14px u-display-flex u-justify-content-flex-end">
+              <button className="btn btn-primary btn-sm u-min-width-110px u-min-height-36px" onClick={handleSave} disabled={saving}>
                 {saving ? <span className="spinner" /> : "Save setting"}
               </button>
             </div>
           </section>
 
-          <section className="card card--spacious" style={{ padding:18 }}>
-            <h2 className="settings-card-title" style={{ fontSize:14 }}>Agent agency creation</h2>
+          <section className="card card--spacious u-padding-18px">
+            <h2 className="settings-card-title u-font-size-var-text-sm">Agent agency creation</h2>
             <p className="settings-card-sub">When enabled, agents without an agency can create their own agency and become its head.</p>
-            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, marginTop:14, padding:"14px", border:"1px solid var(--line)", borderRadius:10, background:"rgba(255,255,255,.02)" }}>
+            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, marginTop:14, padding:"14px", border:"1px solid var(--line)", borderRadius:10, background:UI_COLORS.value_206iij }}>
               <div>
-                <strong style={{ fontSize:13, color:"var(--ink)" }}>{allowCreation ? "Enabled" : "Disabled"}</strong>
-                <p className="text-muted" style={{ fontSize:11, margin:"4px 0 0", lineHeight:1.5 }}>{allowCreation ? "Agents can self-create agencies." : "Only invite via admin."}</p>
+                <strong className="u-font-size-var-text-xs u-color-var-ink">{allowCreation ? "Enabled" : "Disabled"}</strong>
+                <p className="text-muted u-font-size-var-text-xs u-margin-4px-0-0 u-line-height-1-5">{allowCreation ? "Agents can self-create agencies." : "Only invite via admin."}</p>
               </div>
-              <label className="toggle" style={{ flexShrink:0 }}>
+              <label className="toggle u-flex-shrink-0">
                 <input
                   type="checkbox"
                   checked={allowCreation}
@@ -477,19 +478,19 @@ export default function AdminSystemSettingsPage() {
                 <span>{allowCreation ? "On" : "Off"}</span>
               </label>
             </div>
-            <div style={{ marginTop:14, display: "flex", justifyContent: "flex-end" }}>
-              <button className="btn btn-primary btn-sm" onClick={handleSave} disabled={saving} style={{ minWidth:110, minHeight:36 }}>
+            <div className="u-margin-top-14px u-display-flex u-justify-content-flex-end">
+              <button className="btn btn-primary btn-sm u-min-width-110px u-min-height-36px" onClick={handleSave} disabled={saving}>
                 {saving ? <span className="spinner" /> : "Save setting"}
               </button>
             </div>
-            <p className="text-muted" style={{ fontSize:11, margin:"10px 0 0", lineHeight:1.5 }}>Heads manage members via Settings → Members. Change takes effect immediately.</p>
+            <p className="text-muted u-font-size-var-text-xs u-margin-10px-0-0 u-line-height-1-5">Heads manage members via Settings → Members. Change takes effect immediately.</p>
           </section>
 
-          <p className="eyebrow" style={{ margin:"var(--space-2) 0 0" }}><i /> Shortcuts</p>
-          <section className="card" style={{ padding:16, background:"linear-gradient(135deg, rgba(168,85,247,.10), rgba(255,255,255,.02))", borderColor:"rgba(168,85,247,.16)" }}>
-            <h3 style={{ font:"600 13px var(--sans)", margin:0, color:"var(--ink)" }}>Platform health</h3>
-            <p className="text-muted" style={{ fontSize:12, margin:"6px 0 0", lineHeight:1.5 }}>All systems nominal. Platform controls live here; agency setup under Agencies, members under Users.</p>
-            <div style={{ display:"flex", gap:8, marginTop:12, flexWrap:"wrap" }}>
+          <p className="eyebrow u-margin-var-space-2-0-0"><i /> Shortcuts</p>
+          <section className="card" style={{ padding:16, background:UI_COLORS.value_2plfg2, borderColor:UI_COLORS.value_ns07cf }}>
+            <h3 className="u-font-600-13px-var-sans u-margin-0 u-color-var-ink">Platform health</h3>
+            <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0 u-line-height-1-5">All systems nominal. Platform controls live here; agency setup under Agencies, members under Users.</p>
+            <div className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-3 u-flex-wrap-wrap">
               <Link href="/dashboard/admin/users" className="btn btn-secondary btn-sm">Users</Link>
               <Link href="/dashboard/admin/agencies" className="btn btn-ghost btn-sm">Agencies →</Link>
             </div>

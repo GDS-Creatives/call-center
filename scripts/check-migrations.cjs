@@ -16,6 +16,15 @@ const { probeMarkers } = require("./lib/migration-markers.cjs");
 
 const MIGRATIONS_DIR = path.resolve(__dirname, "..", "supabase", "migrations");
 
+// Version numbers that are intentionally skipped (planned work whose migration
+// file does not exist yet). The file lint allows these gaps so a planned
+// phase does not break the check; every other number must be contiguous.
+const RESERVED_VERSIONS = new Set([
+  "0081", // Phase E — access_logs
+  "0082", // Phase E — webhook_events
+  "0083", // Phase G — identity / phone verification
+]);
+
 function checkFiles() {
   const files = fs
     .readdirSync(MIGRATIONS_DIR)
@@ -27,12 +36,21 @@ function checkFiles() {
   if (new Set(versions).size !== versions.length) {
     errors.push("duplicate version prefixes");
   }
-  for (let i = 0; i < versions.length; i++) {
-    const expected = String(i + 1).padStart(4, "0");
-    if (versions[i] !== expected) {
-      errors.push(`${files[i]} — expected version ${expected}`);
+  const last = versions.length ? Number(versions[versions.length - 1]) : 0;
+  const expected = [];
+  for (let v = 1; v <= last; v++) {
+    const p = String(v).padStart(4, "0");
+    if (RESERVED_VERSIONS.has(p)) continue;
+    expected.push(p);
+  }
+  for (let i = 0; i < expected.length; i++) {
+    if (versions[i] !== expected[i]) {
+      errors.push(`${versions[i] ?? "—"} — expected version ${expected[i]}`);
       break;
     }
+  }
+  if (versions.length !== expected.length) {
+    errors.push(`expected ${expected.length} migration files, found ${versions.length}`);
   }
   return { files, versions, errors };
 }

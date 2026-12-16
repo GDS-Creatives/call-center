@@ -5,6 +5,12 @@ import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
 import Modal from "@/components/modal";
 import { showToast } from "@/lib/use-toast";
+import {
+  AGENCY_BILLING_MODE_LABELS,
+  billingModeFromFlag,
+  billingModeToFlag,
+  type AgencyBillingMode,
+} from "@/domain/agency-billing";
 
 interface AgentPlan {
   id: string;
@@ -14,6 +20,60 @@ interface AgentPlan {
   features: Record<string, unknown>;
   active: boolean;
   billing_type: string;
+}
+
+/**
+ * D6 — the agency row the billing-mode control writes to.
+ *
+ * `require_subscription_for_online` is the single writable source of truth:
+ * false = pay-as-you-go, true = subscription + wallet. The radio below only
+ * translates that boolean into the two labels the client uses.
+ */
+export interface BillingAgency {
+  id: string;
+  name: string;
+  slug: string;
+  require_subscription_for_online?: boolean | null;
+}
+
+const BILLING_MODES: AgencyBillingMode[] = ["pay-as-you-go", "subscription"];
+
+/** The two billing modes as a radio group for one agency. */
+export function AgencyBillingModeControl({
+  agency,
+  mode,
+  disabled,
+  onChange,
+}: {
+  agency: BillingAgency;
+  mode: AgencyBillingMode;
+  disabled?: boolean;
+  onChange: (mode: AgencyBillingMode) => void;
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={`Billing mode for ${agency.name}`}
+      className="u-display-flex u-gap-var-space-4 u-flex-wrap-wrap u-align-items-center"
+    >
+      {BILLING_MODES.map((option) => (
+        <label
+          key={option}
+          className="u-display-flex u-align-items-center u-gap-var-space-2 u-cursor-pointer u-font-size-var-text-sm"
+        >
+          <input
+            type="radio"
+            name={`billing-mode-${agency.id}`}
+            value={option}
+            checked={mode === option}
+            disabled={disabled}
+            onChange={() => onChange(option)}
+          />
+          {AGENCY_BILLING_MODE_LABELS[option]}
+        </label>
+      ))}
+    </div>
+  );
 }
 
 const emptyForm = { name: "", priceCents: 0, callAllowance: 0 };
@@ -28,6 +88,9 @@ export default function AdminPlansPage() {
   const [callAllowance, setCallAllowance] = useState(0);
   const [billingType, setBillingType] = useState<'prepaid' | 'postpaid'>('prepaid');
   const [featuresText, setFeaturesText] = useState("");
+  const [agencies, setAgencies] = useState<BillingAgency[]>([]);
+  const [billingModes, setBillingModes] = useState<Record<string, AgencyBillingMode>>({});
+  const [savingAgencyId, setSavingAgencyId] = useState<string | null>(null);
 
   /** Feature bullet points live as { list: string[] } (homepage renders them verbatim). */
   function featuresFromPlan(plan: { features?: Record<string, unknown> }): string {
@@ -57,6 +120,45 @@ export default function AdminPlansPage() {
       setLoading(false);
     });
   }, []);
+
+  // D6 — the per-agency billing mode. New agencies default to pay-as-you-go
+  // (the column default); every agency keeps the setting it has until an
+  // admin changes it here.
+  useEffect(() => {
+    fetch("/api/v1/agencies").then(async (res) => {
+      if (!res.ok) return;
+      const body = await res.json();
+      const rows: BillingAgency[] = body.data ?? [];
+      setAgencies(rows);
+      setBillingModes(
+        Object.fromEntries(
+          rows.map((agency) => [agency.id, billingModeFromFlag(agency.require_subscription_for_online)]),
+        ),
+      );
+    }).catch(() => {});
+  }, []);
+
+  const setAgencyBillingMode = async (agencyId: string, mode: AgencyBillingMode) => {
+    setSavingAgencyId(agencyId);
+    try {
+      const res = await fetch(`/api/v1/agencies/${agencyId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ require_subscription_for_online: billingModeToFlag(mode) }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(body.message ?? "Failed to update the billing mode", "error");
+        return;
+      }
+      setBillingModes((prev) => ({ ...prev, [agencyId]: mode }));
+      showToast("Billing mode updated", "success");
+    } catch {
+      showToast("Network error", "error");
+    } finally {
+      setSavingAgencyId(null);
+    }
+  };
 
   const resetForm = useCallback(() => {
     setShowForm(false);
@@ -157,7 +259,7 @@ export default function AdminPlansPage() {
     {
       key: "actions", header: "", className: "actions-cell",
       render: (p) => (
-        <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
+        <div className="u-display-flex u-gap-6px u-justify-content-flex-end">
           <button className="btn btn-sm" onClick={() => openEditForm(p)}>Edit</button>
           <button className={`btn btn-sm ${p.active ? "" : "btn-primary"}`} onClick={() => toggleActive(p)}>
             {p.active ? "Deactivate" : "Activate"}
@@ -170,7 +272,7 @@ export default function AdminPlansPage() {
 
   if (loading) return (
     <div className="dashboard-page">
-      <div className="stack" style={{ gap: 12 }}>{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+      <div className="stack u-gap-var-space-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
     </div>
   );
 
@@ -192,11 +294,11 @@ export default function AdminPlansPage() {
 
       {showForm && (
         <Modal label={editingPlan ? "Edit Plan" : "Create New Plan"} onClose={resetForm}>
-        <div className="card" style={{ padding: "var(--space-6)", width: "min(520px, 100%)" }}>
-          <h2 style={{ font: "500 18px var(--serif)", margin: "0 0 var(--space-4)", letterSpacing: "-0.03em" }}>
+        <div className="card u-padding-var-space-6 u-width-min-520px-100">
+          <h2 className="u-font-500-18px-var-serif u-margin-0-0-var-space-4 u-letter-spacing-0-03em">
             {editingPlan ? "Edit Plan" : "Create New Plan"}
           </h2>
-          <div className="stack" style={{ gap: "var(--space-4)" }}>
+          <div className="stack u-gap-var-space-4">
             <div className="form-group">
               <label className="form-label">Plan Name</label>
               <input className="input" placeholder="e.g. Starter, Pro, Enterprise" value={name} onChange={(e) => setName(e.target.value)} />
@@ -204,25 +306,25 @@ export default function AdminPlansPage() {
             </div>
             <div className="form-group">
               <label className="form-label">Price</label>
-              <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center" }}>
-                <span style={{ font: "16px var(--sans)", color: "var(--muted)" }}>$</span>
+              <div className="u-display-flex u-gap-var-space-2 u-align-items-center">
+                <span className="u-font-16px-var-sans u-color-var-muted">$</span>
                 {/* cents: integer cents in state avoids float drift; display as dollars */}
-                <input className="input" type="number" min="0" step="0.01" placeholder="0.00" value={priceCents ? (priceCents / 100).toFixed(2) : ""} onChange={(e) => setPriceCents(Math.round(parseFloat(e.target.value || "0") * 100))} style={{ maxWidth: 160 }} />
-                <span className="text-muted" style={{ fontSize: 13 }}>USD / month</span>
+                <input className="input u-max-width-160px" type="number" min="0" step="0.01" placeholder="0.00" value={priceCents ? (priceCents / 100).toFixed(2) : ""} onChange={(e) => setPriceCents(Math.round(parseFloat(e.target.value || "0") * 100))} />
+                <span className="text-muted u-font-size-var-text-xs">USD / month</span>
               </div>
               <span className="form-hint">Set to $0.00 for a free plan. Stored as integer cents.</span>
             </div>
             <div className="form-group">
               <label className="form-label">Call Allowance</label>
-              <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center" }}>
-                <input className="input" type="number" min="0" step="1" placeholder="0" value={callAllowance || ""} onChange={(e) => setCallAllowance(Number(e.target.value))} style={{ maxWidth: 120 }} />
-                <span className="text-muted" style={{ fontSize: 13 }}>calls / month</span>
+              <div className="u-display-flex u-gap-var-space-2 u-align-items-center">
+                <input className="input u-max-width-120px" type="number" min="0" step="1" placeholder="0" value={callAllowance || ""} onChange={(e) => setCallAllowance(Number(e.target.value))} />
+                <span className="text-muted u-font-size-var-text-xs">calls / month</span>
               </div>
               <span className="form-hint">The number of calls included each billing cycle. Use 0 for unlimited.</span>
             </div>
             <div className="form-group">
               <label className="form-label">Billing Type</label>
-              <select className="input" value={billingType} onChange={(e) => setBillingType(e.target.value as 'prepaid' | 'postpaid')} style={{ maxWidth: 200 }}>
+              <select className="input u-max-width-200px" value={billingType} onChange={(e) => setBillingType(e.target.value as 'prepaid' | 'postpaid')}>
                 <option value="prepaid">Prepaid</option>
                 <option value="postpaid">Postpaid</option>
               </select>
@@ -232,7 +334,7 @@ export default function AdminPlansPage() {
               <label className="form-label">Feature points (one per line — shown on the homepage pricing cards)</label>
               <textarea className="textarea" rows={4} value={featuresText} onChange={(e) => setFeaturesText(e.target.value)} placeholder={"Live inbound calls\nFull call logs & recordings\nScripts & lead context"} />
             </div>
-            <div style={{ display: "flex", gap: "var(--space-3)", paddingTop: "var(--space-2)" }}>
+            <div className="u-display-flex u-gap-var-space-3 u-padding-top-var-space-2">
               <button className="btn btn-primary" onClick={handleSave} disabled={!name || callAllowance < 0 || saving}>
                 {saving ? "Saving..." : editingPlan ? "Update Plan" : "Create Plan"}
               </button>
@@ -242,6 +344,47 @@ export default function AdminPlansPage() {
         </div>
         </Modal>
       )}
+
+      <section className="card u-margin-bottom-var-space-5">
+        <div className="panel-head">
+          <div>
+            <span className="section-label">AGENCY BILLING MODE</span>
+            <h2>Pay-as-you-go or Subscription + wallet</h2>
+          </div>
+        </div>
+        <p className="text-muted u-font-size-var-text-xs u-margin-0-0-var-space-3">
+          New agencies default to Pay-as-you-go. Every agency keeps the mode it has until an admin changes it here.
+        </p>
+        {agencies.length === 0 ? (
+          <div className="empty-state"><p>No agencies yet.</p></div>
+        ) : (
+          <div className="u-overflow-x-auto">
+            <table className="data-table">
+              <thead>
+                <tr><th>Agency</th><th>Billing mode</th></tr>
+              </thead>
+              <tbody>
+                {agencies.map((agency) => (
+                  <tr key={agency.id}>
+                    <td>
+                      <span className="u-font-weight-500">{agency.name}</span>
+                      <span className="text-mono-sm u-color-var-muted u-margin-left-var-space-2">{agency.slug}</span>
+                    </td>
+                    <td>
+                      <AgencyBillingModeControl
+                        agency={agency}
+                        mode={billingModes[agency.id] ?? "pay-as-you-go"}
+                        disabled={savingAgencyId === agency.id}
+                        onChange={(mode) => setAgencyBillingMode(agency.id, mode)}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       <DataTable
         columns={columns}

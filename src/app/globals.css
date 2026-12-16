@@ -6,7 +6,9 @@
 }
 html {
 	scroll-behavior: smooth;
-	color-scheme: dark;
+	/* follows the active theme so native controls, scrollbars and form widgets
+	   never stay dark on a light page */
+	color-scheme: light dark;
 }
 body {
 	margin: 0;
@@ -41,7 +43,7 @@ button {
 /* ── Dashboard eyebrow / section label ──────────────────────── */
 .eyebrow,
 .section-label {
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 	letter-spacing: 1.4px;
 	color: var(--cyan);
 }
@@ -57,293 +59,38 @@ button {
 }
 
 /* ── Console shell ──────────────────────────────────────────── */
+/* NOTE: the console rail (sidebar, nav, operator) is owned by
+ * src/styles/components.css — the design-system primitives. The legacy rules
+ * that used to live here overrode them (236px rail, 26px padding, grid nav,
+ * 9px section labels), which is what made the sidebar look padded, doubled
+ * and out of step with the rest of the app. */
 .console {
 	display: flex;
 	min-height: 100vh;
 	background: var(--ground);
 	color: var(--ink);
 }
-.sidebar {
-	width: 236px;
-	padding: 26px 17px 17px;
-	border-right: 1px solid var(--line);
-	display: flex;
-	flex-direction: column;
-}
-.sidebar .wordmark {
-	padding: 0 10px;
-}
-.agency {
-	margin: 47px 10px 18px;
-	font: 11px var(--mono);
-	color: var(--muted);
-	letter-spacing: 1.2px;
-}
-.sidebar nav {
-	display: grid;
-	grid-template-columns: 1fr;
-	gap: 3px;
-}
-.sidebar nav > div {
-	display: contents;
-}
-.sidebar nav a {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	padding: 11px 10px;
-	border-left: 2px solid transparent;
-	font-size: 13px;
-	color: #a9a3bc;
-}
-.sidebar nav a .nav-ico {
-	flex-shrink: 0;
-	color: #6f6790;
-}
-.sidebar nav a b {
-	display: inline-block;
-	width: 31px;
-	font: 11px var(--mono);
-	color: #6f6790;
-}
-.sidebar nav a.active {
-	border-left-color: var(--accent);
-	color: var(--ink);
-	background: var(--accent-active-bg);
-}
-.sidebar nav a.active .nav-ico {
-	color: var(--ink);
-}
-.sidebar nav a.admin-link {
-	border-left-color: #8a6a2f;
-	margin-top: 6px;
-	padding-top: 13px;
-	border-top: 1px solid var(--line);
-	font-size: 12px;
-}
-.sidebar nav a.admin-link b {
-	color: #d8a63f;
-	font: 9px var(--mono);
-}
-.nav-section-label {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	margin: 18px 10px 6px;
-	font: 8px var(--mono);
-	letter-spacing: 1.5px;
-	color: var(--muted);
-	user-select: none;
-}
-.nav-section-label::before,
-.nav-section-label::after {
-	content: "";
+.console-main {
 	flex: 1;
-	height: 1px;
-	background: var(--line);
+	min-width: 0;
+	padding: var(--space-8) clamp(20px, 3vw, 48px);
+	max-width: 1500px;
+	overflow-x: hidden;
 }
-.operator {
-	margin-top: auto;
-	border-top: 1px solid var(--line);
-	position: relative;
-}
-.operator-trigger {
+.console-header {
 	display: flex;
-	align-items: center;
-	gap: 9px;
-	padding: 14px 8px;
-	font-size: 12px;
-	color: inherit;
-	background: none;
-	border: 0;
-	width: 100%;
-	cursor: pointer;
-	text-align: left;
-	font-family: inherit;
-}
-.operator-trigger:hover {
-	background: #241543;
-}
-.operator small {
-	display: block;
-	margin-top: 3px;
-	color: var(--muted);
-	font-size: 11px;
-}
-.chevron {
-	margin-left: auto;
-	font-size: 11px;
-	color: var(--muted);
-	transition: transform 0.15s;
-}
-.chevron.open {
-	transform: rotate(180deg);
-}
-.operator-dropdown {
-	position: absolute;
-	bottom: 100%;
-	left: 0;
-	right: 0;
-	margin: 0 8px;
-	background: #1c0f33;
-	border: 1px solid var(--line);
-	border-radius: 8px;
-	box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.5);
-	z-index: 100;
-	overflow: hidden;
-}
-.dropdown-header {
-	display: flex;
-	align-items: center;
-	gap: 9px;
-	padding: 12px;
-	font-size: 12px;
-	border-bottom: 1px solid var(--line);
-}
-.dropdown-header small {
-	display: block;
-	margin-top: 3px;
-	color: var(--muted);
-	font-size: 11px;
-}
-.dropdown-item {
-	display: block;
-	width: 100%;
-	padding: 10px 12px;
-	background: none;
-	border: 0;
-	color: var(--ink);
-	font-size: 12px;
-	text-align: left;
-	cursor: pointer;
-	font-family: inherit;
-}
-.dropdown-item:hover {
-	background: #241543;
-}
-.dropdown-availability {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	padding: 10px 12px;
-	border-bottom: 1px solid var(--line);
-}
-.avatar {
-	display: grid;
-	place-items: center;
-	width: 30px;
-	height: 30px;
-	border-radius: 50%;
-	background: #2a184c;
-	color: var(--cyan);
-	font: 11px var(--mono);
-}
-.online {
-	position: absolute;
-	left: 32px;
-	top: 37px;
-	width: 7px;
-	height: 7px;
-	border-radius: 50%;
-	background: var(--acid);
-	border: 2px solid var(--ground);
+	justify-content: space-between;
+	align-items: end;
 }
 
 /* ── Sidebar collapse (desktop icon rail) ─────────────────── */
-.sidebar {
-	transition: width 220ms ease;
-}
-.sidebar-top {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 8px;
-}
-.sidebar-brand {
-	min-width: 0;
-}
-.sidebar-collapse-btn {
-	flex-shrink: 0;
-	width: 28px;
-	height: 28px;
-	display: grid;
-	place-items: center;
-	border: 1px solid var(--line);
-	border-radius: 8px;
-	background: transparent;
-	color: var(--muted);
-	font: 13px var(--mono);
-	cursor: pointer;
-	transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
-}
-.sidebar-collapse-btn:hover {
-	background: rgba(255, 255, 255, 0.04);
-	color: var(--ink);
-	border-color: #463a63;
-}
-.sidebar--collapsed {
-	width: 64px;
-	min-width: 64px;
-}
-.sidebar--collapsed .sidebar-top {
-	justify-content: center;
-}
-.sidebar--collapsed .sidebar-brand {
-	display: inline-flex;
-	padding: 0 !important;
-}
-.sidebar--collapsed .sidebar-logo-full {
-	display: none !important;
-}
-.sidebar--collapsed .sidebar-logo-mark {
-	display: block !important;
-}
-.sidebar--collapsed .agency {
-	display: none;
-}
-.sidebar--collapsed nav a {
-	justify-content: center;
-	padding-left: 0;
-	padding-right: 0;
-	white-space: nowrap;
-	overflow: hidden;
-}
-.sidebar--collapsed nav a .nav-label {
-	display: none;
-}
-.sidebar--collapsed nav a b {
-	width: 31px;
-	flex-shrink: 0;
-}
-.sidebar--collapsed .nav-section-label {
-	overflow: hidden;
-	white-space: nowrap;
-	font-size: 0;
-}
-.sidebar--collapsed .operator-trigger div,
-.sidebar--collapsed .operator-trigger .chevron {
-	display: none;
-}
-.sidebar--collapsed .operator-trigger {
-	justify-content: center;
-}
-/* pop-out readable beside the narrow rail (aside keeps overflow visible) */
-.sidebar--collapsed .operator-dropdown {
-	left: 0;
-	right: auto;
-	width: 230px;
-}
+/* The rail + its collapsed state are owned by src/styles/components.css
+ * (`.sidebar`, `.sidebar--collapsed`, `.nav-item--*`). Only the responsive
+ * behaviour stays here. */
 @media (prefers-reduced-motion: reduce) {
 	.sidebar {
 		transition: none;
 	}
-}
-.console-main {
-	flex: 1;
-	min-width: 0;
-	padding: 43px clamp(24px, 4vw, 68px);
-	max-width: 1500px;
-	overflow-x: hidden;
 }
 .console-header {
 	display: flex;
@@ -361,7 +108,7 @@ button {
 	gap: 20px;
 }
 .clock {
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 	color: var(--muted);
 }
 .status-band {
@@ -369,10 +116,10 @@ button {
 	gap: 24px;
 	margin: 36px 0 21px;
 	padding: 11px 13px;
-	border: 1px solid #3a225d;
-	background: #1c0f33;
-	color: #c9c2dd;
-	font: 12px var(--mono);
+	border: 1px solid var(--line);
+	background: var(--surface-card-flat);
+	color: var(--muted);
+	font: var(--text-xs) var(--mono);
 }
 .status-band span:first-child {
 	color: var(--accent);
@@ -385,11 +132,7 @@ button {
 .metric,
 .panel {
 	border: 1px solid var(--line);
-	background: linear-gradient(
-		135deg,
-		rgba(33, 20, 61, 0.9),
-		rgba(26, 16, 51, 0.9)
-	);
+	background: var(--surface-card);
 }
 .metric {
 	padding: 18px;
@@ -397,7 +140,7 @@ button {
 .metric > span {
 	display: block;
 	color: var(--muted);
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 }
 .metric strong {
 	display: block;
@@ -407,7 +150,7 @@ button {
 }
 .metric small {
 	color: var(--muted);
-	font-size: 11px;
+	font-size: var(--text-xs);
 }
 .pulse-dot {
 	display: inline-block;
@@ -441,7 +184,7 @@ button {
 	background: none;
 	border: 0;
 	color: var(--cyan);
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 	cursor: pointer;
 }
 .call-list {
@@ -454,18 +197,18 @@ button {
 	align-items: center;
 	padding: 13px 0;
 	border-top: 1px solid var(--line);
-	font-size: 12px;
+	font-size: var(--text-xs);
 }
 .call-id,
 time {
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 	color: var(--muted);
 }
 .call-row small {
 	display: block;
 	margin-top: 4px;
 	color: var(--muted);
-	font-size: 11px;
+	font-size: var(--text-xs);
 }
 .call-row button {
 	border: 0;
@@ -476,30 +219,30 @@ time {
 .state {
 	justify-self: start;
 	padding: 4px 6px;
-	font: 9px var(--mono);
-	border: 1px solid #4a3d6b;
-	color: #d0c9e4;
+	font: var(--text-xs) var(--mono);
+	border: 1px solid var(--line);
+	color: var(--muted);
 }
 .state.routing {
 	border-color: var(--accent);
 	color: var(--acid);
 }
 .state.connected {
-	border-color: rgba(96, 165, 250, 0.6);
+	border-color: var(--cyan);
 	color: var(--cyan);
 }
 .state.qualified {
-	border-color: rgba(168, 85, 247, 0.45);
-	color: #c4a8f0;
+	border-color: var(--accent);
+	color: var(--accent-text);
 }
 .state.missed {
-	border-color: #704536;
-	color: #e89b79;
+	border-color: var(--danger-border);
+	color: var(--danger-text);
 }
 .route-panel {
 	background:
 		radial-gradient(circle at 50% 30%, rgba(122, 62, 242, 0.22), transparent 46%),
-		#160b2a;
+		var(--surface-card-flat);
 }
 .route-map {
 	margin: 45px 0 31px;
@@ -512,18 +255,18 @@ time {
 	place-items: center;
 	width: 88px;
 	height: 88px;
-	border: 1px solid #3a225d;
+	border: 1px solid var(--line);
 	border-radius: 50%;
 	text-align: center;
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 	position: relative;
-	background: #1c0f33;
+	background: var(--surface-card-flat);
 }
 .route-node small {
 	display: block;
 	margin-top: 6px;
 	color: var(--muted);
-	font-size: 8px;
+	font-size: var(--text-xs);
 }
 .route-node.engine {
 	border-color: var(--acid);
@@ -544,7 +287,7 @@ time {
 	width: 4px;
 	height: 4px;
 	border-radius: 50%;
-	background: #4a3d6b;
+	background: var(--line);
 }
 .route-line i:nth-child(2) {
 	background: var(--acid);
@@ -557,8 +300,8 @@ time {
 }
 .route-notes p {
 	margin: 0;
-	color: #c9c2dd;
-	font: 11px var(--mono);
+	color: var(--muted);
+	font: var(--text-xs) var(--mono);
 }
 .route-notes strong {
 	color: var(--ink);
@@ -572,12 +315,12 @@ time {
 	align-items: center;
 	gap: 9px;
 	padding: 14px 0 0;
-	font-size: 12px;
+	font-size: var(--text-xs);
 }
 .ledger-row small {
 	margin-left: 7px;
 	color: var(--muted);
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 }
 .ledger-row strong {
 	font: 500 13px var(--mono);
@@ -596,16 +339,16 @@ time {
 }
 .ledger-mark.reserve {
 	background: rgba(168, 85, 247, 0.1);
-	color: var(--accent-light, #c084fc);
+	color: var(--accent-text);
 }
 @media (max-width: 850px) {
 	.sidebar {
-		width: 62px;
-		min-width: 62px;
+		width: 68px;
+		min-width: 68px;
 		overflow: hidden;
 	}
 	.sidebar:hover {
-		width: 220px;
+		width: 244px;
 		position: relative;
 		z-index: 10;
 		box-shadow: 4px 0 20px rgba(0, 0, 0, 0.5);
@@ -613,23 +356,25 @@ time {
 	.sidebar .wordmark span {
 		display: none;
 	}
-	.sidebar .agency {
+	.nav-item {
+		justify-content: center;
+		padding-left: 0;
+		padding-right: 0;
+	}
+	.nav-item-label,
+	.nav-section-label,
+	.sidebar-agency {
 		display: none;
 	}
-	.sidebar nav a {
-		white-space: nowrap;
-		overflow: hidden;
+	.sidebar:hover .nav-item {
+		justify-content: flex-start;
+		padding-left: var(--space-3);
+		padding-right: var(--space-3);
 	}
-	.sidebar nav a b {
-		width: 31px;
-		flex-shrink: 0;
-	}
-	.nav-section-label {
-		overflow: hidden;
-		white-space: nowrap;
-	}
-	.sidebar:hover .nav-section-label {
-		overflow: visible;
+	.sidebar:hover .nav-item-label,
+	.sidebar:hover .nav-section-label,
+	.sidebar:hover .sidebar-agency {
+		display: block;
 	}
 	.sidebar .operator-trigger div,
 	.sidebar .operator-trigger .chevron {
@@ -684,9 +429,9 @@ time {
 .metric {
   position: relative;
   overflow: hidden;
-  border-radius: var(--radius-md);
-  background: linear-gradient(135deg, rgba(33,20,61,.96), rgba(26,16,51,.92));
-  box-shadow: 0 8px 24px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.06);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+  box-shadow: 0 8px 24px rgba(0,0,0,.32), inset 0 1px 0 var(--surface-inset);
   transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
 }
 .metric::before {
@@ -711,26 +456,26 @@ time {
 .metric small { letter-spacing: .2px; }
 
 .status-band {
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  background: linear-gradient(135deg, rgba(28,15,51,.82), rgba(36,18,68,.72));
-  border: 1px solid rgba(168,85,247,.18);
-  box-shadow: 0 6px 20px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.05);
+  background: var(--surface-card-flat);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
 }
 
 .panel {
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  background: linear-gradient(135deg, rgba(33,20,61,.94), rgba(26,16,51,.90));
-  box-shadow: 0 10px 28px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.05);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-card);
   transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
   overflow: hidden;
 }
 .panel:hover {
   transform: translateY(-1px);
-  box-shadow: 0 14px 36px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,255,255,.06);
+  box-shadow: var(--shadow-card-hover);
 }
 .panel-head h2 { letter-spacing: -0.04em; }
 .panel-head .section-label { opacity: .9; }
@@ -739,46 +484,27 @@ time {
 .console-header { gap: var(--space-4); }
 
 .sidebar {
-  background: linear-gradient(180deg, rgba(18,7,30,.98), rgba(14,6,24,.98));
+  background: var(--panel);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
-.sidebar nav a {
-  border-radius: 10px;
-  border-left: 0;
-  border: 1px solid transparent;
-  transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 140ms ease;
-}
-.sidebar nav a:hover {
-  background: rgba(255,255,255,.04);
-  border-color: rgba(255,255,255,.06);
-  transform: translateX(1px);
-}
-.sidebar nav a.active {
-  background: linear-gradient(135deg, rgba(var(--accent-rgb), .20), rgba(var(--accent-rgb), .10));
-  border-color: rgba(var(--accent-rgb), .32);
-  color: var(--ink);
-  box-shadow: 0 4px 16px rgba(var(--accent-rgb), .18), inset 0 1px 0 rgba(255,255,255,.06);
-}
-.sidebar nav a.active b { color: var(--ink); }
-
-.nav-section-label { opacity: .8; }
 
 .data-table-wrap, .card, .card--table {
-  border-radius: var(--radius-md);
-  box-shadow: 0 8px 24px rgba(0,0,0,.22);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
 }
 .data-table-wrap {
-  background: linear-gradient(135deg, rgba(33,20,61,.94), rgba(26,16,51,.92));
+  background: var(--surface-card);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(168,85,247,.12);
+  border: 1px solid var(--line);
 }
 .data-table th { font-weight: 500; }
 .data-table tr { transition: background 120ms ease; }
-.data-table tr:hover td { background: rgba(255,255,255,.04); }
+.data-table tr:hover td { background: var(--surface-hover); }
 
-.badge { border-radius: 9999px; font-weight: 500; letter-spacing: .3px; }
+/* .badge is owned by src/styles/components.css — this rule used to override
+   its border-radius/font-weight, so it was removed to keep one owner. */
 .btn { border-radius: 9999px; }
 .btn-primary {
   box-shadow: 0 6px 18px rgba(var(--accent-rgb), .28), inset 0 1px 0 rgba(255,255,255,.15);
@@ -786,12 +512,12 @@ time {
 .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(var(--accent-rgb), .34); }
 
 .filter-bar {
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  background: linear-gradient(135deg, rgba(22,12,42,.72), rgba(28,16,56,.68));
-  border: 1px solid rgba(168,85,247,.14);
-  box-shadow: 0 6px 18px rgba(0,0,0,.22);
+  background: var(--surface-card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
 }
 .input, .select, .textarea {
   border-radius: 10px;
@@ -811,13 +537,13 @@ time {
 }
 
 .call-row { transition: background 120ms ease; border-radius: 8px; }
-.call-row:hover { background: rgba(255,255,255,.03); }
+.call-row:hover { background: var(--surface-hover); }
 
 .route-node.engine {
-  box-shadow: 0 0 28px rgba(168,85,247,.28), inset 0 1px 0 rgba(255,255,255,.08);
+  box-shadow: 0 0 28px rgba(168,85,247,.28), inset 0 1px 0 var(--surface-inset);
 }
 .admin-chart-card, .admin-add-grid {
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
 }
 
 /* subtle page entrance */

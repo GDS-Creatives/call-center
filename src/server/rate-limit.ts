@@ -1,4 +1,5 @@
 import { createClient, type RedisClientType } from "redis";
+import { isIP } from "node:net";
 
 /**
  * Fixed-window rate limiter with a Redis backend for multi-instance
@@ -72,13 +73,86 @@ export function createRateLimiter(options: { windowMs: number; max: number }): R
   };
 }
 
-/** Best-effort client IP from the proxy headers, falling back to "unknown". */
+export type ClientIpSource = "x-forwarded-for" | "x-real-ip" | "unknown";
+
+export interface ClientIpDetails {
+  /** A validated IPv4/IPv6 address, or `unknown`. */
+  ip: string;
+  /** The first non-empty candidate header, even when its value was ignored. */
+  source: ClientIpSource;
+  /** True only when the configured trusted-proxy contract selected the source. */
+  trusted: boolean;
+}
+
+type ClientIpCandidate = {
+  source: Exclude<ClientIpSource, "unknown">;
+  value: string | null;
+};
+
+function firstNonEmptyHeaderValue(request: Request, header: string): string | null {
+  const raw = request.headers.get(header);
+  if (raw === null) return null;
+  const value = header === "x-forwarded-for" ? raw.split(",")[0] : raw;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function clientIpCandidates(request: Request): ClientIpCandidate[] {
+  return [
+    {
+      source: "x-forwarded-for",
+      value: firstNonEmptyHeaderValue(request, "x-forwarded-for"),
+    },
+    {
+      source: "x-real-ip",
+      value: firstNonEmptyHeaderValue(request, "x-real-ip"),
+    },
+  ];
+}
+
+/**
+ * Resolve the request IP under an explicit trusted-proxy contract.
+ *
+ * `TRUSTED_PROXY_HEADER` names the ONE request header whose value the
+ * deployment's edge overwrites (for example `x-forwarded-for`). Until that
+ * contract is configured, proxy headers are ignored: a directly-connected
+ * client could otherwise forge the address that the audit trail records.
+ *
+ * The returned address is therefore only as trustworthy as the configured
+ * proxy. It is validated with `node:net`'s `isIP`, so a hostname, a port,
+ * whitespace junk, or any other non-IP value is never recorded as an IP.
+ * The source is still returned when the value was ignored, so the audit
+ * trail can distinguish "no proxy header" from "an untrusted header was
+ * present".
+ */
+export function clientIpDetails(request: Request): ClientIpDetails {
+  const candidates = clientIpCandidates(request);
+  const candidate = candidates.find((entry) => entry.value !== null);
+  if (!candidate) return { ip: "unknown", source: "unknown", trusted: false };
+
+  const trustedHeader = process.env.TRUSTED_PROXY_HEADER?.trim().toLowerCase() ?? "";
+  if (trustedHeader !== candidate.source) {
+    return { ip: "unknown", source: candidate.source, trusted: false };
+  }
+
+  const value = candidate.value!;
+  if (isIP(value) === 0) {
+    return { ip: "unknown", source: candidate.source, trusted: true };
+  }
+  return { ip: value, source: candidate.source, trusted: true };
+}
+
+/**
+ * The validated request IP, or `unknown` when the trusted-proxy contract is
+ * absent or the header does not contain a valid IP.
+ */
 export function clientIp(request: Request): string {
-  return (
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-    ?? request.headers.get("x-real-ip")
-    ?? "unknown"
-  );
+  return clientIpDetails(request).ip;
+}
+
+/** WHICH header supplied (or attempted to supply) the request IP. */
+export function clientIpSource(request: Request): ClientIpSource {
+  return clientIpDetails(request).source;
 }
 
 /**

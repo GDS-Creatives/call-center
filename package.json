@@ -16,9 +16,16 @@
     "migrate": "node scripts/run-migrations.cjs",
     "migrate:dry-run": "node scripts/run-migrations.cjs --dry-run",
     "migrate:backfill": "node scripts/run-migrations.cjs --backfill",
+    "backfill:caller-search": "tsx scripts/backfill-caller-search.ts",
     "check:migrations": "node scripts/check-migrations.cjs",
+    "verify:money": "node scripts/verify-money-migrations.mjs",
+    "verify:money:replay": "node scripts/verify-migration-replay.mjs",
+    "verify:credits": "tsx scripts/verify-admin-credits.ts",
+    "verify:reconciliation": "tsx scripts/verify-reconciliation.ts",
     "worker": "tsx src/worker/index.ts",
-    "gateway": "tsx src/gateway/index.ts"
+    "gateway": "tsx src/gateway/index.ts",
+    "lint:ui": "node scripts/lint-ui.mjs",
+    "audit:docs": "node scripts/audit-docs.mjs --self-test && node scripts/audit-docs.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.116.0",

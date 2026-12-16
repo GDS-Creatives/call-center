@@ -15,7 +15,7 @@ export default function AdminCalendarRedirect() {
   }, [router]);
   return (
     <div className="dashboard-page">
-      <div className="stack" style={{ gap: 12 }}>
+      <div className="stack u-gap-var-space-3">
         <div className="skeleton skeleton-text" />
       </div>
     </div>

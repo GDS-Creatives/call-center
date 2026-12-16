@@ -1,10 +1,12 @@
 "use client";
 
+import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { formatDuration, formatCents } from "@/lib/format";
 import { showToast } from "@/lib/use-toast";
 import { DISPOSITION_OUTCOMES, DISPOSITION_LABELS } from "@/server/constants";
+import { maskCallerNumber } from "../caller-display";
 
 interface CallDetail {
   id: string;
@@ -16,6 +18,8 @@ interface CallDetail {
   from_hash: string | null;
   caller_revealed?: boolean;
   caller_number?: string | null;
+  /** Last four digits only — safe to show masked before the buffer crosses. */
+  caller_number_last4?: string | null;
   retreaver_caller?: string | null;
   retreaver_caller_revealed?: boolean;
   caller_state: string | null;
@@ -70,12 +74,6 @@ const STATE_META: Record<string, { label: string; cls: string; icon: string }> =
   cancelled: { label: "Cancelled", cls: "", icon: "—" },
   disputed: { label: "Disputed", cls: "badge-danger", icon: "⚠" },
 };
-
-function formatHash(hash: string | null): string {
-  if (!hash) return "—";
-  if (hash.length <= 12) return hash;
-  return `${hash.slice(0, 12)}…`;
-}
 
 function shortId(id: string | null | undefined): string {
   if (!id) return "—";
@@ -144,23 +142,23 @@ function RoutingCard({ snapshot }: { snapshot: Record<string, unknown> }) {
         )}
       </dl>
       {rejectionEntries.length > 0 && (
-        <div style={{ marginTop: 12 }}>
-          <p className="text-muted" style={{ fontSize: 11, margin: "0 0 6px" }}>Why others were skipped</p>
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        <div className="u-margin-top-var-space-3">
+          <p className="text-muted u-font-size-var-text-xs u-margin-0-0-6px">Why others were skipped</p>
+          <div className="u-display-flex u-flex-direction-column u-gap-6px">
             {rejectionEntries.map(([agentId, reasons]) => (
-              <div key={agentId} className="text-mono-sm" style={{ fontSize: 11 }}>
-                <span style={{ color: "var(--ink)" }}>{agentId.slice(0, 8)}…</span>{" "}
+              <div key={agentId} className="text-mono-sm u-font-size-var-text-xs">
+                <span className="u-color-var-ink">{agentId.slice(0, 8)}…</span>{" "}
                 {(Array.isArray(reasons) ? (reasons as unknown[]).map(String) : [String(reasons)]).map((r) => (
-                  <span key={r} className="badge" style={{ marginLeft: 6 }}>{r.replace(/_/g, " ")}</span>
+                  <span key={r} className="badge u-margin-left-6px">{r.replace(/_/g, " ")}</span>
                 ))}
               </div>
             ))}
-            {extraRejected > 0 && <span className="text-muted" style={{ fontSize: 11 }}>+{extraRejected} more</span>}
+            {extraRejected > 0 && <span className="text-muted u-font-size-var-text-xs">+{extraRejected} more</span>}
           </div>
         </div>
       )}
-      <details style={{ marginTop: 12 }}>
-        <summary className="text-muted" style={{ fontSize: 11, cursor: "pointer" }}>Raw routing JSON</summary>
+      <details className="u-margin-top-var-space-3">
+        <summary className="text-muted u-font-size-var-text-xs u-cursor-pointer">Raw routing JSON</summary>
         <pre className="call-detail-json">{JSON.stringify(snapshot, null, 2)}</pre>
       </details>
     </div>
@@ -203,15 +201,15 @@ function QualificationCard({ snapshot }: { snapshot: Record<string, unknown> }) 
       {extraEntries.length > 0 && (
         <dl className="data-list" style={{ marginTop: marketplace ? 12 : 0 }}>
           {extraEntries.map(([k, v]) => (
-            <div key={k} style={{ display: "contents" }}>
+            <div key={k} className="u-display-contents">
               <dt>{k.replace(/_/g, " ")}</dt>
               <dd className="text-mono-sm">{typeof v === "object" ? JSON.stringify(v) : String(v ?? "—")}</dd>
             </div>
           ))}
         </dl>
       )}
-      <details style={{ marginTop: 12 }}>
-        <summary className="text-muted" style={{ fontSize: 11, cursor: "pointer" }}>Raw qualification JSON</summary>
+      <details className="u-margin-top-var-space-3">
+        <summary className="text-muted u-font-size-var-text-xs u-cursor-pointer">Raw qualification JSON</summary>
         <pre className="call-detail-json">{JSON.stringify(snapshot, null, 2)}</pre>
       </details>
     </div>
@@ -229,7 +227,7 @@ function AudioPlayer({ recording, onDelete }: { recording: Recording; onDelete?:
       <audio controls className="audio-element" preload="metadata">
         <source src={`/api/v1/recordings/${recording.id}/download`} type={recording.content_type} />
       </audio>
-      <div className="audio-player-actions" style={{ marginTop: 8, display: "flex", gap: 8 }}>
+      <div className="audio-player-actions u-margin-top-var-space-2 u-display-flex u-gap-var-space-2">
         <a href={`/api/v1/recordings/${recording.id}/download`} className="btn btn-secondary btn-sm" download>
           Download
         </a>
@@ -299,7 +297,7 @@ export default function CallDetailPage() {
 
   if (loading) return (
     <div className="dashboard-page">
-      <div className="stack" style={{ gap: 12 }}>{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+      <div className="stack u-gap-var-space-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
     </div>
   );
 
@@ -338,9 +336,17 @@ export default function CallDetailPage() {
               <div className="call-detail-field">
                 <span className="call-detail-label">Caller</span>
                 {call.caller_number ? (
-                  <span className="call-detail-value" style={{ fontWeight: 600 }}>{call.caller_number}</span>
+                  <span className="call-detail-value u-font-weight-600">{call.caller_number}</span>
+                ) : maskCallerNumber(call.caller_number_last4) ? (
+                  // The caller number unlocks only after the campaign buffer
+                  // crosses (and the wallet can cover it). Until then only
+                  // the last four digits are shown — the hash is never
+                  // rendered here, it would let the agent recover the number.
+                  <span className="call-detail-value text-muted">
+                    {maskCallerNumber(call.caller_number_last4)}
+                  </span>
                 ) : (
-                  <span className="call-detail-value" title={call.from_hash ?? ""}>{formatHash(call.from_hash)}</span>
+                  <span className="call-detail-value text-muted">Locked</span>
                 )}
               </div>
               <div className="call-detail-field">
@@ -351,7 +357,7 @@ export default function CallDetailPage() {
                 <div className="call-detail-field">
                   <span className="call-detail-label">Retreaver CLI</span>
                   <span className="call-detail-value" title={call.retreaver_caller_revealed ? "Full number — buffer passed" : "Masked until the call passes the billing buffer"}>
-                    {call.retreaver_caller} {!call.retreaver_caller_revealed && <span className="badge" style={{ marginLeft: 6 }}>masked</span>}
+                    {call.retreaver_caller} {!call.retreaver_caller_revealed && <span className="badge u-margin-left-6px">masked</span>}
                   </span>
                 </div>
               )}
@@ -435,19 +441,19 @@ export default function CallDetailPage() {
                 <div className="call-disp-row">
                   <span className={`badge ${disposition.outcome === "sold" ? "badge-success" : ""}`}>{OUTCOME_LABELS[disposition.outcome] ?? disposition.outcome}</span>
                   {disposition.admin_confirmed ? (
-                    <span className="badge badge-success" style={{ marginLeft: 8 }}>Confirmed</span>
+                    <span className="badge badge-success u-margin-left-var-space-2">Confirmed</span>
                   ) : (
-                    <span className="badge badge-warning" style={{ marginLeft: 8 }}>Pending Review</span>
+                    <span className="badge badge-warning u-margin-left-var-space-2">Pending Review</span>
                   )}
                 </div>
-                {disposition.notes && <p className="text-mono-sm" style={{ marginTop: 12 }}>{disposition.notes}</p>}
+                {disposition.notes && <p className="text-mono-sm u-margin-top-var-space-3">{disposition.notes}</p>}
                 {disposition.annual_premium_cents !== null && disposition.annual_premium_cents !== undefined && (
-                  <p style={{ marginTop: 12, fontSize: 14 }}>Annual premium: <strong>${(disposition.annual_premium_cents / 100).toFixed(2)}</strong></p>
+                  <p className="u-margin-top-var-space-3 u-font-size-var-text-sm">Annual premium: <strong>${(disposition.annual_premium_cents / 100).toFixed(2)}</strong></p>
                 )}
-                <p className="text-muted" style={{ fontSize: 11, marginTop: 12 }}>Submitted {new Date(disposition.created_at).toLocaleString()}</p>
+                <p className="text-muted u-font-size-var-text-xs u-margin-top-var-space-3">Submitted {new Date(disposition.created_at).toLocaleString()}</p>
               </div>
             ) : call.state === "ended" ? (
-              <div className="stack" style={{ gap: 12 }}>
+              <div className="stack u-gap-var-space-3">
                 <div className="form-group">
                   <label className="form-label">Outcome</label>
                   <select className="select" value={dispOutcome} onChange={(e) => { setDispOutcome(e.target.value); setDispPremium(""); }}>
@@ -457,9 +463,9 @@ export default function CallDetailPage() {
                 {dispOutcome === "sold" && (
                   <div className="form-group">
                     <label className="form-label">Annual Premium (USD)</label>
-                    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                      <span style={{ font: "16px var(--sans)", color: "var(--muted)" }}>$</span>
-                      <input className="input" type="number" min="1" step="0.01" placeholder="0.00" value={dispPremium} onChange={(e) => setDispPremium(e.target.value)} style={{ maxWidth: 180 }} />
+                    <div className="u-display-flex u-gap-var-space-2 u-align-items-center">
+                      <span className="u-font-16px-var-sans u-color-var-muted">$</span>
+                      <input className="input u-max-width-180px" type="number" min="1" step="0.01" placeholder="0.00" value={dispPremium} onChange={(e) => setDispPremium(e.target.value)} />
                     </div>
                     <span className="form-hint">Required for sold dispositions. Reported on leads and exports.</span>
                   </div>
@@ -517,18 +523,18 @@ export default function CallDetailPage() {
 
           <div className="card">
             <div className="card-header"><h2 className="card-title">Agent Notes ({callNotes.length})</h2></div>
-            {callNotes.length === 0 ? <p className="text-muted" style={{ fontSize: 12 }}>No notes yet. Notes saved in the softphone during the call appear here.</p> : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {callNotes.length === 0 ? <p className="text-muted u-font-size-var-text-xs">No notes yet. Notes saved in the softphone during the call appear here.</p> : (
+              <div className="u-display-flex u-flex-direction-column u-gap-var-space-2">
                 {callNotes.map((n) => (
-                  <div key={n.id} style={{ background: "rgba(168,85,247,0.06)", border: "1px solid var(--line)", borderRadius: 6, padding: "8px 10px" }}>
-                    <div style={{ fontSize: 12, lineHeight: 1.5 }}>{n.body}</div>
-                    <div style={{ fontSize: 10, color: "var(--muted)", fontFamily: "var(--mono)", marginTop: 4 }}>{new Date(n.created_at).toLocaleString()}</div>
+                  <div key={n.id} style={{ background: UI_COLORS.value_qu3c24, border: "1px solid var(--line)", borderRadius: 6, padding: "8px 10px" }}>
+                    <div className="u-font-size-var-text-xs u-line-height-1-5">{n.body}</div>
+                    <div className="u-font-size-var-text-xs u-color-var-muted u-font-family-var-mono u-margin-top-var-space-1">{new Date(n.created_at).toLocaleString()}</div>
                   </div>
                 ))}
               </div>
             )}
             {(call.state === "connected" || call.state === "ended") && (
-              <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+              <div className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-3">
                 <button className="btn btn-ghost btn-sm" onClick={() => {
                   const body = prompt("Add a quick note for this call:");
                   if (!body?.trim()) return;
@@ -565,7 +571,7 @@ export default function CallDetailPage() {
                     <time>{new Date(event.occurred_at).toLocaleTimeString()}</time>
                     <div className="call-event-content">
                       <span className={`badge ${event.type === "connected" ? "badge-success" : ""}${event.type === "ended" ? "" : ""}${event.type === "inbound" ? "badge-info" : ""}`}>{event.type}</span>
-                      <p className="text-mono-sm" style={{ fontSize: 10, marginTop: 3, color: "var(--muted)" }}>{event.provider}</p>
+                      <p className="text-mono-sm u-font-size-var-text-xs u-margin-top-3px u-color-var-muted">{event.provider}</p>
                     </div>
                   </div>
                 ))

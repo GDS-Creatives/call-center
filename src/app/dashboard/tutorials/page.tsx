@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import Modal from "@/components/modal";
@@ -99,7 +100,7 @@ export default function TutorialsPage() {
       </div>
 
       {categories.length > 1 && (
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }} role="tablist" aria-label="Categories">
+        <div className="u-display-flex u-gap-6px u-flex-wrap-wrap u-margin-bottom-14px" role="tablist" aria-label="Categories">
           <button type="button" role="tab" aria-selected={category === ""} className={`badge ${category === "" ? "badge-success" : ""}`}
             onClick={() => setCategory("")} style={{ cursor: "pointer", border: 0 }}>All</button>
           {categories.map((c) => (
@@ -110,7 +111,7 @@ export default function TutorialsPage() {
       )}
 
       {loading ? (
-        <div className="stack" style={{ gap: 12 }}>{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+        <div className="stack u-gap-var-space-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
       ) : tutorials.length === 0 ? (
         <div className="empty-state"><p>No tutorials yet.</p></div>
       ) : (
@@ -131,15 +132,15 @@ export default function TutorialsPage() {
                 </div>
                 <h3 className="script-title">{t.title}</h3>
                 {!p.completed && p.watched_percent > 0 && (
-                  <div style={{ height: 4, borderRadius: 999, background: "var(--line)", margin: "6px 0" }} aria-label={`${p.watched_percent}% watched`}>
-                    <div style={{ width: `${Math.min(100, p.watched_percent)}%`, height: "100%", borderRadius: 999, background: "var(--accent, #a855f7)" }} />
+                  <div className="u-height-4px u-border-radius-999px u-background-var-line u-margin-6px-0" aria-label={`${p.watched_percent}% watched`}>
+                    <div style={{ width: `${Math.min(100, p.watched_percent)}%`, height: "100%", borderRadius: 999, background: UI_COLORS.value_ri0n3x }} />
                   </div>
                 )}
                 <div className="script-meta">
                   {t.tags.slice(0, 3).map((tag) => <span key={tag} className="badge">{tag}</span>)}
                   {t.video_url && <span className="badge badge-success">video</span>}
                 </div>
-                <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                <div className="u-display-flex u-gap-var-space-2 u-margin-top-10px">
                   {t.video_url ? (
                     <button className="btn btn-sm btn-primary" onClick={() => setPlaying(t)}>▶ Watch</button>
                   ) : null}
@@ -153,23 +154,23 @@ export default function TutorialsPage() {
 
       {playing?.video_url && (
         <Modal label={playing.title} onClose={() => setPlaying(null)}>
-          <div className="card card--spacious" style={{ width: "min(720px, 100%)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 10 }}>
-              <h2 style={{ margin: 0, font: "600 15px var(--serif)" }}>{playing.title}</h2>
+          <div className="card card--spacious u-width-min-720px-100">
+            <div className="u-display-flex u-justify-content-space-between u-align-items-center u-gap-var-space-3 u-margin-bottom-10px">
+              <h2 className="u-margin-0 u-font-600-15px-var-serif">{playing.title}</h2>
               <button className="btn btn-sm btn-ghost" onClick={() => setPlaying(null)}>Close</button>
             </div>
             {isYoutubeUrl(playing.video_url) ? (
               <>
-                <div style={{ aspectRatio: "16/9", background: "#000", borderRadius: 8, overflow: "hidden" }}>
+                <div style={{ aspectRatio: "16/9", background: UI_COLORS.value_ndbh, borderRadius: 8, overflow: "hidden" }}>
                   <iframe
                     src={youtubeEmbedUrl(getYoutubeId(playing.video_url)!)}
                     title={playing.title}
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
-                    style={{ width: "100%", height: "100%", border: 0 }}
+                    className="u-width-100 u-height-100 u-border-0"
                   />
                 </div>
-                <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10, flexWrap: "wrap" }}>
+                <div className="u-display-flex u-gap-var-space-2 u-align-items-center u-margin-top-10px u-flex-wrap-wrap">
                   <button
                     className="btn btn-sm btn-primary"
                     onClick={() => {
@@ -178,7 +179,7 @@ export default function TutorialsPage() {
                   >
                     Mark complete
                   </button>
-                  <span className="text-mono-sm" style={{ fontSize: 11, color: "var(--muted)" }}>
+                  <span className="text-mono-sm u-font-size-var-text-xs u-color-var-muted">
                     YouTube playback can&apos;t auto-report watch time — mark it done when finished.
                   </span>
                 </div>
@@ -189,7 +190,7 @@ export default function TutorialsPage() {
                 src={playing.video_url}
                 controls
                 autoPlay
-                style={{ width: "100%", borderRadius: 8, background: "#000" }}
+                style={{ width: "100%", borderRadius: 8, background: UI_COLORS.value_ndbh }}
                 onTimeUpdate={(e) => handleTimeUpdate(playing.id, e.currentTarget)}
                 onEnded={(e) => {
                   const el = e.currentTarget;
@@ -197,7 +198,7 @@ export default function TutorialsPage() {
                 }}
               />
             )}
-            <p className="text-mono-sm" style={{ fontSize: 11, color: "var(--muted)", margin: "8px 0 0" }}>
+            <p className="text-mono-sm u-font-size-var-text-xs u-color-var-muted u-margin-8px-0-0">
               Progress saves automatically · 90% marks completed (badge only — never blocks going live)
             </p>
           </div>

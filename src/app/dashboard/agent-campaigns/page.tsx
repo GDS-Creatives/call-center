@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COLORS } from "@/lib/ui-colors";
 import { Suspense, useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import DataTable from "@/components/data-table";
@@ -209,9 +210,9 @@ function AgentCampaignsInner() {
       header: "Campaign",
       sortable: true,
       render: (c) => (
-        <div style={{ minWidth: 160 }}>
-          <div style={{ fontWeight: 600, fontSize: 13, lineHeight: 1.2 }}>{c.name}</div>
-          <div className="text-mono-sm" style={{ fontSize: 10, color: "var(--muted)" }}>{c.id.slice(0, 8)}</div>
+        <div className="u-min-width-160px">
+          <div className="u-font-weight-600 u-font-size-var-text-xs u-line-height-1-2">{c.name}</div>
+          <div className="text-mono-sm u-font-size-var-text-xs u-color-var-muted">{c.id.slice(0, 8)}</div>
         </div>
       ),
     },
@@ -220,16 +221,16 @@ function AgentCampaignsInner() {
       header: "Buyer price",
       sortable: true,
       render: (c) => (
-        <span className="text-mono-sm" style={{ color: "var(--accent)", fontWeight: 600 }}>
+        <span className="text-mono-sm u-color-var-accent u-font-weight-600">
           {formatCents(c.effective_price_cents ?? c.price_cents)}
-          {c.has_bid_override && <span className="badge" style={{ marginLeft: 6, fontSize: 9 }}>bid</span>}
+          {c.has_bid_override && <span className="badge u-margin-left-6px u-font-size-var-text-xs">bid</span>}
         </span>
       ),
     },
     {
       key: "routing_strategy",
       header: "Routing",
-      render: (c) => <span className="badge" style={{ textTransform: "uppercase", fontSize: 10 }}>{c.routing_strategy}</span>,
+      render: (c) => <span className="badge u-text-transform-uppercase u-font-size-var-text-xs">{c.routing_strategy}</span>,
     },
     {
       key: "min_connected_seconds",
@@ -240,11 +241,11 @@ function AgentCampaignsInner() {
       key: "allowed_endpoints",
       header: "Endpoints",
       render: (c) => (
-        <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+        <div className="u-display-flex u-gap-var-space-1 u-flex-wrap-wrap">
           {(c.allowed_endpoints ?? []).map((ep) => (
-            <span key={ep} className="badge" style={{ fontSize: 10, textTransform: "uppercase" }}>{ep}</span>
+            <span key={ep} className="badge u-font-size-var-text-xs u-text-transform-uppercase">{ep}</span>
           ))}
-          {(c.allowed_endpoints ?? []).length === 0 && <span className="text-muted text-mono-sm" style={{ fontSize: 11 }}>—</span>}
+          {(c.allowed_endpoints ?? []).length === 0 && <span className="text-muted text-mono-sm u-font-size-var-text-xs">—</span>}
         </div>
       ),
     },
@@ -252,16 +253,16 @@ function AgentCampaignsInner() {
       key: "assigned_agency_count",
       header: "Assigned",
       render: (c) => (
-        <span className="text-mono-sm" style={{ fontSize: 11 }}>
+        <span className="text-mono-sm u-font-size-var-text-xs">
           {c.assigned_agency_count} ag · {c.assigned_agent_count} agents
-          {!c.has_assignments && <span className="badge badge-info" style={{ marginLeft: 6, fontSize: 9 }}>open</span>}
+          {!c.has_assignments && <span className="badge badge-info u-margin-left-6px u-font-size-var-text-xs">open</span>}
         </span>
       ),
     },
     {
       key: "assignment_status",
       header: "Your status",
-      render: (c) => <span className={`badge ${STATUS_BADGE[c.assignment_status] ?? ""}`} style={{ fontSize: 10 }}>{c.assignment_status}</span>,
+      render: (c) => <span className={`badge ${STATUS_BADGE[c.assignment_status] ?? ""}`} style={{ fontSize: 13 }}>{c.assignment_status}</span>,
     },
     {
       key: "actions",
@@ -270,23 +271,21 @@ function AgentCampaignsInner() {
         const isAssigned = c.assignment_status === "Assigned";
         const isJoining = joiningId === c.id;
         if (isAssigned) {
-          return <span className="badge badge-success" style={{ fontSize: 10 }}>Assigned ✓</span>;
+          return <span className="badge badge-success u-font-size-var-text-xs">Assigned ✓</span>;
         }
         return (
-          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          <div className="u-display-flex u-gap-6px u-align-items-center">
             <button
-              className="btn btn-primary btn-sm"
+              className="btn btn-primary btn-sm u-font-size-var-text-xs u-padding-6px-10px u-white-space-nowrap"
               disabled={isJoining}
               onClick={() => handleJoin(c)}
-              style={{ fontSize: 11, padding: "6px 10px", whiteSpace: "nowrap" }}
             >
               {isJoining ? "Joining..." : c.assignment_status === "Open" ? "Join Campaign" : "Request Assignment"}
             </button>
             <button
-              className="quiet-button"
+              className="quiet-button u-font-size-var-text-xs u-color-var-muted"
               onClick={() => handleContactAdmin(c)}
               title="Copy campaign ID and mark interest locally"
-              style={{ fontSize: 11, color: "var(--muted)" }}
             >
               Interested
             </button>
@@ -302,46 +301,43 @@ function AgentCampaignsInner() {
         <div>
           <p className="eyebrow"><i /> OPERATIONS / CAMPAIGNS</p>
           <h1>Browse Campaigns</h1>
-          <p className="text-muted" style={{ fontSize: 12, margin: "6px 0 0", maxWidth: 560, lineHeight: 1.5 }}>
-            Discover active campaigns across your org. <span style={{ color: "var(--ink)", fontWeight: 600 }}>Assigned</span> = you’re eligible for calls · <span style={{ color: "var(--ink)" }}>Open</span> = no restrictions · <span style={{ color: "var(--ink)" }}>Not assigned</span> = ask your admin to join.
+          <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0 u-max-width-560px u-line-height-1-5">
+            Discover active campaigns across your org. <span className="u-color-var-ink u-font-weight-600">Assigned</span> = you’re eligible for calls · <span className="u-color-var-ink">Open</span> = no restrictions · <span className="u-color-var-ink">Not assigned</span> = ask your admin to join.
           </p>
         </div>
-        <div className="search-bar" style={{ minWidth: 260 }}>
+        <div className="search-bar u-min-width-260px">
           <input
-            className="input"
+            className="input u-min-width-220px"
             type="search"
             placeholder="Search campaigns..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            style={{ minWidth: 220 }}
           />
-          <span className="text-mono-sm" style={{ whiteSpace: "nowrap", fontSize: 11 }}>{total} total</span>
+          <span className="text-mono-sm u-white-space-nowrap u-font-size-var-text-xs">{total} total</span>
         </div>
       </div>
 
       <div className="filter-bar">
         <select
-          className="select"
+          className="select u-max-width-160px"
           value={endpointFilter}
           onChange={(e) => { setEndpointFilter(e.target.value); setPage(1); }}
-          style={{ maxWidth: 160 }}
         >
           <option value="">All endpoints</option>
           <option value="webrtc">WebRTC</option>
           <option value="pstn">PSTN</option>
         </select>
         <select
-          className="select"
+          className="select u-max-width-180px"
           value={assignmentFilter}
           onChange={(e) => { setAssignmentFilter(e.target.value); setPage(1); }}
-          style={{ maxWidth: 180 }}
         >
           <option value="">All statuses</option>
           <option value="Assigned">Assigned only</option>
           <option value="Open">Open only</option>
           <option value="Not assigned">Not assigned</option>
         </select>
-        <span className="text-mono-sm" style={{ marginLeft: "auto", color: "var(--muted)", fontSize: 11 }}>
+        <span className="text-mono-sm u-margin-left-auto u-color-var-muted u-font-size-var-text-xs">
           {endpointFilter || assignmentFilter ? "filtered" : "active campaigns"} · {total} found
         </span>
       </div>
@@ -360,9 +356,9 @@ function AgentCampaignsInner() {
         onSort={toggleSort}
       />
 
-      <div className="card" style={{ marginTop: "var(--space-5)", padding: "14px 16px", border: "1px dashed var(--line)", background: "rgba(168,85,247,.06)" }}>
-        <p className="text-mono-sm" style={{ fontSize: 11, margin: 0, color: "var(--muted)", lineHeight: 1.6 }}>
-          <span style={{ color: "var(--ink)", fontWeight: 600 }}>How joining works:</span> Click <span style={{ color: "var(--ink)" }}>Join Campaign</span> / <span style={{ color: "var(--ink)" }}>Request Assignment</span> to add your agent directly to <span className="text-mono-sm">campaign_assignments</span> (idempotent). If your org requires admin approval, use <span style={{ color: "var(--ink)" }}>Interested</span> to save locally and notify your admin. Open campaigns route to everyone even without assignment.
+      <div className="card" style={{ marginTop: "var(--space-5)", padding: "14px 16px", border: "1px dashed var(--line)", background: UI_COLORS.value_ns06lq }}>
+        <p className="text-mono-sm u-font-size-var-text-xs u-margin-0 u-color-var-muted u-line-height-1-6">
+          <span className="u-color-var-ink u-font-weight-600">How joining works:</span> Click <span className="u-color-var-ink">Join Campaign</span> / <span className="u-color-var-ink">Request Assignment</span> to add your agent directly to <span className="text-mono-sm">campaign_assignments</span> (idempotent). If your org requires admin approval, use <span className="u-color-var-ink">Interested</span> to save locally and notify your admin. Open campaigns route to everyone even without assignment.
         </p>
       </div>
     </div>
@@ -371,7 +367,7 @@ function AgentCampaignsInner() {
 
 export default function AgentCampaignsPage() {
   return (
-    <Suspense fallback={<div className="dashboard-page"><div className="skeleton skeleton-text" style={{ width: 200 }} /></div>}>
+    <Suspense fallback={<div className="dashboard-page"><div className="skeleton skeleton-text u-width-200px" /></div>}>
       <AgentCampaignsInner />
     </Suspense>
   );

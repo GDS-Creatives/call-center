@@ -23,7 +23,7 @@ export default function GhlBooking({ heading, sub }: { heading: string; sub: str
       <h2 className="card-title" style={{ marginBottom: 4 }}>
         {heading}
       </h2>
-      <p className="text-muted" style={{ fontSize: 11, margin: "0 0 var(--space-4)" }}>
+      <p className="text-muted" style={{ fontSize: 13, margin: "0 0 var(--space-4)" }}>
         {sub}
       </p>
       <Script src="https://link.msgsndr.com/js/form_embed.js" strategy="lazyOnload" />

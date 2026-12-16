@@ -4,7 +4,6 @@ const walletCreateMock = vi.hoisted(() => vi.fn());
 const markCompletedMock = vi.hoisted(() => vi.fn());
 const findBySessionIdMock = vi.hoisted(() => vi.fn());
 const paymentsCreateMock = vi.hoisted(() => vi.fn());
-const creditPoolMock = vi.hoisted(() => vi.fn());
 const sendTopupMock = vi.hoisted(() => vi.fn(async () => undefined));
 const syncMock = vi.hoisted(() => vi.fn(async () => ({})));
 
@@ -18,7 +17,6 @@ vi.mock("@/server/repositories/payments", () => ({
 
 vi.mock("@/server/repositories", () => ({
   walletEntries: { create: walletCreateMock },
-  agencyWallets: { creditPool: creditPoolMock },
 }));
 
 vi.mock("@/server/db", () => ({
@@ -80,17 +78,26 @@ describe("creditTopupPayment duplicate convergence", () => {
     expect(sendTopupMock).not.toHaveBeenCalled();
   });
 
-  it("concurrent second credit converges via the locked status re-check (pool path)", async () => {
+  it("concurrent second credit converges via the locked status re-check (agency path)", async () => {
     const { transaction } = await import("@/server/db");
     (transaction as ReturnType<typeof vi.fn>).mockImplementationOnce(
       async (fn: (client: unknown) => Promise<unknown>) =>
         fn({ query: vi.fn(async () => ({ rows: [{ status: "completed" }] })) }),
     );
-    const res = await creditTopupPayment({ ...pending }, "agency-pool", "pi_1", "cs_1");
+    const res = await creditTopupPayment({ ...pending }, "agency", "pi_1", "cs_1");
     expect(res).toEqual({ credited: false });
-    expect(creditPoolMock).not.toHaveBeenCalled();
+    expect(walletCreateMock).not.toHaveBeenCalled();
     expect(markCompletedMock).not.toHaveBeenCalled();
     expect(sendTopupMock).not.toHaveBeenCalled();
+  });
+
+  it("credits an agency top-up to the agency pot only (single pot, Phase D2)", async () => {
+    const res = await creditTopupPayment({ ...pending, agent_id: null }, "agency", "pi_1", "cs_1");
+    expect(res).toEqual({ credited: true });
+    const [args] = walletCreateMock.mock.calls[0] as [Record<string, unknown>];
+    expect(args.agent_id).toBeUndefined();
+    expect(args.agency_id).toBe("agency-1");
+    expect(args.amount_cents).toBe(100);
   });
 });
 

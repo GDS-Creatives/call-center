@@ -2,10 +2,21 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const findManyMock = vi.hoisted(() => vi.fn(async () => ({ rows: [], pagination: { page: 1, limit: 10, total: 0, totalPages: 0 } })));
 const findAgentMock = vi.hoisted(() => vi.fn(async () => ({ id: "agent-own" })));
+const queryMock = vi.hoisted(() => vi.fn(async () => []));
 
 vi.mock("@/server/repositories", () => ({
   calls: { findMany: findManyMock },
   agents: { findByMembershipId: findAgentMock },
+}));
+
+vi.mock("@/server/db", () => ({
+  query: queryMock,
+  queryOne: vi.fn(),
+  transaction: vi.fn(),
+}));
+
+vi.mock("@/server/crypto", () => ({
+  decryptSecret: vi.fn((s: string) => s.replace(/^enc:/, "")),
 }));
 
 let ctxRole = "agent";
@@ -108,5 +119,57 @@ describe("GET /calls agent isolation", () => {
     res = await get("?limit=5");
     expect(res.status).toBe(200);
     expect(findManyMock).toHaveBeenCalledWith(expect.objectContaining({ agencyId: "agency-1" }));
+  });
+});
+
+describe("GET /calls caller masking", () => {
+  const row = {
+    id: "call-1",
+    agency_id: "agency-1",
+    campaign_id: "camp-1",
+    agent_id: "agent-own",
+    state: "ended",
+    from_hash: "abc123",
+    caller_number_encrypted: "enc:+15551234567",
+    caller_number_hash: "hmac",
+    connected_at: "2026-09-26T10:00:00.000Z",
+    ended_at: "2026-09-26T10:00:10.000Z",
+    buffer_seconds: 30,
+  };
+
+  function withRows(rows: unknown[]) {
+    findManyMock.mockResolvedValueOnce({
+      rows,
+      pagination: { page: 1, limit: 10, total: rows.length, totalPages: 1 },
+    } as never);
+  }
+
+  it("never hands the caller hash to an agent who cannot see the number yet", async () => {
+    withRows([row]);
+    const res = await get("?limit=5");
+    const body = await res.json();
+    expect(body.data[0].caller_revealed).toBe(false);
+    expect(body.data[0].caller_number).toBeNull();
+    // `from_hash` is an unkeyed SHA-256 of the caller number — reversible by
+    // brute force. Handing it over would bypass the post-buffer reveal gate.
+    expect(body.data[0].from_hash).toBeNull();
+  });
+
+  it("keeps the caller hash for an admin, who may always see the number", async () => {
+    ctxRole = "admin";
+    withRows([row]);
+    const res = await get("?limit=5");
+    const body = await res.json();
+    expect(body.data[0].caller_revealed).toBe(true);
+    expect(body.data[0].caller_number).toBe("+15551234567");
+    expect(body.data[0].from_hash).toBe("abc123");
+  });
+
+  it("never returns the escrow ciphertext or the search hash", async () => {
+    withRows([row]);
+    const res = await get("?limit=5");
+    const body = await res.json();
+    expect(body.data[0].caller_number_encrypted).toBeUndefined();
+    expect(body.data[0].caller_number_hash).toBeUndefined();
   });
 });

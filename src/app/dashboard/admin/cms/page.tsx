@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { showToast } from "@/lib/use-toast";
@@ -46,10 +47,10 @@ function mdToHtml(md: string): string {
 }
 
 const QUICK_TYPES = [
-  { slug: "faq", title: "FAQ", icon: "?", desc: "Questions & answers", color: "#7C3AED" },
-  { slug: "testimonials", title: "Testimonials", icon: "★", desc: "Customer quotes", color: "#06B6D4" },
-  { slug: "privacy", title: "Privacy", icon: "§", desc: "Legal markdown", color: "#8B5CF6" },
-  { slug: "terms", title: "Terms", icon: "≡", desc: "Legal markdown", color: "#EC4899" },
+  { slug: "faq", title: "FAQ", icon: "?", desc: "Questions & answers", color: UI_COLORS.acidDark },
+  { slug: "testimonials", title: "Testimonials", icon: "★", desc: "Customer quotes", color: UI_COLORS.cyan },
+  { slug: "privacy", title: "Privacy", icon: "§", desc: "Legal markdown", color: UI_COLORS.value_qz7z1x },
+  { slug: "terms", title: "Terms", icon: "≡", desc: "Legal markdown", color: UI_COLORS.value_kt3ysb },
 ] as const;
 
 export default function AdminCmsPage() {
@@ -257,7 +258,7 @@ export default function AdminCmsPage() {
   if (loading)
     return (
       <div className="dashboard-page">
-        <div className="stack" style={{ gap: 12 }}>
+        <div className="stack u-gap-var-space-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="skeleton skeleton-text" />
           ))}
@@ -277,7 +278,7 @@ export default function AdminCmsPage() {
             <i /> ADMIN / CMS
           </p>
           <h1>Content Management</h1>
-          <p className="text-muted" style={{ fontSize: 11, marginTop: 4, maxWidth: 640 }}>Manage campaign ads, blog posts, FAQs and testimonials without code. Changes go live immediately. For homepage/agent banners use the Campaign Ads tab.</p>
+          <p className="text-muted u-font-size-var-text-xs u-margin-top-var-space-1 u-max-width-640px">Manage campaign ads, blog posts, FAQs and testimonials without code. Changes go live immediately. For homepage/agent banners use the Campaign Ads tab.</p>
         </div>
         <Link href="/dashboard/admin" className="btn btn-secondary">
           Back to Admin
@@ -295,7 +296,7 @@ export default function AdminCmsPage() {
           marginBottom: "var(--space-4)",
           borderRadius: 9999,
           border: "1px solid var(--line)",
-          background: "rgba(255,255,255,0.03)",
+          background: UI_COLORS.value_8ufu0q,
           maxWidth: "100%",
           overflowX: "auto",
         }}
@@ -324,11 +325,11 @@ export default function AdminCmsPage() {
                 cursor: "pointer",
                 borderRadius: 9999,
                 padding: "8px 16px",
-                fontSize: 12,
+                fontSize: 13,
                 fontWeight: active ? 700 : 500,
-                color: active ? "#fff" : "var(--muted)",
-                background: active ? "linear-gradient(135deg, #7C3AED, #A855F7)" : "transparent",
-                boxShadow: active ? "0 4px 14px rgba(124,58,237,.35)" : "none",
+                color: active ? UI_COLORS.value_oioz : "var(--muted)",
+                background: active ? UI_COLORS.value_431zmf : "transparent",
+                boxShadow: active ? UI_COLORS.value_u4u1m4 : "none",
                 whiteSpace: "nowrap",
               }}
             >
@@ -336,12 +337,12 @@ export default function AdminCmsPage() {
               {t.count !== null && (
                 <span
                   style={{
-                    fontSize: 10,
+                    fontSize: 13,
                     fontFamily: "var(--mono)",
                     padding: "1px 7px",
                     borderRadius: 9999,
-                    background: active ? "rgba(255,255,255,.22)" : "rgba(255,255,255,.07)",
-                    color: active ? "#fff" : "var(--muted)",
+                    background: active ? UI_COLORS.value_206jzx : UI_COLORS.value_206imu,
+                    color: active ? UI_COLORS.value_oioz : "var(--muted)",
                   }}
                 >
                   {t.count}
@@ -359,7 +360,7 @@ export default function AdminCmsPage() {
       ) : (
       <>
       {/* Quick add */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 12, marginBottom: "var(--space-5)" }}>
+      <div className="u-display-grid u-grid-template-columns-repeat-auto-fill-minmax-180px-1fr u-gap-var-space-3 u-margin-bottom-var-space-5">
         {QUICK_TYPES.map((t) => {
           const exists = sections.some((s) => s.slug === t.slug);
           const count = (() => {
@@ -383,18 +384,18 @@ export default function AdminCmsPage() {
               style={{ padding: "14px 14px", display: "flex", alignItems: "center", gap: 12, cursor: "pointer", textAlign: "left", border: exists ? "1px solid var(--line)" : "1px dashed var(--line)", opacity: exists ? 1 : 0.9 }}
             >
               <span style={{ width: 36, height: 36, borderRadius: 10, display: "grid", placeItems: "center", background: `${t.color}18`, border: `1px solid ${t.color}30`, color: t.color, fontWeight: 800, fontSize: 14 }}>{t.icon}</span>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontWeight: 600, fontSize: 13, lineHeight: 1 }}>{t.title}</div>
-                <div className="text-muted" style={{ fontSize: 11, marginTop: 2 }}>{exists ? `${count} item${count === 1 ? "" : "s"} • click to edit` : t.desc}</div>
+              <div className="u-min-width-0 u-flex-1">
+                <div className="u-font-weight-600 u-font-size-var-text-xs u-line-height-1">{t.title}</div>
+                <div className="text-muted u-font-size-var-text-xs u-margin-top-2px">{exists ? `${count} item${count === 1 ? "" : "s"} • click to edit` : t.desc}</div>
               </div>
-              <span style={{ fontSize: 10, color: "var(--muted)" }}>{exists ? "Edit →" : "+ Add"}</span>
+              <span className="u-font-size-var-text-xs u-color-var-muted">{exists ? "Edit →" : "+ Add"}</span>
             </button>
           );
         })}
       </div>
 
       <div className="split" style={{ "--gap": "1.5rem" } as React.CSSProperties}>
-        <div className="card" style={{ flex: 1 }}>
+        <div className="card u-flex-1">
           <h2>Sections</h2>
           <table className="table">
             <thead>
@@ -406,7 +407,7 @@ export default function AdminCmsPage() {
             </thead>
             <tbody>
               {sections.filter((s) => !RETIRED_CMS_SLUGS.includes(s.slug) && !SEPARATED_BLOG_SLUGS.includes(s.slug)).map((s) => (
-                <tr key={s.id} style={s.slug === activeSlug ? { background: "rgba(168,85,247,0.08)" } : undefined}>
+                <tr key={s.id} style={s.slug === activeSlug ? { background: UI_COLORS.value_qu3c3u } : undefined}>
                   <td className="clickable text-mono-sm" onClick={() => openSection(s)}>
                     {s.slug}
                   </td>
@@ -414,7 +415,7 @@ export default function AdminCmsPage() {
                     {s.title}
                   </td>
                   <td>
-                    <button className={`btn btn-sm ${s.active ? "btn-secondary" : ""}`} onClick={() => toggleActive(s.slug, !s.active)} style={{ fontSize: 9 }}>
+                    <button className={`btn btn-sm ${s.active ? "btn-secondary" : ""}`} onClick={() => toggleActive(s.slug, !s.active)} style={{ fontSize: 13 }}>
                       {s.active ? "Active" : "Hidden"}
                     </button>
                   </td>
@@ -422,7 +423,7 @@ export default function AdminCmsPage() {
               ))}
               {sections.filter((s) => !RETIRED_CMS_SLUGS.includes(s.slug) && !SEPARATED_BLOG_SLUGS.includes(s.slug)).length === 0 && (
                 <tr>
-                  <td colSpan={3} className="text-muted" style={{ textAlign: "center", padding: 16, fontSize: 12 }}>
+                  <td colSpan={3} className="text-muted u-text-align-center u-padding-var-space-4 u-font-size-var-text-xs">
                     No sections yet — use Quick add above or create custom below.
                   </td>
                 </tr>
@@ -430,44 +431,43 @@ export default function AdminCmsPage() {
             </tbody>
           </table>
 
-          <div style={{ marginTop: 18, borderTop: "1px solid var(--border)", paddingTop: 14 }}>
-            <h3 style={{ fontSize: 12, fontWeight: 700, marginBottom: 8 }}>+ New custom section</h3>
-            <div className="stack" style={{ gap: 8 }}>
-              <input className="input" value={newSlug} onChange={(e) => setNewSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))} placeholder="slug e.g. banner (a-z, 0-9, -)" style={{ fontFamily: "var(--mono)", fontSize: 12 }} />
-              <input className="input" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Title e.g. Homepage Banner" style={{ fontSize: 12 }} />
+          <div className="u-margin-top-18px u-border-top-1px-solid-var-line u-padding-top-14px">
+            <h3 className="u-font-size-var-text-xs u-font-weight-700 u-margin-bottom-var-space-2">+ New custom section</h3>
+            <div className="stack u-gap-var-space-2">
+              <input className="input u-font-family-var-mono u-font-size-var-text-xs" value={newSlug} onChange={(e) => setNewSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))} placeholder="slug e.g. banner (a-z, 0-9, -)" />
+              <input className="input u-font-size-var-text-xs" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Title e.g. Homepage Banner" />
               <button className="btn btn-secondary btn-sm" onClick={createSection} disabled={creating}>
                 {creating ? "Creating..." : "Create custom section"}
               </button>
-              <span className="text-muted" style={{ fontSize: 10 }}>For advanced use — most teams use Quick add above. Slugs faq/testimonials/privacy/terms are seeded. Banners live in the Campaign Ads tab.</span>
+              <span className="text-muted u-font-size-var-text-xs">For advanced use — most teams use Quick add above. Slugs faq/testimonials/privacy/terms are seeded. Banners live in the Campaign Ads tab.</span>
             </div>
           </div>
         </div>
 
         {activeSlug && (
-          <div className="card" style={{ flex: 1.4 }} id={`edit-${activeSlug}`}>
+          <div className="card u-flex-1-4" id={`edit-${activeSlug}`}>
             <h2>Edit /{activeSlug}</h2>
-            <div className="stack" style={{ gap: 10, marginTop: "var(--space-3)" }}>
+            <div className="stack u-gap-10px u-margin-top-var-space-3">
               <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" />
 
               {isStructuredFaq && (
-                <div className="stack" style={{ gap: 12 }}>
-                  {faqItems.length === 0 && <p className="text-muted" style={{ fontSize: 11 }}>No FAQs yet — add one below.</p>}
+                <div className="stack u-gap-var-space-3">
+                  {faqItems.length === 0 && <p className="text-muted u-font-size-var-text-xs">No FAQs yet — add one below.</p>}
                   {faqItems.map((it, idx) => (
-                    <div key={idx} className="card" style={{ padding: 12, background: "rgba(255,255,255,0.03)", border: "1px solid var(--border)" }}>
-                      <div className="stack" style={{ gap: 6 }}>
-                        <div className="stack-h" style={{ justifyContent: "space-between", alignItems: "center" }}>
-                          <span className="text-mono-sm" style={{ fontWeight: 700 }}>#{idx + 1}</span>
+                    <div key={idx} className="card" style={{ padding: 12, background: UI_COLORS.value_8ufu0q, border: "1px solid var(--line)" }}>
+                      <div className="stack u-gap-6px">
+                        <div className="stack-h u-justify-content-space-between u-align-items-center">
+                          <span className="text-mono-sm u-font-weight-700">#{idx + 1}</span>
                           <button
-                            className="btn btn-sm"
+                            className="btn btn-sm u-font-size-var-text-xs"
                             onClick={() => setFaqItems((prev) => prev.filter((_, i) => i !== idx))}
-                            style={{ fontSize: 10 }}
                           >
                             Remove
                           </button>
                         </div>
-                        <input className="input" value={it.question} onChange={(e) => setFaqItems((prev) => prev.map((p, i) => (i === idx ? { ...p, question: e.target.value } : p)))} placeholder="Question (e.g. How does Coverage Calls work?)" style={{ fontSize: 12 }} />
-                        <input className="input" value={it.category} onChange={(e) => setFaqItems((prev) => prev.map((p, i) => (i === idx ? { ...p, category: e.target.value } : p)))} placeholder="Category (e.g. Voice & WebRTC)" style={{ fontSize: 12 }} />
-                        <textarea className="textarea" rows={3} value={it.answer} onChange={(e) => setFaqItems((prev) => prev.map((p, i) => (i === idx ? { ...p, answer: e.target.value } : p)))} placeholder="Answer (supports **bold** and [links](https://...))" style={{ fontSize: 12 }} />
+                        <input className="input u-font-size-var-text-xs" value={it.question} onChange={(e) => setFaqItems((prev) => prev.map((p, i) => (i === idx ? { ...p, question: e.target.value } : p)))} placeholder="Question (e.g. How does Coverage Calls work?)" />
+                        <input className="input u-font-size-var-text-xs" value={it.category} onChange={(e) => setFaqItems((prev) => prev.map((p, i) => (i === idx ? { ...p, category: e.target.value } : p)))} placeholder="Category (e.g. Voice & WebRTC)" />
+                        <textarea className="textarea u-font-size-var-text-xs" rows={3} value={it.answer} onChange={(e) => setFaqItems((prev) => prev.map((p, i) => (i === idx ? { ...p, answer: e.target.value } : p)))} placeholder="Answer (supports **bold** and [links](https://...))" />
                       </div>
                     </div>
                   ))}
@@ -476,20 +476,20 @@ export default function AdminCmsPage() {
               )}
 
               {isTestimonials && (
-                <div className="stack" style={{ gap: 12 }}>
-                  {testimonialItems.length === 0 && <p className="text-muted" style={{ fontSize: 11 }}>No testimonials yet — add one below.</p>}
+                <div className="stack u-gap-var-space-3">
+                  {testimonialItems.length === 0 && <p className="text-muted u-font-size-var-text-xs">No testimonials yet — add one below.</p>}
                   {testimonialItems.map((it, idx) => (
-                    <div key={idx} className="card" style={{ padding: 12, background: "rgba(255,255,255,0.03)", border: "1px solid var(--border)" }}>
-                      <div className="stack" style={{ gap: 6 }}>
-                        <div className="stack-h" style={{ justifyContent: "space-between", alignItems: "center" }}>
-                          <span className="text-mono-sm" style={{ fontWeight: 700 }}>#{idx + 1}</span>
-                          <button className="btn btn-sm" onClick={() => setTestimonialItems((prev) => prev.filter((_, i) => i !== idx))} style={{ fontSize: 10 }}>
+                    <div key={idx} className="card" style={{ padding: 12, background: UI_COLORS.value_8ufu0q, border: "1px solid var(--line)" }}>
+                      <div className="stack u-gap-6px">
+                        <div className="stack-h u-justify-content-space-between u-align-items-center">
+                          <span className="text-mono-sm u-font-weight-700">#{idx + 1}</span>
+                          <button className="btn btn-sm u-font-size-var-text-xs" onClick={() => setTestimonialItems((prev) => prev.filter((_, i) => i !== idx))}>
                             Remove
                           </button>
                         </div>
-                        <input className="input" value={it.name} onChange={(e) => setTestimonialItems((prev) => prev.map((p, i) => (i === idx ? { ...p, name: e.target.value } : p)))} placeholder="Name — e.g. Sarah M." style={{ fontSize: 12 }} />
-                        <input className="input" value={it.role} onChange={(e) => setTestimonialItems((prev) => prev.map((p, i) => (i === idx ? { ...p, role: e.target.value } : p)))} placeholder="Role / Company — e.g. Agency Owner" style={{ fontSize: 12 }} />
-                        <textarea className="textarea" rows={3} value={it.quote} onChange={(e) => setTestimonialItems((prev) => prev.map((p, i) => (i === idx ? { ...p, quote: e.target.value } : p)))} placeholder="Quote — e.g. Coverage Calls doubled our close rate." style={{ fontSize: 12 }} />
+                        <input className="input u-font-size-var-text-xs" value={it.name} onChange={(e) => setTestimonialItems((prev) => prev.map((p, i) => (i === idx ? { ...p, name: e.target.value } : p)))} placeholder="Name — e.g. Sarah M." />
+                        <input className="input u-font-size-var-text-xs" value={it.role} onChange={(e) => setTestimonialItems((prev) => prev.map((p, i) => (i === idx ? { ...p, role: e.target.value } : p)))} placeholder="Role / Company — e.g. Agency Owner" />
+                        <textarea className="textarea u-font-size-var-text-xs" rows={3} value={it.quote} onChange={(e) => setTestimonialItems((prev) => prev.map((p, i) => (i === idx ? { ...p, quote: e.target.value } : p)))} placeholder="Quote — e.g. Coverage Calls doubled our close rate." />
                       </div>
                     </div>
                   ))}
@@ -498,30 +498,32 @@ export default function AdminCmsPage() {
               )}
 
               {isBody && (
-                <div className="stack" style={{ gap: 8 }}>
-                  <div className="stack-h" style={{ justifyContent: "space-between", alignItems: "center" }}>
-                    <span className="text-muted" style={{ fontSize: 10 }}>Markdown supported: # ## ###, **bold**, *italic*, - lists, [links](https://...)</span>
-                    <button className="btn btn-sm btn-secondary" onClick={() => setPreview((v) => !v)} style={{ fontSize: 10 }}>
+                <div className="stack u-gap-var-space-2">
+                  <div className="stack-h u-justify-content-space-between u-align-items-center">
+                    <span className="text-muted u-font-size-var-text-xs">Markdown supported: # ## ###, **bold**, *italic*, - lists, [links](https://...)</span>
+                    <button className="btn btn-sm btn-secondary u-font-size-var-text-xs" onClick={() => setPreview((v) => !v)}>
                       {preview ? "Edit" : "Preview"}
                     </button>
                   </div>
                   {!preview ? (
-                    <textarea className="textarea" rows={18} value={bodyText} onChange={(e) => setBodyText(e.target.value)} style={{ fontFamily: "var(--mono)", fontSize: 12 }} placeholder="# Privacy Policy&#10;&#10;Your content here..." />
+                    <textarea className="textarea u-font-family-var-mono u-font-size-var-text-xs" rows={18} value={bodyText} onChange={(e) => setBodyText(e.target.value)} placeholder="# Privacy Policy
+
+Your content here..." />
                   ) : (
-                    <div className="card" style={{ minHeight: 240, maxHeight: 480, overflow: "auto", background: "white", color: "#111", padding: 14, border: "1px solid var(--border)", fontSize: 12 }} dangerouslySetInnerHTML={{ __html: mdToHtml(bodyText || "_Nothing yet_") }} />
+                    <div className="card" style={{ minHeight: 240, maxHeight: 480, overflow: "auto", background: "white", color: UI_COLORS.value_ne32, padding: 14, border: "1px solid var(--line)", fontSize: 13 }} dangerouslySetInnerHTML={{ __html: mdToHtml(bodyText || "_Nothing yet_") }} />
                   )}
                 </div>
               )}
 
               {!isStructuredFaq && !isTestimonials && !isBody && (
-                <textarea className="textarea" rows={14} value={contentText} onChange={(e) => setContentText(e.target.value)} style={{ fontFamily: "var(--mono)", fontSize: 12 }} placeholder='{"items": []}' />
+                <textarea className="textarea u-font-family-var-mono u-font-size-var-text-xs" rows={14} value={contentText} onChange={(e) => setContentText(e.target.value)} placeholder='{"items": []}' />
               )}
 
-              <div className="stack-h" style={{ gap: 8 }}>
+              <div className="stack-h u-gap-var-space-2">
                 <button className="btn btn-primary btn-sm" onClick={save} disabled={saving}>
                   {saving ? "Saving..." : "Save & Publish"}
                 </button>
-                <span className="text-muted" style={{ fontSize: 10 }}>{isStructuredFaq || isTestimonials || isBody ? "Structured — no JSON needed. Changes go live immediately." : "Content must be valid JSON. Changes go live immediately."}</span>
+                <span className="text-muted u-font-size-var-text-xs">{isStructuredFaq || isTestimonials || isBody ? "Structured — no JSON needed. Changes go live immediately." : "Content must be valid JSON. Changes go live immediately."}</span>
               </div>
             </div>
           </div>

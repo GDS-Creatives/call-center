@@ -1,5 +1,7 @@
-:root {
-	/* ── Dashboard UI Color System ─────────────────────────────── */
+/* ── Dark theme (default) ─────────────────────────────── */
+:root,
+[data-theme="dark"] {
+	/* Dashboard UI Color System */
 	--ink: #FAFAFC;
 	--muted: #B9B2CC;
 	--ground: #12071E;
@@ -25,19 +27,66 @@
 	--space-10: 40px;
 	--space-12: 48px;
 	--space-16: 64px;
-	--radius-sm: 8px;
-	--radius-md: 12px;
-	--radius-lg: 18px;
-	--radius-full: 9999px;
+
+	/* 3 radii only: 12px cards, 10px inputs/buttons, 999px pills */
+	--radius-card: 12px;
+	--radius-input: 10px;
+	--radius-pill: 9999px;
+
+	/* 2 shadows only: resting + hover */
 	--shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
 	--shadow-md: 0 4px 16px rgba(0, 0, 0, 0.45);
-	--shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.55);
+
 	--transition-fast: 150ms ease;
 	--transition-base: 250ms ease;
 	--z-dropdown: 100;
 	--z-sticky: 200;
 	--z-modal: 300;
 	--z-toast: 400;
+
+	/* ── Surfaces (theme-aware) ───────────────────────────────────────────────
+	 * Every panel, card, metric and chart reads these instead of a literal
+	 * dark gradient, so light mode is a real theme and not a white page with
+	 * dark cards on it. */
+	--surface-card: linear-gradient(135deg, rgba(33,20,61,.96), rgba(26,16,51,.92));
+	--surface-card-flat: rgba(31,16,55,.94);
+	--surface-chart: linear-gradient(135deg, rgba(33,20,61,0.92), rgba(26,16,51,0.92));
+	--surface-hero: linear-gradient(135deg, rgba(33,20,61,.98), rgba(22,14,43,.96));
+	--surface-overlay: rgba(20,10,38,0.7);
+	--surface-scrim: rgba(20,10,38,0.5);
+	--sheet-scrim: rgba(8, 4, 16, 0.62);
+	--surface-subtle: rgba(168,85,247,0.06);
+	--surface-inset: rgba(255,255,255,0.06);
+	--surface-hairline: rgba(255,255,255,0.04);
+	--surface-hover: rgba(255,255,255,0.03);
+	--surface-strong: rgba(255,255,255,0.14);
+	--border-soft: rgba(255,255,255,0.08);
+	--border-strong: rgba(255,255,255,0.22);
+	--shadow-card: 0 8px 24px rgba(0,0,0,.22);
+	--shadow-card-hover: 0 12px 28px rgba(0,0,0,.30);
+	--shadow-inset: inset 0 1px 0 rgba(255,255,255,0.04);
+	--capsule-bg: rgba(20,12,40,0.88);
+	--capsule-shadow: 0 8px 28px rgba(0,0,0,0.45);
+	--dropdown-bg: #1c0f33;
+	--dropdown-hover: #241543;
+	--avatar-bg: #2a184c;
+
+	/* Text colours that must stay legible on both themes */
+	--accent-text: #d8c6ff;
+	--success-text: #6ee7b7;
+	--danger-text: #e89b79;
+	--danger-border: #704536;
+	--danger-light: #fda4af;
+	--info-text: #93c5fd;
+
+	/* Chart surfaces + axes (recharts passes these as SVG attributes, so they
+	   stay literal — but they still need to read on a light canvas). */
+	--chart-tooltip-bg: #1F1037;
+	--chart-tooltip-border: #3A225D;
+	--chart-tooltip-text: #FAFAFC;
+	--chart-grid: rgba(255,255,255,0.05);
+	--chart-axis-text: #8a9791;
+	--chart-axis-text-strong: #c8c0de;
 
 	--accent: var(--acid);
 	--accent-glow: rgba(168, 85, 247, 0.28);
@@ -49,6 +98,16 @@
 	--warning: #F59E0B;
 	--error: #EF4444;
 	--info: #60A5FA;
+
+	/* ── Type scale (13px floor, nothing smaller) ─────────────────────────────── */
+	--text-xs: 13px;   /* captions, badges, table meta */
+	--text-sm: 14px;   /* secondary text, form hints */
+	--text-base: 15px; /* body default — tables, nav, paragraphs */
+	--text-md: 16px;   /* form inputs, primary list rows */
+	--text-lg: 18px;   /* card titles */
+	--text-xl: 22px;   /* section headers */
+	--text-2xl: 28px;  /* page H1 */
+	--text-stat: 32px; /* stat card numbers */
 
 	/* ── Coverage Calls Homepage Tokens (DESIGN.md § Shared System — exhaustive) ── */
 	/* Page + section backgrounds */
@@ -159,4 +218,65 @@
 	--accent-glow: rgba(245, 158, 11, 0.18);
 	--accent-rgb: 245, 158, 11;
 	--accent-active-bg: #2B2413;
+}
+
+/* ── Light theme ─────────────────────────────── */
+[data-theme="light"] {
+	--ink: #0F0E16;
+	--muted: #6B6580;
+	--ground: #F7F5FC;
+	--panel: #FFFFFF;
+	--line: #D8D2E8;
+	--acid: #7A3EF2;
+	--cyan: #2563EB;
+	--amber: #D97706;
+	--orange: #DC2626;
+
+	--accent: var(--acid);
+	--accent-glow: rgba(122, 62, 242, 0.12);
+	--accent-rgb: 122, 62, 242;
+	--accent-active-bg: #E9E2FB;
+
+	--success: #15803D;
+	--warning: #B45309;
+	--error: #B91C1C;
+	--info: #1D4ED8;
+
+	/* Surfaces flip to flat white panels with a soft violet shadow */
+	--surface-card: #FFFFFF;
+	--surface-card-flat: #FFFFFF;
+	--surface-chart: #FFFFFF;
+	--surface-hero: #FFFFFF;
+	--surface-overlay: rgba(255,255,255,0.94);
+	--surface-scrim: rgba(255,255,255,0.78);
+	--sheet-scrim: rgba(15, 14, 22, 0.42);
+	--surface-subtle: rgba(122,62,242,0.05);
+	--surface-inset: rgba(15,14,22,0.05);
+	--surface-hairline: rgba(15,14,22,0.04);
+	--surface-hover: rgba(15,14,22,0.04);
+	--surface-strong: rgba(15,14,22,0.08);
+	--border-soft: rgba(15,14,22,0.10);
+	--border-strong: rgba(15,14,22,0.18);
+	--shadow-card: 0 4px 14px rgba(28,20,60,0.08);
+	--shadow-card-hover: 0 8px 20px rgba(28,20,60,0.12);
+	--shadow-inset: inset 0 1px 0 rgba(15,14,22,0.04);
+	--capsule-bg: rgba(255,255,255,0.92);
+	--capsule-shadow: 0 8px 24px rgba(28,20,60,0.12);
+	--dropdown-bg: #FFFFFF;
+	--dropdown-hover: #F3F0FB;
+	--avatar-bg: #EDE8FB;
+
+	--accent-text: #5B21B6;
+	--success-text: #047857;
+	--danger-text: #9A3412;
+	--danger-border: #FECACA;
+	--danger-light: #B91C1C;
+	--info-text: #1D4ED8;
+
+	--chart-tooltip-bg: #FFFFFF;
+	--chart-tooltip-border: #D8D2E8;
+	--chart-tooltip-text: #0F0E16;
+	--chart-grid: rgba(15,14,22,0.06);
+	--chart-axis-text: #6B6580;
+	--chart-axis-text-strong: #3F3A55;
 }

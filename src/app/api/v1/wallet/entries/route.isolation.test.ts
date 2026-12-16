@@ -54,9 +54,13 @@ describe("GET /wallet/entries agent isolation", () => {
   it("forces a plain agent to their own ledger rows", async () => {
     const res = await get();
     expect(res.status).toBe(200);
+    // SINGLE POT (Phase D2): the pot is keyed by `agent_id` ALONE. An agent
+    // whose rows span two agencies must still see every one of them, or the
+    // ledger does not add up to the balance shown above it (AG-0022: a
+    // $250.00 top-up in one agency, a $16.00 charge in the other).
     expect(findManyMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        filters: { agency_id: "agency-1", agent_id: "agent-own" },
+        filters: { agent_id: "agent-own" },
       }),
     );
   });

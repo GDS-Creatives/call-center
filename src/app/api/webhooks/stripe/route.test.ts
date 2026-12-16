@@ -52,7 +52,6 @@ vi.mock("@/server/repositories/payments", () => ({
 
 vi.mock("@/server/repositories", () => ({
   walletEntries: { create: walletCreateMock },
-  agencyWallets: { creditPool: vi.fn(), debitPool: vi.fn() },
   agentSubscriptions: { findActiveByAgent: vi.fn(), findByAgent: vi.fn(async () => []), update: vi.fn(), create: vi.fn() },
 }));
 

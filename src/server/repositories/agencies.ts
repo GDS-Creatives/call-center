@@ -58,14 +58,4 @@ export class AgencyRepository extends BaseRepository<AgencyRow> {
   }
 }
 
-/** Whether the agency pool wallet is enabled (reads agency_wallets.enabled; false when no pool row). */
-export async function agency_wallet_enabled(agencyId: string, client?: PoolClient): Promise<boolean> {
-  const row = await queryOne<{ enabled: boolean }>(
-    `SELECT enabled FROM app.agency_wallets WHERE agency_id = $1`,
-    [agencyId],
-    client,
-  );
-  return row?.enabled ?? false;
-}
-
 export const agencies = new AgencyRepository();

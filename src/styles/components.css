@@ -4,14 +4,14 @@
 	justify-content: center;
 	gap: var(--space-2);
 	padding: 10px 18px;
-	font: 500 11px var(--mono);
+	font: 500 var(--text-xs) var(--mono);
 	letter-spacing: 0.5px;
 	border: 1px solid #463a63;
 	background: transparent;
 	color: var(--ink);
 	cursor: pointer;
 	transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast), opacity var(--transition-fast);
-	border-radius: var(--radius-sm);
+	border-radius: var(--radius-input);
 	white-space: nowrap;
 }
 .btn:hover {
@@ -46,7 +46,7 @@
 }
 .btn-sm {
 	padding: 6px 12px;
-	font-size: 11px;
+	font-size: var(--text-xs);
 }
 .btn-lg {
 	padding: 13px 22px;
@@ -75,15 +75,15 @@
 	padding: 12px 14px;
 	font: 13px var(--sans);
 	color: var(--ink);
-	background: #170c2b;
+	background: var(--surface-inset);
 	border: 1px solid var(--line);
-	border-radius: var(--radius-sm);
+	border-radius: var(--radius-input);
 	transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 .input:hover,
 .select:hover,
 .textarea:hover {
-	border-color: #463a63;
+	border-color: var(--border-strong);
 }
 .input:focus,
 .select:focus,
@@ -94,7 +94,7 @@
 }
 .input::placeholder,
 .textarea::placeholder {
-	color: #5d6c63;
+	color: var(--muted);
 }
 .input:disabled {
 	opacity: 0.5;
@@ -113,7 +113,7 @@
 	padding-right: 36px;
 }
 .select option {
-	background: #170c2b;
+	background: var(--dropdown-bg);
 	color: var(--ink);
 	padding: 8px;
 }
@@ -123,51 +123,66 @@
 	gap: 8px;
 }
 .form-label {
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 	letter-spacing: 1px;
 	color: var(--ink);
 	text-transform: uppercase;
 }
 .form-hint {
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 	color: var(--muted);
 	margin-top: 2px;
 }
 .form-error {
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 	color: #e89b79;
 }
+/* Badge — ONE definition only.
+   This block used to be duplicated further down the file (a second `.badge`
+   rule plus a third in globals.css). Because the later rules had the same
+   specificity they silently overrode the semantic variants below: a
+   `badge badge-warning` pill rendered with the neutral accent tint and
+   `var(--ink)` text instead of amber, and in light mode that meant dark
+   text on a dark chip. components.css is now the single owner. */
 .badge {
-	display: inline-block;
-	padding: 5px 10px;
-	font: 11px var(--mono);
-	letter-spacing: 0.5px;
-	border: 1px solid #463a63;
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 8px;
+	font: 500 var(--text-xs) var(--sans);
+	letter-spacing: 0.3px;
+	border: 1px solid var(--border-soft);
 	color: var(--muted);
 	background: transparent;
 	cursor: default;
 	transition: all var(--transition-fast);
-	border-radius: var(--radius-sm);
+	border-radius: var(--radius-pill);
 }
 .badge-success {
-	border-color: rgba(34, 197, 94, 0.4);
-	color: #86efac;
+	border-color: var(--border-soft);
+	color: var(--success-text);
 	background: rgba(34, 197, 94, 0.12);
 }
 .badge-warning {
-	border-color: rgba(245, 158, 11, 0.5);
+	border-color: var(--border-soft);
 	color: var(--amber);
 	background: rgba(245, 158, 11, 0.13);
 }
 .badge-danger {
-	border-color: #704536;
-	color: #e89b79;
-	background: rgba(112, 69, 54, 0.15);
+	border-color: var(--danger-border);
+	color: var(--danger-text);
+	background: rgba(239, 68, 68, 0.12);
 }
 .badge-info {
-	border-color: rgba(96, 165, 250, 0.45);
-	color: var(--cyan);
+	border-color: var(--border-soft);
+	color: var(--info-text);
 	background: rgba(96, 165, 250, 0.13);
+}
+/* Purple variant. Token-derived (color-mix against --acid) so it stays
+   theme-aware without introducing a new hardcoded rgba literal. */
+.badge-purple {
+	border-color: var(--border-soft);
+	color: var(--accent-text);
+	background: color-mix(in srgb, var(--acid) 13%, transparent);
 }
 .table {
 	width: 100%;
@@ -176,7 +191,7 @@
 }
 .table th {
 	padding: 10px 12px;
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 	letter-spacing: 1px;
 	color: var(--muted);
 	text-align: left;
@@ -212,7 +227,7 @@
 	background: linear-gradient(90deg, var(--panel) 25%, #2a184c 50%, var(--panel) 75%);
 	background-size: 200% 100%;
 	animation: shimmer 1.5s ease-in-out infinite;
-	border-radius: var(--radius-sm);
+	border-radius: var(--radius-input);
 }
 .skeleton-text {
 	height: 14px;
@@ -290,7 +305,7 @@
 	padding: 12px 18px;
 	border: 1px solid var(--line);
 	background: var(--panel);
-	font: 12px var(--mono);
+	font: var(--text-xs) var(--mono);
 	z-index: var(--z-toast);
 	min-width: 280px;
 }
@@ -321,7 +336,7 @@
 	place-items: center;
 	width: 32px;
 	height: 32px;
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 	color: var(--muted);
 	border: 1px solid var(--line);
 	cursor: pointer;
@@ -346,7 +361,7 @@
 }
 .tab {
 	padding: 10px 18px;
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 	color: var(--muted);
 	border-bottom: 2px solid transparent;
 	cursor: pointer;
@@ -367,7 +382,7 @@
 	color: var(--muted);
 }
 .empty-state p {
-	font: 12px var(--mono);
+	font: var(--text-xs) var(--mono);
 	margin-top: var(--space-3);
 }
 .data-list {
@@ -375,7 +390,7 @@
 	gap: 0;
 }
 .data-list dt {
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 	letter-spacing: 1px;
 	color: var(--muted);
 	text-transform: uppercase;
@@ -402,10 +417,10 @@
 	padding: 10px 14px;
 	background: rgba(20, 10, 38, 0.5);
 	border: 1px solid #2a184c;
-	border-radius: var(--radius-sm);
+	border-radius: var(--radius-input);
 }
 .status-label {
-	font: 11px var(--sans);
+	font: var(--text-xs) var(--sans);
 	color: var(--ink);
 	font-weight: 500;
 }
@@ -428,7 +443,7 @@
 	display: inline-flex;
 	align-items: center;
 	padding: 7px 14px;
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 	letter-spacing: 0.3px;
 	border: 1px solid #2a184c;
 	background: rgba(20, 10, 38, 0.5);
@@ -448,14 +463,14 @@
 }
 .error-banner {
 	padding: var(--space-4);
-	border: 1px solid #704536;
-	background: #1a0e0a;
-	border-radius: var(--radius-sm);
+	border: 1px solid var(--danger-border);
+	background: var(--surface-inset);
+	border-radius: var(--radius-input);
 }
 .error-banner p {
 	margin: 0;
 	font-size: 13px;
-	color: #e89b79;
+	color: var(--danger-text);
 }
 .audio-player {
 	margin-top: var(--space-3);
@@ -469,16 +484,16 @@
 .audio-element {
 	width: 100%;
 	height: 40px;
-	border-radius: var(--radius-sm);
-	background: #170c2b;
+	border-radius: var(--radius-input);
+	background: var(--surface-inset);
 }
 .audio-element::-webkit-media-controls-panel {
-	background: #170c2b;
+	background: var(--dropdown-bg);
 }
 .audio-element::-webkit-media-controls-current-time-display,
 .audio-element::-webkit-media-controls-time-remaining-display {
 	color: var(--ink);
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 }
 .softphone-overlay {
 	position: fixed;
@@ -545,7 +560,7 @@
 	max-width: 480px;
 	background: linear-gradient(145deg, #241543 0%, #170c2b 100%);
 	border: 1px solid rgba(168, 85, 247, 0.2);
-	border-radius: var(--radius-lg);
+	border-radius: var(--radius-card);
 	box-shadow: 0 0 60px rgba(168, 85, 247, 0.08), 0 20px 60px rgba(0, 0, 0, 0.5);
 	position: relative;
 	overflow: hidden;
@@ -669,7 +684,7 @@
 	text-align: center;
 }
 .softphone-status {
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 	letter-spacing: 2px;
 	text-transform: uppercase;
 	color: var(--muted);
@@ -682,7 +697,7 @@
 	margin: 4px 0;
 }
 .softphone-campaign {
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 	color: var(--muted);
 	margin: 0;
 	letter-spacing: 0.5px;
@@ -711,7 +726,7 @@
 	padding: 14px 24px;
 	font: 600 13px var(--mono);
 	letter-spacing: 0.5px;
-	border-radius: var(--radius-sm);
+	border-radius: var(--radius-input);
 	cursor: pointer;
 	transition: all var(--transition-fast);
 	border: 1px solid transparent;
@@ -749,7 +764,7 @@
 	box-shadow: 0 0 24px rgba(232, 155, 121, 0.12);
 }
 .softphone-error {
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 	color: #e89b79;
 	text-align: center;
 }
@@ -788,7 +803,7 @@
 	background: linear-gradient(145deg, #2a1a4d 0%, #170c2b 100%);
 	border: 1px solid rgba(168, 85, 247, 0.35);
 	box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5), 0 0 24px rgba(168, 85, 247, 0.1);
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 	color: var(--ink);
 }
 .softphone-pill-dot {
@@ -819,7 +834,7 @@
 	background: linear-gradient(145deg, #2a1a4d 0%, #170c2b 100%);
 	border: 1px solid rgba(168, 85, 247, 0.35);
 	box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
-	font: 600 11px var(--mono);
+	font: 600 var(--text-xs) var(--mono);
 	color: var(--ink);
 	cursor: pointer;
 }
@@ -896,7 +911,7 @@
 	padding: var(--space-6);
 	border: 1px solid var(--line);
 	background: var(--panel);
-	border-radius: var(--radius-sm);
+	border-radius: var(--radius-input);
 	gap: var(--space-4);
 	flex-wrap: wrap;
 }
@@ -912,7 +927,7 @@
 	flex-shrink: 0;
 }
 .take-calls-label {
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 	letter-spacing: 1px;
 	color: var(--muted);
 	margin: 0;
@@ -934,3 +949,1179 @@
 	display: inline-block;
 	transition: background 0.2s;
 }
+
+/* ── New UI Primitives (Phase 0) ─────────────────────────────── */
+
+/* Card */
+.card {
+	border: 1px solid var(--line);
+	background: var(--panel);
+	border-radius: var(--radius-card);
+	box-shadow: var(--shadow-sm);
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+}
+.card--default { padding: var(--space-6); }
+.card--spacious { padding: var(--space-8); }
+.card--flush { padding: 0; }
+.card:hover {
+	transform: translateY(-2px);
+	border-color: var(--line);
+	box-shadow: var(--shadow-md);
+}
+.card-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: start;
+	margin-bottom: var(--space-4);
+}
+.card-title {
+	margin: 0 0 var(--space-4) 0;
+	font: 600 var(--text-lg) var(--sans);
+	color: var(--ink);
+	letter-spacing: -0.01em;
+}
+.card-section-title {
+	margin: var(--space-5) 0 var(--space-3) 0;
+	font: 600 var(--text-xs) var(--sans);
+	color: var(--muted);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+.card-content {
+	flex: 1;
+}
+
+/* StatCard */
+.stat-card {
+	border-left: 3px solid var(--acid);
+}
+.stat-card-body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-1);
+}
+.stat-card-label {
+	font: 500 var(--text-xs) var(--sans);
+	color: var(--muted);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+.stat-card-value {
+	font: 700 var(--text-2xl) var(--sans);
+	color: var(--ink);
+	letter-spacing: -0.02em;
+}
+.stat-card-delta {
+	font: 500 var(--text-sm) var(--sans);
+	color: var(--success);
+}
+
+/* PageHeader */
+.page-header {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+	margin-bottom: var(--space-6);
+}
+.page-header-breadcrumb {
+	font: 500 var(--text-xs) var(--sans);
+	color: var(--muted);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+.page-header-body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-1);
+}
+.page-header-title {
+	margin: 0;
+	font: 700 var(--text-2xl) var(--serif);
+	color: var(--ink);
+	letter-spacing: -0.02em;
+}
+.page-header-subtitle {
+	margin: 0;
+	font: var(--text-base) var(--sans);
+	color: var(--muted);
+}
+.page-header-actions {
+	display: flex;
+	gap: var(--space-3);
+	margin-top: var(--space-2);
+}
+
+/* FormField */
+.form-field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-1);
+}
+.form-field-label {
+	font: 600 var(--text-sm) var(--sans);
+	color: var(--ink);
+}
+.form-field-required {
+	color: var(--error);
+	margin-left: 2px;
+}
+.form-field-control {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-1);
+}
+.form-field-hint {
+	font: var(--text-xs) var(--sans);
+	color: var(--muted);
+}
+.form-field-error {
+	font: 500 var(--text-xs) var(--sans);
+	color: var(--error);
+}
+
+/* Badge — see the consolidated definition near the top of this file.
+   The duplicate rule that used to live here has been removed: it had the
+   same specificity as the semantic variants and overrode their colours. */
+
+/* Tabs */
+.tabs {
+	display: flex;
+	/* The tablist wraps BOTH the triggers and the tab panels, so the triggers
+	   must not stretch to the height of the panel content. `align-items: start`
+	   keeps them at their natural height; the panels then span the full row. */
+	align-items: flex-start;
+	flex-wrap: wrap;
+	border-bottom: 1px solid var(--line);
+	gap: 0;
+	margin-bottom: var(--space-6);
+}
+.tab-trigger {
+	background: none;
+	border: none;
+	border-bottom: 2px solid transparent;
+	padding: var(--space-3) var(--space-4);
+	font: 500 var(--text-base) var(--sans);
+	color: var(--muted);
+	cursor: pointer;
+	transition: color var(--transition-fast), border-color var(--transition-fast);
+	border-radius: 0;
+	/* Never let a trigger grow taller than its label. */
+	align-self: flex-start;
+	white-space: nowrap;
+}
+.tab-trigger:hover {
+	color: var(--ink);
+}
+.tab-trigger--active {
+	color: var(--accent);
+	border-bottom-color: var(--accent);
+}
+.tab-trigger[data-disabled="true"] {
+	color: var(--muted);
+	cursor: not-allowed;
+	opacity: 0.5;
+}
+.tab-content {
+	animation: tabFade var(--transition-fast) ease;
+	/* The panel is a sibling of the triggers inside the same flex row, so it
+	   must claim the whole row — otherwise it is squeezed into the leftover
+	   space next to the triggers. */
+	flex: 1 0 100%;
+	min-width: 0;
+}
+@keyframes tabFade {
+	from { opacity: 0; transform: translateY(4px); }
+	to { opacity: 1; transform: translateY(0); }
+}
+
+/* FilterBar */
+.filter-bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-3);
+	align-items: center;
+	margin-bottom: var(--space-6);
+	padding: var(--space-4);
+	background: var(--panel);
+	border: 1px solid var(--line);
+	border-radius: var(--radius-card);
+}
+.filter-group {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+}
+.filter-group-label {
+	font: 500 var(--text-xs) var(--sans);
+	color: var(--muted);
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+}
+.filter-button {
+	background: transparent;
+	border: 1px solid var(--line);
+	border-radius: var(--radius-pill);
+	padding: 4px 12px;
+	font: 500 var(--text-sm) var(--sans);
+	color: var(--muted);
+	cursor: pointer;
+	transition: all var(--transition-fast);
+	white-space: nowrap;
+}
+.filter-button:hover {
+	border-color: var(--accent);
+	color: var(--ink);
+}
+.filter-button--active {
+	background: var(--accent);
+	border-color: var(--accent);
+	color: #fff;
+}
+
+/* Sheet */
+.sheet-close:hover {
+	color: var(--ink);
+	background: rgba(255,255,255,0.05);
+}
+.sheet-title {
+	font: 600 var(--text-lg) var(--sans);
+	color: var(--ink);
+}
+
+/* Dev gallery preview frame — the rail is sticky 100vh in the real console,
+ * which does not work inside a fixed-height preview box. */
+.ui-preview-rail {
+	height: 560px;
+	overflow: hidden;
+	border: 1px solid var(--line);
+	border-radius: var(--radius-card);
+}
+.ui-preview-rail .sidebar {
+	position: static;
+	height: 100%;
+}
+
+/* ThemeToggle */
+.theme-toggle {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	background: none;
+	border: none;
+	color: var(--muted);
+	cursor: pointer;
+	padding: 0;
+	border-radius: var(--radius-pill);
+	font-size: var(--text-md);
+	line-height: 1;
+	transition: background var(--transition-fast), color var(--transition-fast);
+}
+.theme-toggle:hover {
+	color: var(--ink);
+	background: var(--surface-hover);
+}
+/* NavItem */
+.nav-item {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	padding: 0 var(--space-3);
+	height: 42px;
+	color: var(--muted);
+	text-decoration: none;
+	border-radius: var(--radius-input);
+	transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+	border: 1px solid transparent;
+	cursor: pointer;
+	font-size: var(--text-base);
+}
+.nav-item:hover {
+	background: var(--surface-hover);
+	color: var(--ink);
+	border-color: var(--border-soft);
+}
+.nav-item--active {
+	background: var(--accent-active-bg);
+	color: var(--ink);
+	border-color: var(--accent-glow);
+}
+.nav-item-icon {
+	font: 600 var(--text-xs) var(--mono);
+	min-width: 22px;
+	text-align: center;
+	color: var(--muted);
+}
+.nav-item--active .nav-item-icon {
+	color: var(--accent);
+}
+.nav-item-label {
+	font: 500 var(--text-base) var(--sans);
+	flex: 1;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.nav-item-badge {
+	font: 600 var(--text-xs) var(--mono);
+	padding: 2px 6px;
+	background: var(--accent);
+	color: var(--ink);
+	border-radius: var(--radius-pill);
+}
+
+/* Sidebar */
+.sidebar {
+	display: flex;
+	flex-direction: column;
+	width: 244px;
+	flex-shrink: 0;
+	height: 100vh;
+	position: sticky;
+	top: 0;
+	background: var(--panel);
+	border-right: 1px solid var(--line);
+	z-index: 40;
+	padding: 0;
+	transition: width var(--transition-base);
+}
+.sidebar--collapsed {
+	width: 68px;
+}
+.sidebar-top {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-2);
+	padding: var(--space-4) var(--space-4) var(--space-3);
+}
+.sidebar-brand {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	min-width: 0;
+	text-decoration: none;
+}
+/* Brand lockup — the rail uses the square app mark + a crisp wordmark.
+   The banner asset (/images/coveragecallsfinal.png) is a full lockup that
+   includes a "FINAL EXPENSE INBOUND CALLS" tagline; scaled to 26px that
+   tagline renders as an illegible smudge under the wordmark, which is what
+   made the logo read as overlapping text. The banner is still used at full
+   size on the marketing surfaces, where it is legible. */
+.sidebar-logo-full {
+	display: none;
+}
+.sidebar-logo-mark {
+	height: 26px;
+	width: 26px;
+	object-fit: contain;
+	display: block;
+	flex-shrink: 0;
+}
+.sidebar-brand::after {
+	content: "Coverage Calls";
+	font: 600 15px var(--sans);
+	letter-spacing: -0.01em;
+	color: var(--ink);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.sidebar--collapsed .sidebar-brand::after { display: none; }
+.sidebar-collapse-btn {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	flex-shrink: 0;
+	background: transparent;
+	border: 1px solid var(--line);
+	color: var(--muted);
+	border-radius: var(--radius-input);
+	cursor: pointer;
+	font: 600 var(--text-xs) var(--mono);
+	transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+.sidebar-collapse-btn:hover {
+	background: var(--surface-hover);
+	border-color: var(--border-soft);
+	color: var(--ink);
+}
+/* Collapsed rail: the toggle rides the rail edge so the logo mark keeps the
+ * full 68px to itself. */
+.sidebar--collapsed .sidebar-top {
+	justify-content: center;
+	padding-left: 0;
+	padding-right: 0;
+}
+.sidebar--collapsed .sidebar-collapse-btn {
+	position: absolute;
+	top: var(--space-4);
+	right: -13px;
+	width: 26px;
+	height: 26px;
+	border-radius: 50%;
+	background: var(--panel);
+	box-shadow: var(--shadow-sm);
+	z-index: 2;
+}
+.sidebar-agency {
+	font: 600 var(--text-xs) var(--sans);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--muted);
+	padding: 0 var(--space-4) var(--space-3);
+}
+.sidebar-nav {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	overflow-x: hidden;
+	padding: 0 var(--space-3) var(--space-4);
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+.sidebar-group {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+.sidebar-group + .sidebar-group {
+	margin-top: var(--space-3);
+}
+.sidebar-billing {
+	margin-top: var(--space-3);
+	padding: var(--space-2);
+	border: 1px solid var(--line);
+	border-radius: var(--radius-card);
+	background: var(--surface-subtle);
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+.sidebar-operator {
+	padding: var(--space-2) var(--space-3) var(--space-3);
+	border-top: 1px solid var(--line);
+}
+
+/* Collapsed rail — labels collapse to icons */
+.sidebar--collapsed .nav-item {
+	justify-content: center;
+	padding-left: 0;
+	padding-right: 0;
+}
+.sidebar--collapsed .nav-item-label,
+.sidebar--collapsed .nav-section-label,
+.sidebar--collapsed .sidebar-agency {
+	display: none;
+}
+.sidebar--collapsed .operator-trigger div,
+.sidebar--collapsed .operator-trigger .chevron {
+	display: none;
+}
+.sidebar--collapsed .operator-trigger {
+	justify-content: center;
+}
+
+/* Publisher/agent nav labels — keep existing styles for now */
+.nav-label {
+	font: 500 var(--text-sm) var(--sans);
+}
+.nav-section-label {
+	display: block;
+	font: 600 var(--text-xs) var(--sans);
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--muted);
+	padding: var(--space-2) var(--space-3) var(--space-1);
+	user-select: none;
+}
+
+/* Operator (bottom of rail) */
+.operator {
+	margin-top: auto;
+	border-top: 1px solid var(--line);
+	position: relative;
+}
+.operator-trigger {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	padding: var(--space-2) var(--space-3);
+	font-size: var(--text-base);
+	color: inherit;
+	background: none;
+	border: 0;
+	width: 100%;
+	cursor: pointer;
+	text-align: left;
+	font-family: inherit;
+	border-radius: var(--radius-input);
+}
+.operator-trigger:hover {
+	background: var(--surface-hover);
+}
+.operator-trigger strong {
+	display: block;
+	font: 600 var(--text-sm) var(--sans);
+	color: var(--ink);
+}
+.operator small,
+.operator-trigger small {
+	display: block;
+	margin-top: 2px;
+	color: var(--muted);
+	font-size: var(--text-xs);
+}
+.chevron {
+	margin-left: auto;
+	font-size: var(--text-xs);
+	color: var(--muted);
+	transition: transform var(--transition-fast);
+}
+.chevron.open {
+	transform: rotate(180deg);
+}
+.operator-dropdown {
+	position: absolute;
+	bottom: 100%;
+	left: 0;
+	right: 0;
+	margin: 0 var(--space-2);
+	background: var(--dropdown-bg);
+	border: 1px solid var(--line);
+	border-radius: var(--radius-card);
+	box-shadow: var(--shadow-md);
+	z-index: 100;
+	overflow: hidden;
+}
+.dropdown-header {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	padding: var(--space-3);
+	font-size: var(--text-sm);
+	border-bottom: 1px solid var(--line);
+}
+.dropdown-item {
+	display: block;
+	width: 100%;
+	padding: var(--space-2) var(--space-3);
+	background: none;
+	border: 0;
+	color: var(--ink);
+	font-size: var(--text-sm);
+	text-align: left;
+	cursor: pointer;
+	font-family: inherit;
+}
+.dropdown-item:hover {
+	background: var(--dropdown-hover);
+}
+.avatar {
+	display: grid;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	flex-shrink: 0;
+	border-radius: 50%;
+	background: var(--avatar-bg);
+	color: var(--accent);
+	font: 600 var(--text-xs) var(--mono);
+}
+
+/* Console shell */
+.console {
+	display: flex;
+	min-height: 100vh;
+	background: var(--ground);
+	color: var(--ink);
+}
+.console-main {
+	flex: 1;
+	min-width: 0;
+	padding: var(--space-8) clamp(20px, 3vw, 48px);
+	max-width: 1500px;
+	overflow-x: hidden;
+}
+.console-topline {
+	position: absolute;
+	inset: 0 0 auto 0;
+	height: 1px;
+	background: linear-gradient(90deg, transparent, var(--accent-glow), transparent);
+	pointer-events: none;
+}
+.console-actions {
+	position: fixed;
+	top: 14px;
+	right: 16px;
+	z-index: 9000;
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	background: var(--capsule-bg);
+	border: 1px solid var(--line);
+	border-radius: var(--radius-pill);
+	padding: 4px 6px;
+	backdrop-filter: blur(12px);
+	box-shadow: var(--capsule-shadow);
+}
+
+/* ── Utility classes to replace inline styles ── */
+.flex { display: flex; }
+.flex-col { display: flex; flex-direction: column; }
+.items-center { align-items: center; }
+.justify-center { justify-content: center; }
+.justify-end { justify-content: flex-end; }
+.justify-between { justify-content: space-between; }
+.flex-wrap { flex-wrap: wrap; }
+.flex-1 { flex: 1; }
+.flex-2 { flex: 2; }
+.w-full { width: 100%; }
+.min-w-0 { min-width: 0; }
+
+.mr-1 { margin-right: 4px; }
+.mr-2 { margin-right: 8px; }
+.ml-2 { margin-left: 8px; }
+.mt-2 { margin-top: 8px; }
+.mt-4 { margin-top: 16px; }
+.mt-5 { margin-top: var(--space-5); }
+.mb-n1 { margin-bottom: -1px; }
+
+.gap-1 { gap: 4px; }
+.gap-2 { gap: 8px; }
+.gap-3 { gap: 12px; }
+.gap-4 { gap: 16px; }
+.gap-6 { gap: 24px; }
+
+.p-5 { padding: var(--space-5); }
+.p-6 { padding: var(--space-6); }
+.p-8 { padding: var(--space-8); }
+.py-2 { padding-top: 8px; padding-bottom: 8px; }
+
+.w-200 { width: 200px; }
+.w-320 { width: 320px; }
+.max-w-110 { max-width: 110px; }
+.max-w-400 { max-width: 400px; }
+
+.text-center { text-align: center; }
+.text-muted { color: var(--muted); }
+.text-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.text-mono-sm { font-family: var(--mono); font-size: var(--text-xs); }
+
+.font-serif { font-family: var(--serif); }
+.font-mono { font-family: var(--mono); }
+.font-sans { font-family: var(--sans); }
+
+.border-b-line { border-bottom: 1px solid var(--line); }
+.border-radius-card { border-radius: var(--radius-card); }
+.border-radius-sm { border-radius: 2px; }
+.border-radius-pill { border-radius: 9999px; }
+.bg-accent-12 { background: rgba(168, 85, 247, 0.12); }
+.bg-transparent { background: transparent; }
+
+.bg-gradient-orange { background: linear-gradient(180deg, #F59E0B, #D97706); }
+.bg-gradient-purple { background: linear-gradient(180deg, #A855F7, #7C3AED); }
+.bg-gradient-cyan { background: linear-gradient(180deg, #06B6D4, #0EA5E9); }
+.bg-gradient-orange-h { background: linear-gradient(90deg, #F59E0B, #D97706); }
+
+.cursor-pointer { cursor: pointer; }
+.transition-all { transition: all 140ms ease; }
+
+.height-200 { height: 200px; }
+
+.px-3 { padding-left: var(--space-3); padding-right: var(--space-3); }
+.py-2 { padding-top: 8px; padding-bottom: 8px; }
+.pb-0 { padding-bottom: 0; }
+.text-xs { font-size: var(--text-xs); }
+.tracking-wider { letter-spacing: 0.7px; }
+.uppercase { text-transform: uppercase; }
+.whitespace-nowrap { white-space: nowrap; }
+.border-0 { border: 0; }
+.border-b-2 { border-bottom-width: 2px; }
+.border-b-transparent { border-bottom-color: transparent; }
+
+.border-radius-top { border-radius: 8px 8px 0 0; }
+.cursor-pointer { cursor: pointer; }
+.mb-n1 { margin-bottom: -1px; }
+.transition-all { transition: all 140ms ease; }
+.text-ink { color: var(--ink); }
+.border-b-acid { border-bottom-color: var(--acid); }
+.border-b-line { border-bottom: 1px solid var(--line); }
+.no-scrollbar { scrollbar-width: none; }
+.font-semibold { font-weight: 600; }
+.font-sans { font-family: var(--sans); }
+.text-lg { font-size: var(--text-lg); }
+.text-sm { font-size: var(--text-sm); }
+
+.my-2 { margin-top: 8px; margin-bottom: 8px; }
+.ml-1 { margin-left: 4px; }
+.max-w-100 { max-width: 100px; }
+.max-w-160 { max-width: 160px; }
+.min-w-90 { min-width: 90px; }
+.min-w-480 { min-width: 480px; }
+.height-28 { height: 28px; }
+.height-80 { height: 80px; }
+.height-180 { height: 180px; }
+.min-h-38 { min-height: 38px; }
+.p-3-5 { padding: 14px; }
+.mt-1 { margin-top: 4px; }
+.mt-2-5 { margin-top: 10px; }
+.mt-3-5 { margin-top: 14px; }
+.self-center { align-self: center; }
+.border-line { border: 1px solid var(--line); }
+.bg-transparent { background: transparent; }
+
+.bg-gradient-orange { background: linear-gradient(180deg, #F59E0B, #D97706); }
+.bg-gradient-purple { background: linear-gradient(180deg, #A855F7, #7C3AED); }
+.bg-gradient-cyan { background: linear-gradient(180deg, #06B6D4, #0EA5E9); }
+.bg-gradient-orange-h { background: linear-gradient(90deg, #F59E0B, #D97706); }
+
+/* BEGIN GENERATED INLINE STYLE UTILITIES */
+.u-align-items-center { align-items: center; }
+.u-align-items-end { align-items: end; }
+.u-align-items-flex-end { align-items: flex-end; }
+.u-align-items-flex-start { align-items: flex-start; }
+.u-align-items-start { align-items: start; }
+.u-align-self-center { align-self: center; }
+.u-align-self-flex-end { align-self: flex-end; }
+.u-align-self-flex-start { align-self: flex-start; }
+.u-align-self-start { align-self: start; }
+.u-background-none { background: none; }
+.u-background-transparent { background: transparent; }
+.u-background-var-accent { background: var(--accent); }
+.u-background-var-acid { background: var(--acid); }
+.u-background-var-cyan { background: var(--cyan); }
+.u-background-var-line { background: var(--line); }
+.u-background-var-panel { background: var(--panel); }
+.u-background-white { background: white; }
+.u-border-0 { border: 0; }
+.u-border-1-5px-solid-var-line { border: 1.5px solid var(--line); }
+.u-border-1px-dashed-var-line { border: 1px dashed var(--line); }
+.u-border-1px-solid-var-line { border: 1px solid var(--line); }
+.u-border-bottom-1px-solid-var-line { border-bottom: 1px solid var(--line); }
+.u-border-color-var-accent { border-color: var(--accent); }
+.u-border-color-var-line { border-color: var(--line); }
+.u-border-left-3px-solid-var-accent { border-left: 3px solid var(--accent); }
+.u-border-left-3px-solid-var-acid { border-left: 3px solid var(--acid); }
+.u-border-left-3px-solid-var-cyan { border-left: 3px solid var(--cyan); }
+.u-border-left-3px-solid-var-orange { border-left: 3px solid var(--orange); }
+.u-border-none { border: none; }
+.u-border-radius-0 { border-radius: 0; }
+.u-border-radius-2px { border-radius: 2px; }
+.u-border-radius-4px { border-radius: 4px; }
+.u-border-radius-50 { border-radius: 50%; }
+.u-border-radius-6px { border-radius: 6px; }
+.u-border-radius-8px { border-radius: 8px; }
+.u-border-radius-999px { border-radius: 999px; }
+.u-border-radius-9px { border-radius: 9px; }
+.u-border-radius-var-radius-card { border-radius: var(--radius-card); }
+.u-border-radius-var-radius-input { border-radius: var(--radius-input); }
+.u-border-radius-var-radius-pill { border-radius: var(--radius-pill); }
+.u-border-top-1px-solid-var-line { border-top: 1px solid var(--line); }
+.u-color-var-accent { color: var(--accent); }
+.u-color-var-acid { color: var(--acid); }
+.u-color-var-cyan { color: var(--cyan); }
+.u-color-var-danger { color: var(--danger-text); }
+.u-color-var-ink { color: var(--ink); }
+.u-color-var-muted { color: var(--muted); }
+.u-color-var-orange { color: var(--orange); }
+/* The green counterpart of `u-color-var-danger` — a credit and a debit must
+   read differently without borrowing a literal palette value. */
+.u-color-var-success { color: var(--success-text); }
+.u-cursor-pointer { cursor: pointer; }
+.u-display-block { display: block; }
+.u-display-contents { display: contents; }
+.u-display-flex { display: flex; }
+.u-display-grid { display: grid; }
+.u-display-inline-block { display: inline-block; }
+.u-display-inline-flex { display: inline-flex; }
+.u-display-inline-grid { display: inline-grid; }
+.u-display-none { display: none; }
+.u-flex-0-1-auto { flex: 0 1 auto; }
+.u-flex-1 { flex: 1; }
+.u-flex-1-1-140px { flex: 1 1 140px; }
+.u-flex-1-1-160px { flex: 1 1 160px; }
+.u-flex-1-1-200px { flex: 1 1 200px; }
+.u-flex-1-1-220px { flex: 1 1 220px; }
+.u-flex-1-1-260px { flex: 1 1 260px; }
+.u-flex-1-1-280px { flex: 1 1 280px; }
+.u-flex-1-2 { flex: 1.2; }
+.u-flex-1-4 { flex: 1.4; }
+.u-flex-2 { flex: 2; }
+.u-flex-3 { flex: 3; }
+.u-flex-direction-column { flex-direction: column; }
+.u-flex-shrink-0 { flex-shrink: 0; }
+.u-flex-wrap-nowrap { flex-wrap: nowrap; }
+.u-flex-wrap-wrap { flex-wrap: wrap; }
+.u-font-10px-var-mono { font: var(--text-xs) var(--mono); }
+/* Legacy alias kept for the one call site: the 10px utility was raised to
+   the 13px type floor, so the real token class is used instead. */
+.u-font-size-var-text-xs { font-size: var(--text-xs); }
+.u-font-13px-1-65-var-mono { font: 13px/1.65 var(--mono); }
+.u-font-14px-1-7-var-sans { font: 14px/1.7 var(--sans); }
+.u-font-16px-var-sans { font: 16px var(--sans); }
+.u-font-400-12px-1-5-var-sans { font: 400 var(--text-xs)/1.5 var(--sans); }
+.u-font-500-13px-var-mono { font: 500 13px var(--mono); }
+.u-font-500-13px-var-sans { font: 500 13px var(--sans); }
+.u-font-500-15px-var-serif { font: 500 15px var(--serif); }
+.u-font-500-16px-var-serif { font: 500 16px var(--serif); }
+.u-font-500-18px-var-mono { font: 500 18px var(--mono); }
+.u-font-500-18px-var-serif { font: 500 18px var(--serif); }
+.u-font-500-20px-var-serif { font: 500 20px var(--serif); }
+.u-font-500-22px-var-mono { font: 500 22px var(--mono); }
+.u-font-500-24px-1-var-mono { font: 500 24px/1 var(--mono); }
+.u-font-500-28px-var-serif { font: 500 28px var(--serif); }
+.u-font-500-40px-1-var-serif { font: 500 40px/1 var(--serif); }
+.u-font-600-10px-var-mono { font: 600 var(--text-xs) var(--mono); }
+.u-font-600-13px-var-sans { font: 600 13px var(--sans); }
+.u-font-600-14px-var-serif { font: 600 14px var(--serif); }
+.u-font-600-15px-var-serif { font: 600 15px var(--serif); }
+.u-font-600-16px-var-serif { font: 600 16px var(--serif); }
+.u-font-600-18px-var-serif { font: 600 18px var(--serif); }
+.u-font-600-20px-var-mono { font: 600 20px var(--mono); }
+.u-font-600-20px-var-serif { font: 600 20px var(--serif); }
+.u-font-600-22px-var-serif { font: 600 22px var(--serif); }
+.u-font-600-36px-1-var-mono { font: 600 36px/1 var(--mono); }
+.u-font-family-var-mono { font-family: var(--mono); }
+.u-font-family-var-sans { font-family: var(--sans); }
+.u-font-size-20px { font-size: 20px; }
+.u-font-size-24px { font-size: 24px; }
+.u-font-size-var-text-base { font-size: var(--text-base); }
+.u-font-size-var-text-md { font-size: var(--text-md); }
+.u-font-size-var-text-sm { font-size: var(--text-sm); }
+.u-font-size-var-text-xl { font-size: var(--text-xl); }
+.u-font-size-var-text-xs { font-size: var(--text-xs); }
+.u-font-style-italic { font-style: italic; }
+.u-font-weight-400 { font-weight: 400; }
+.u-font-weight-500 { font-weight: 500; }
+.u-font-weight-600 { font-weight: 600; }
+.u-font-weight-700 { font-weight: 700; }
+.u-gap-0 { gap: 0; }
+.u-gap-1-5rem { gap: 1.5rem; }
+.u-gap-10px { gap: 10px; }
+.u-gap-14px { gap: 14px; }
+.u-gap-2px { gap: 2px; }
+.u-gap-6px { gap: 6px; }
+.u-gap-7px { gap: 7px; }
+.u-gap-var-space-1 { gap: var(--space-1); }
+.u-gap-var-space-2 { gap: var(--space-2); }
+.u-gap-var-space-3 { gap: var(--space-3); }
+.u-gap-var-space-4 { gap: var(--space-4); }
+.u-gap-var-space-5 { gap: var(--space-5); }
+.u-gap-var-space-6 { gap: var(--space-6); }
+.u-gap-var-space-8 { gap: var(--space-8); }
+.u-grid-column-1-1 { grid-column: 1 / -1; }
+.u-grid-template-columns-1-2fr-1-4fr-56px-64px-84px { grid-template-columns: 1.2fr 1.4fr 56px 64px 84px; }
+.u-grid-template-columns-1-45fr-0-85fr { grid-template-columns: 1.45fr 0.85fr; }
+.u-grid-template-columns-1fr-1fr { grid-template-columns: 1fr 1fr; }
+.u-grid-template-columns-1fr-1fr-1fr { grid-template-columns: 1fr 1fr 1fr; }
+.u-grid-template-columns-2fr-1fr { grid-template-columns: 2fr 1fr; }
+.u-grid-template-columns-repeat-auto-fill-minmax-180px-1fr { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.u-grid-template-columns-repeat-auto-fill-minmax-260px-1fr { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.u-grid-template-columns-repeat-auto-fit-minmax-140px-1fr { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.u-grid-template-columns-repeat-auto-fit-minmax-240px-1fr { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.u-height-100 { height: 100%; }
+.u-height-100px { height: 100px; }
+.u-height-10px { height: 10px; }
+.u-height-120px { height: 120px; }
+.u-height-12px { height: 12px; }
+.u-height-14px { height: 14px; }
+.u-height-160px { height: 160px; }
+.u-height-16px { height: 16px; }
+.u-height-180px { height: 180px; }
+.u-height-18px { height: 18px; }
+.u-height-1px { height: 1px; }
+.u-height-20px { height: 20px; }
+.u-height-28px { height: 28px; }
+.u-height-30px { height: 30px; }
+.u-height-32px { height: 32px; }
+.u-height-36px { height: 36px; }
+.u-height-38px { height: 38px; }
+.u-height-40px { height: 40px; }
+.u-height-42px { height: 42px; }
+.u-height-48px { height: 48px; }
+.u-height-4px { height: 4px; }
+.u-height-6px { height: 6px; }
+.u-height-80px { height: 80px; }
+.u-height-8px { height: 8px; }
+.u-justify-content-center { justify-content: center; }
+.u-justify-content-flex-end { justify-content: flex-end; }
+.u-justify-content-space-between { justify-content: space-between; }
+.u-left-12px { left: 12px; }
+.u-letter-spacing-0 { letter-spacing: 0; }
+.u-letter-spacing-0-01em { letter-spacing: -0.01em; }
+.u-letter-spacing-0-02em { letter-spacing: -0.02em; }
+.u-letter-spacing-0-02em-tsi3gb { letter-spacing: 0.02em; }
+.u-letter-spacing-0-03em { letter-spacing: -0.03em; }
+.u-letter-spacing-0-05em { letter-spacing: -0.05em; }
+.u-letter-spacing-0-06em { letter-spacing: 0.06em; }
+.u-letter-spacing-0-08em { letter-spacing: 0.08em; }
+.u-letter-spacing-0-12em { letter-spacing: 0.12em; }
+.u-letter-spacing-0-4px { letter-spacing: 0.4px; }
+.u-letter-spacing-0-6px { letter-spacing: 0.6px; }
+.u-letter-spacing-0-7px { letter-spacing: 0.7px; }
+.u-letter-spacing-0-8px { letter-spacing: 0.8px; }
+.u-letter-spacing-1px { letter-spacing: 1px; }
+.u-line-height-1 { line-height: 1; }
+.u-line-height-1-2 { line-height: 1.2; }
+.u-line-height-1-5 { line-height: 1.5; }
+.u-line-height-1-6 { line-height: 1.6; }
+.u-line-height-1-8 { line-height: 1.8; }
+.u-margin-0 { margin: 0; }
+.u-margin-0-0-10px { margin: 0 0 10px; }
+.u-margin-0-0-12px { margin: 0 0 12px; }
+.u-margin-0-0-2px { margin: 0 0 2px; }
+.u-margin-0-0-4px { margin: 0 0 4px; }
+.u-margin-0-0-6px { margin: 0 0 6px; }
+.u-margin-0-0-8px { margin: 0 0 8px; }
+.u-margin-0-0-var-space-1 { margin: 0 0 var(--space-1); }
+.u-margin-0-0-var-space-2 { margin: 0 0 var(--space-2); }
+.u-margin-0-0-var-space-3 { margin: 0 0 var(--space-3); }
+.u-margin-0-0-var-space-4 { margin: 0 0 var(--space-4); }
+.u-margin-10px-0-0 { margin: 10px 0 0; }
+.u-margin-10px-0px { margin: 10px 0px; }
+.u-margin-12px-0-0 { margin: 12px 0 0; }
+.u-margin-12px-auto-0 { margin: 12px auto 0; }
+.u-margin-2px-0-0 { margin: 2px 0 0; }
+.u-margin-4px-0 { margin: 4px 0; }
+.u-margin-4px-0-0 { margin: 4px 0 0; }
+.u-margin-4px-0-8px { margin: 4px 0 8px; }
+.u-margin-6px-0 { margin: 6px 0; }
+.u-margin-6px-0-0 { margin: 6px 0 0; }
+.u-margin-6px-2px-0 { margin: 6px 2px 0; }
+.u-margin-8px-0 { margin: 8px 0; }
+.u-margin-8px-0-0 { margin: 8px 0 0; }
+.u-margin-bottom-0 { margin-bottom: 0; }
+.u-margin-bottom-10px { margin-bottom: 10px; }
+.u-margin-bottom-14px { margin-bottom: 14px; }
+.u-margin-bottom-2px { margin-bottom: 2px; }
+.u-margin-bottom-6px { margin-bottom: 6px; }
+.u-margin-bottom-var-space-1 { margin-bottom: var(--space-1); }
+.u-margin-bottom-var-space-2 { margin-bottom: var(--space-2); }
+.u-margin-bottom-var-space-3 { margin-bottom: var(--space-3); }
+.u-margin-bottom-var-space-4 { margin-bottom: var(--space-4); }
+.u-margin-bottom-var-space-5 { margin-bottom: var(--space-5); }
+.u-margin-bottom-var-space-6 { margin-bottom: var(--space-6); }
+.u-margin-left-10px { margin-left: 10px; }
+.u-margin-left-6px { margin-left: 6px; }
+.u-margin-left-auto { margin-left: auto; }
+.u-margin-left-var-space-2 { margin-left: var(--space-2); }
+.u-margin-left-var-space-3 { margin-left: var(--space-3); }
+.u-margin-right-6px { margin-right: 6px; }
+.u-margin-top-0 { margin-top: 0; }
+.u-margin-top-10px { margin-top: 10px; }
+.u-margin-top-14px { margin-top: 14px; }
+.u-margin-top-18px { margin-top: 18px; }
+.u-margin-top-2px { margin-top: 2px; }
+.u-margin-top-3px { margin-top: 3px; }
+.u-margin-top-5px { margin-top: 5px; }
+.u-margin-top-6px { margin-top: 6px; }
+.u-margin-top-var-space-1 { margin-top: var(--space-1); }
+.u-margin-top-var-space-2 { margin-top: var(--space-2); }
+.u-margin-top-var-space-3 { margin-top: var(--space-3); }
+.u-margin-top-var-space-4 { margin-top: var(--space-4); }
+.u-margin-top-var-space-5 { margin-top: var(--space-5); }
+.u-margin-top-var-space-6 { margin-top: var(--space-6); }
+.u-margin-var-space-2-0-0 { margin: var(--space-2) 0 0; }
+.u-margin-var-space-3-0 { margin: var(--space-3) 0; }
+.u-margin-var-space-3-0-0 { margin: var(--space-3) 0 0; }
+.u-margin-var-space-3-0-var-space-1 { margin: var(--space-3) 0 var(--space-1); }
+.u-max-height-196px { max-height: 196px; }
+.u-max-height-200px { max-height: 200px; }
+.u-max-height-220px { max-height: 220px; }
+.u-max-height-240px { max-height: 240px; }
+.u-max-height-320px { max-height: 320px; }
+.u-max-height-360px { max-height: 360px; }
+.u-max-height-380px { max-height: 380px; }
+.u-max-height-400px { max-height: 400px; }
+.u-max-height-480px { max-height: 480px; }
+.u-max-height-85vh { max-height: 85vh; }
+.u-max-width-100px { max-width: 100px; }
+.u-max-width-120px { max-width: 120px; }
+.u-max-width-130px { max-width: 130px; }
+.u-max-width-140px { max-width: 140px; }
+.u-max-width-150px { max-width: 150px; }
+.u-max-width-160px { max-width: 160px; }
+.u-max-width-180px { max-width: 180px; }
+.u-max-width-190px { max-width: 190px; }
+.u-max-width-200px { max-width: 200px; }
+.u-max-width-240px { max-width: 240px; }
+.u-max-width-260px { max-width: 260px; }
+.u-max-width-280px { max-width: 280px; }
+.u-max-width-300px { max-width: 300px; }
+.u-max-width-320px { max-width: 320px; }
+.u-max-width-340px { max-width: 340px; }
+.u-max-width-380px { max-width: 380px; }
+.u-max-width-400px { max-width: 400px; }
+.u-max-width-420px { max-width: 420px; }
+.u-max-width-480px { max-width: 480px; }
+.u-max-width-520px { max-width: 520px; }
+.u-max-width-560px { max-width: 560px; }
+.u-max-width-620px { max-width: 620px; }
+.u-max-width-640px { max-width: 640px; }
+.u-max-width-720px { max-width: 720px; }
+.u-max-width-860px { max-width: 860px; }
+.u-max-width-calc-100vw-32px { max-width: calc(100vw - 32px); }
+.u-min-height-168px { min-height: 168px; }
+.u-min-height-180px { min-height: 180px; }
+.u-min-height-240px { min-height: 240px; }
+.u-min-height-36px { min-height: 36px; }
+.u-min-height-38px { min-height: 38px; }
+.u-min-height-40px { min-height: 40px; }
+.u-min-height-42px { min-height: 42px; }
+.u-min-height-44px { min-height: 44px; }
+.u-min-height-56px { min-height: 56px; }
+.u-min-height-84px { min-height: 84px; }
+.u-min-width-0 { min-width: 0; }
+.u-min-width-110px { min-width: 110px; }
+.u-min-width-120px { min-width: 120px; }
+.u-min-width-128px { min-width: 128px; }
+.u-min-width-132px { min-width: 132px; }
+.u-min-width-136px { min-width: 136px; }
+.u-min-width-140px { min-width: 140px; }
+.u-min-width-148px { min-width: 148px; }
+.u-min-width-160px { min-width: 160px; }
+.u-min-width-180px { min-width: 180px; }
+.u-min-width-200px { min-width: 200px; }
+.u-min-width-220px { min-width: 220px; }
+.u-min-width-260px { min-width: 260px; }
+.u-min-width-280px { min-width: 280px; }
+.u-min-width-320px { min-width: 320px; }
+.u-min-width-480px { min-width: 480px; }
+.u-min-width-520px { min-width: 520px; }
+.u-min-width-580px { min-width: 580px; }
+.u-min-width-72px { min-width: 72px; }
+.u-min-width-760px { min-width: 760px; }
+.u-min-width-86px { min-width: 86px; }
+.u-min-width-90px { min-width: 90px; }
+.u-min-width-92px { min-width: 92px; }
+.u-opacity-0-8 { opacity: 0.8; }
+.u-opacity-0-85 { opacity: 0.85; }
+.u-overflow-auto { overflow: auto; }
+.u-overflow-hidden { overflow: hidden; }
+.u-overflow-visible { overflow: visible; }
+.u-overflow-x-auto { overflow-x: auto; }
+.u-overflow-y-auto { overflow-y: auto; }
+.u-overflow-y-scroll { overflow-y: scroll; }
+.u-padding-0 { padding: 0; }
+.u-padding-0-10px { padding: 0 10px; }
+.u-padding-10px { padding: 10px; }
+.u-padding-10px-12px { padding: 10px 12px; }
+.u-padding-10px-14px { padding: 10px 14px; }
+.u-padding-10px-8px { padding: 10px 8px; }
+.u-padding-12px { padding: 12px; }
+.u-padding-12px-12px { padding: 12px 12px; }
+.u-padding-12px-14px { padding: 12px 14px; }
+.u-padding-12px-8px { padding: 12px 8px; }
+.u-padding-14px { padding: 14px; }
+.u-padding-14px-14px { padding: 14px 14px; }
+.u-padding-14px-16px { padding: 14px 16px; }
+.u-padding-16px-14px { padding: 16px 14px; }
+.u-padding-16px-18px { padding: 16px 18px; }
+.u-padding-18px { padding: 18px; }
+.u-padding-18px-0 { padding: 18px 0; }
+.u-padding-1px-7px { padding: 1px 7px; }
+.u-padding-20px-0 { padding: 20px 0; }
+.u-padding-22px { padding: 22px; }
+.u-padding-24px-0 { padding: 24px 0; }
+.u-padding-28px-0 { padding: 28px 0; }
+.u-padding-2px-6px { padding: 2px 6px; }
+.u-padding-2px-8px { padding: 2px 8px; }
+.u-padding-32px-0 { padding: 32px 0; }
+.u-padding-36px-24px { padding: 36px 24px; }
+.u-padding-3px { padding: 3px; }
+.u-padding-4px-2px { padding: 4px 2px; }
+.u-padding-4px-6px { padding: 4px 6px; }
+.u-padding-4px-8px { padding: 4px 8px; }
+.u-padding-5px-8px { padding: 5px 8px; }
+.u-padding-6px-10px { padding: 6px 10px; }
+.u-padding-6px-12px { padding: 6px 12px; }
+.u-padding-6px-14px { padding: 6px 14px; }
+.u-padding-6px-8px { padding: 6px 8px; }
+.u-padding-7px-10px { padding: 7px 10px; }
+.u-padding-7px-12px { padding: 7px 12px; }
+.u-padding-8px-10px { padding: 8px 10px; }
+.u-padding-8px-12px { padding: 8px 12px; }
+.u-padding-8px-14px { padding: 8px 14px; }
+.u-padding-8px-16px { padding: 8px 16px; }
+.u-padding-8px-6px { padding: 8px 6px; }
+.u-padding-bottom-10px { padding-bottom: 10px; }
+.u-padding-bottom-var-space-2 { padding-bottom: var(--space-2); }
+.u-padding-bottom-var-space-6 { padding-bottom: var(--space-6); }
+.u-padding-left-18px { padding-left: 18px; }
+.u-padding-left-36px { padding-left: 36px; }
+.u-padding-left-var-space-4 { padding-left: var(--space-4); }
+.u-padding-right-var-space-1 { padding-right: var(--space-1); }
+.u-padding-top-10px { padding-top: 10px; }
+.u-padding-top-14px { padding-top: 14px; }
+.u-padding-top-var-space-2 { padding-top: var(--space-2); }
+.u-padding-top-var-space-3 { padding-top: var(--space-3); }
+.u-padding-top-var-space-4 { padding-top: var(--space-4); }
+.u-padding-var-space-1 { padding: var(--space-1); }
+.u-padding-var-space-2 { padding: var(--space-2); }
+.u-padding-var-space-3 { padding: var(--space-3); }
+.u-padding-var-space-3-0 { padding: var(--space-3) 0; }
+.u-padding-var-space-3-var-space-4 { padding: var(--space-3) var(--space-4); }
+.u-padding-var-space-4 { padding: var(--space-4); }
+.u-padding-var-space-4-0 { padding: var(--space-4) 0; }
+.u-padding-var-space-4-var-space-5 { padding: var(--space-4) var(--space-5); }
+.u-padding-var-space-5 { padding: var(--space-5); }
+.u-padding-var-space-6 { padding: var(--space-6); }
+.u-padding-var-space-8-var-space-6 { padding: var(--space-8) var(--space-6); }
+.u-position-absolute { position: absolute; }
+.u-position-fixed { position: fixed; }
+.u-position-relative { position: relative; }
+.u-position-sticky { position: sticky; }
+.u-right-0 { right: 0; }
+.u-right-10px { right: 10px; }
+.u-right-16px { right: 16px; }
+.u-right-8px { right: 8px; }
+.u-text-align-center { text-align: center; }
+.u-text-align-left { text-align: left; }
+.u-text-align-right { text-align: right; }
+.u-text-decoration-underline { text-decoration: underline; }
+.u-text-overflow-ellipsis { text-overflow: ellipsis; }
+.u-text-transform-capitalize { text-transform: capitalize; }
+.u-text-transform-none { text-transform: none; }
+.u-text-transform-uppercase { text-transform: uppercase; }
+.u-top-10px { top: 10px; }
+.u-top-14px { top: 14px; }
+.u-top-44px { top: 44px; }
+.u-top-50 { top: 50%; }
+.u-top-var-space-6 { top: var(--space-6); }
+.u-transform-translatey-50 { transform: translateY(-50%); }
+.u-white-space-nowrap { white-space: nowrap; }
+.u-white-space-pre-wrap { white-space: pre-wrap; }
+.u-width-100 { width: 100%; }
+.u-width-110px { width: 110px; }
+.u-width-12px { width: 12px; }
+.u-width-140px { width: 140px; }
+.u-width-148px { width: 148px; }
+.u-width-160px { width: 160px; }
+.u-width-16px { width: 16px; }
+.u-width-200px { width: 200px; }
+.u-width-28px { width: 28px; }
+.u-width-32px { width: 32px; }
+.u-width-340px { width: 340px; }
+.u-width-36px { width: 36px; }
+.u-width-48px { width: 48px; }
+.u-width-6px { width: 6px; }
+.u-width-70px { width: 70px; }
+.u-width-8px { width: 8px; }
+.u-width-auto { width: auto; }
+.u-width-fit-content { width: fit-content; }
+.u-width-min-420px-100 { width: min(420px, 100%); }
+.u-width-min-480px-100 { width: min(480px, 100%); }
+.u-width-min-520px-100 { width: min(520px, 100%); }
+.u-width-min-560px-100 { width: min(560px, 100%); }
+.u-width-min-720px-100 { width: min(720px, 100%); }
+.u-word-break-break-all { word-break: break-all; }
+.u-word-break-break-word { word-break: break-word; }
+.u-z-index-9000 { z-index: 9000; }
+/* END GENERATED INLINE STYLE UTILITIES */

@@ -62,7 +62,7 @@ export default function NewTutorialPage() {
         <p className="eyebrow"><i /> OPERATIONS / TUTORIALS / NEW</p>
         <h1>New Tutorial</h1>
       </div>
-      <form onSubmit={handleSubmit} className="card" style={{ maxWidth: 640 }}>
+      <form onSubmit={handleSubmit} className="card u-max-width-640px">
         {error && <div className="error-banner"><p>{error}</p></div>}
         <div className="form-group">
           <label className="form-label">Title</label>
@@ -83,11 +83,11 @@ export default function NewTutorialPage() {
           <input className="input" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="tag1, tag2" />
         </div>
         <div className="form-row">
-          <div className="form-group" style={{ flex: 3 }}>
+          <div className="form-group u-flex-3">
             <label className="form-label">Video URL (MP4 file or YouTube link — YouTube plays embedded)</label>
             <input className="input" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder="https://..." />
           </div>
-          <div className="form-group" style={{ flex: 1 }}>
+          <div className="form-group u-flex-1">
             <label className="form-label">Duration (sec)</label>
             <input className="input" type="number" value={durationSeconds} onChange={(e) => setDurationSeconds(e.target.value)} placeholder="120" />
           </div>
@@ -97,15 +97,15 @@ export default function NewTutorialPage() {
           <input className="input" value={thumbnailUrl} onChange={(e) => setThumbnailUrl(e.target.value)} placeholder="https://..." />
         </div>
         <div className="form-row">
-          <div className="form-group" style={{ flex: 1 }}>
+          <div className="form-group u-flex-1">
             <label className="form-label">Order (manual sort)</label>
             <input className="input" type="number" min={0} value={orderIndex} onChange={(e) => setOrderIndex(e.target.value)} placeholder="0" />
           </div>
-          <div className="form-group" style={{ flex: 1, display: "flex", gap: 16, alignItems: "flex-end", paddingBottom: 10 }}>
-            <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 13 }}>
+          <div className="form-group u-flex-1 u-display-flex u-gap-var-space-4 u-align-items-flex-end u-padding-bottom-10px">
+            <label className="u-display-flex u-gap-6px u-align-items-center u-font-size-var-text-xs">
               <input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} /> Published
             </label>
-            <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 13 }}>
+            <label className="u-display-flex u-gap-6px u-align-items-center u-font-size-var-text-xs">
               <input type="checkbox" checked={required} onChange={(e) => setRequired(e.target.checked)} /> Required
             </label>
           </div>
@@ -114,7 +114,7 @@ export default function NewTutorialPage() {
           <label className="form-label">Content</label>
           <textarea className="textarea" rows={10} value={content} onChange={(e) => setContent(e.target.value)} placeholder="Tutorial content..." />
         </div>
-        <div style={{ display: "flex", gap: "var(--space-3)", marginTop: "var(--space-4)" }}>
+        <div className="u-display-flex u-gap-var-space-3 u-margin-top-var-space-4">
           <button className="btn btn-primary" type="submit" disabled={saving}>{saving ? "Saving..." : "Create Tutorial"}</button>
           <button className="btn btn-ghost" type="button" onClick={() => router.back()}>Cancel</button>
         </div>

@@ -161,9 +161,9 @@ function MembershipInner() {
       const info = agentsMap[m.id];
       if (info?.name || info?.email) {
         return (
-          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <Link href={`/dashboard/membership/${m.id}`} className="clickable" style={{ fontWeight: 500 }}>{info.name || info.email}</Link>
-            {info.name && info.email && <span className="text-mono-sm" style={{ color: "var(--muted)", fontSize: 11 }}>{info.email}</span>}
+          <div className="u-display-flex u-flex-direction-column u-gap-2px">
+            <Link href={`/dashboard/membership/${m.id}`} className="clickable u-font-weight-500">{info.name || info.email}</Link>
+            {info.name && info.email && <span className="text-mono-sm u-color-var-muted u-font-size-var-text-xs">{info.email}</span>}
           </div>
         );
       }
@@ -172,18 +172,18 @@ function MembershipInner() {
     {
       key: "role", header: "Role",
       render: (m) => (
-        <select className="select" value={m.role} onChange={(e) => updateRole(m.id, e.target.value)} style={{ maxWidth: 150 }}>
+        <select className="select u-max-width-150px" value={m.role} onChange={(e) => updateRole(m.id, e.target.value)}>
           {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{r}</option>)}
         </select>
       ),
     },
     { key: "status", header: "Status", render: (m) => <span className={`badge ${m.status === "active" ? "badge-success" : m.status === "suspended" ? "badge-warning" : m.status === "invited" ? "badge-info" : ""}`}>{m.status}</span> },
-    { key: "actions", header: "Actions", className: "actions-cell", render: (m) => <button className="btn btn-secondary btn-sm" style={{ whiteSpace: "nowrap" }} onClick={() => toggleStatus(m.id, m.status)}>{m.status === "active" ? "Suspend" : "Activate"}</button> },
+    { key: "actions", header: "Actions", className: "actions-cell", render: (m) => <button className="btn btn-secondary btn-sm u-white-space-nowrap" onClick={() => toggleStatus(m.id, m.status)}>{m.status === "active" ? "Suspend" : "Activate"}</button> },
   ];
 
   if (loading) return (
     <div className="dashboard-page">
-      <div className="stack" style={{ gap: 12 }}>{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+      <div className="stack u-gap-var-space-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
     </div>
   );
 
@@ -195,13 +195,13 @@ function MembershipInner() {
           <h1>Membership</h1>
         </div>
         <div className="search-bar">
-          <input className="input" type="search" placeholder="Search members..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} style={{ minWidth: 180 }} />
-          <span className="text-mono-sm" style={{ whiteSpace: "nowrap" }}>{filtered.length} total</span>
+          <input className="input u-min-width-180px" type="search" placeholder="Search members..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+          <span className="text-mono-sm u-white-space-nowrap">{filtered.length} total</span>
         </div>
       </div>
 
-      <div className="split" style={{ gap: "var(--space-6)", flexWrap: "wrap" } as React.CSSProperties}>
-        <div style={{ flex: 2, minWidth: 320 }}>
+      <div className="split u-gap-var-space-6 u-flex-wrap-wrap">
+        <div className="u-flex-2 u-min-width-320px">
           {filtered.length === 0 ? (
             <div className="empty-state"><p>{members.length === 0 ? "No members yet. Invite via user ID on the right." : `No members match "${debouncedQ}".`}</p></div>
           ) : (
@@ -219,10 +219,10 @@ function MembershipInner() {
             />
           )}
         </div>
-        <form onSubmit={handleInvite} className="card card--form" style={{ flex: 1, minWidth: 280 }}>
+        <form onSubmit={handleInvite} className="card card--form u-flex-1 u-min-width-280px">
           <h2>Invite member</h2>
-          <p className="text-muted" style={{ fontSize: 11, marginTop: 2 }}>Add a user to this agency by ID. Find IDs in Admin → Users.</p>
-          <div className="stack" style={{ gap: "var(--space-4)", marginTop: "var(--space-1)" }}>
+          <p className="text-muted u-font-size-var-text-xs u-margin-top-2px">Add a user to this agency by ID. Find IDs in Admin → Users.</p>
+          <div className="stack u-gap-var-space-4 u-margin-top-var-space-1">
             <div className="form-group">
               <label className="form-label">User ID</label>
               <input className="input" placeholder="User ID (from Users table)" value={inviteUserId} onChange={(e) => setInviteUserId(e.target.value)} required />
@@ -233,7 +233,7 @@ function MembershipInner() {
               {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
             </div>
-            <button className="btn btn-primary" type="submit" disabled={inviting || !inviteUserId.trim()} style={{ width: "100%", justifyContent: "center" }}>{inviting ? "..." : "Send invite"}</button>
+            <button className="btn btn-primary u-width-100 u-justify-content-center" type="submit" disabled={inviting || !inviteUserId.trim()}>{inviting ? "..." : "Send invite"}</button>
           </div>
         </form>
       </div>

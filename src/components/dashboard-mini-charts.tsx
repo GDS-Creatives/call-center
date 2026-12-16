@@ -36,11 +36,11 @@ function useReducedMotion() {
 }
 
 const TOOLTIP_STYLE: React.CSSProperties = {
-  background: "#1F1037",
-  border: "1px solid #3A225D",
+  background: "var(--chart-tooltip-bg)",
+  border: "1px solid var(--chart-tooltip-border)",
   borderRadius: 8,
-  fontSize: 12,
-  color: "#FAFAFC",
+  fontSize: 13,
+  color: "var(--chart-tooltip-text)",
 } as unknown as React.CSSProperties;
 
 const PIE_COLORS = [
@@ -67,9 +67,9 @@ function EmptyChart({ height, label }: { height: number; label: string }) {
         placeItems: "center",
         border: "1px dashed var(--line)",
         borderRadius: 12,
-        background: "rgba(31,16,55,0.5)",
+        background: "var(--surface-inset)",
         color: "var(--muted)",
-        font: "11px var(--mono)",
+        font: "13px var(--mono)",
         letterSpacing: "0.4px",
         textAlign: "center",
         padding: "0 12px",
@@ -117,7 +117,7 @@ export function MiniPie({
             isAnimationActive={!reduced}
             animationDuration={reduced ? 0 : 900}
             animationBegin={0}
-            stroke="rgba(0,0,0,0.18)"
+            stroke="var(--border-strong)"
             strokeWidth={1}
           >
             {filtered.map((_, i) => (
@@ -126,7 +126,7 @@ export function MiniPie({
           </Pie>
           <Tooltip
             contentStyle={TOOLTIP_STYLE as never}
-            labelStyle={{ color: "#9ab0a8" } as never}
+            labelStyle={{ color: "var(--chart-axis-text)" } as never}
             formatter={(v: unknown, name: unknown) => [String(v), String(name)] as [string, string]}
           />
         </PieChart>
@@ -178,7 +178,7 @@ export function MiniDonut({
             paddingAngle={2}
             isAnimationActive={!reduced}
             animationDuration={reduced ? 0 : 950}
-            stroke="rgba(0,0,0,0.2)"
+            stroke="var(--border-strong)"
           >
             {filtered.map((_, i) => (
               <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
@@ -236,10 +236,10 @@ export function MiniLine({
     <div className="mini-chart-wrap" style={{ height: h }} role="img" aria-label={ariaLabel}>
       <ResponsiveContainer width="100%" height={h}>
         <LineChart data={data} margin={{ left: 0, right: 8, top: 8, bottom: 0 }}>
-          {showGrid && <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />}
-          <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#8a9791", fontFamily: "var(--mono)" }} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={8} />
-          <YAxis tick={{ fontSize: 10, fill: "#8a9791" }} tickLine={false} axisLine={false} width={30} allowDecimals={false} />
-          <Tooltip contentStyle={TOOLTIP_STYLE as never} labelStyle={{ color: "#9ab0a8" } as never} />
+          {showGrid && <CartesianGrid stroke="var(--chart-grid)" vertical={false} />}
+          <XAxis dataKey="name" tick={{ fontSize: 13, fill: "var(--chart-axis-text)", fontFamily: "var(--mono)" }} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={8} />
+          <YAxis tick={{ fontSize: 13, fill: "var(--chart-axis-text)" }} tickLine={false} axisLine={false} width={30} allowDecimals={false} />
+          <Tooltip contentStyle={TOOLTIP_STYLE as never} labelStyle={{ color: "var(--chart-axis-text)" } as never} />
           <Line
             type="monotone"
             dataKey="value"
@@ -284,16 +284,16 @@ export function MiniBar({
       <ResponsiveContainer width="100%" height={h}>
         {isHorizontal ? (
           <BarChart data={data} margin={{ left: 0, right: 8, top: 4, bottom: 0 }} barCategoryGap="28%">
-            <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#8a9791", fontFamily: "var(--mono)" }} tickLine={false} axisLine={false} interval={0} />
-            <YAxis tick={{ fontSize: 10, fill: "#8a9791" }} tickLine={false} axisLine={false} width={32} allowDecimals={false} />
-            <Tooltip contentStyle={TOOLTIP_STYLE as never} cursor={{ fill: "rgba(255,255,255,0.04)" } as never} />
+            <XAxis dataKey="name" tick={{ fontSize: 13, fill: "var(--chart-axis-text)", fontFamily: "var(--mono)" }} tickLine={false} axisLine={false} interval={0} />
+            <YAxis tick={{ fontSize: 13, fill: "var(--chart-axis-text)" }} tickLine={false} axisLine={false} width={32} allowDecimals={false} />
+            <Tooltip contentStyle={TOOLTIP_STYLE as never} cursor={{ fill: "var(--surface-hover)" } as never} />
             <Bar dataKey="value" fill={color} radius={[4, 4, 0, 0]} isAnimationActive={!reduced} animationDuration={reduced ? 0 : 900} />
           </BarChart>
         ) : (
           <BarChart data={data} layout="vertical" margin={{ left: 8, right: 12, top: 2, bottom: 2 }} barCategoryGap="24%">
-            <XAxis type="number" tick={{ fontSize: 10, fill: "#8a9791" }} tickLine={false} axisLine={false} allowDecimals={false} />
-            <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: "#c8c0de", fontFamily: "var(--sans)" }} tickLine={false} axisLine={false} width={86} />
-            <Tooltip contentStyle={TOOLTIP_STYLE as never} cursor={{ fill: "rgba(255,255,255,0.04)" } as never} />
+            <XAxis type="number" tick={{ fontSize: 13, fill: "var(--chart-axis-text)" }} tickLine={false} axisLine={false} allowDecimals={false} />
+            <YAxis type="category" dataKey="name" tick={{ fontSize: 13, fill: "var(--chart-axis-text-strong)", fontFamily: "var(--sans)" }} tickLine={false} axisLine={false} width={86} />
+            <Tooltip contentStyle={TOOLTIP_STYLE as never} cursor={{ fill: "var(--surface-hover)" } as never} />
             <Bar dataKey="value" fill={color} radius={[0, 4, 4, 0]} isAnimationActive={!reduced} animationDuration={reduced ? 0 : 900} />
           </BarChart>
         )}

@@ -135,6 +135,28 @@ export const updateOwnAgentSchema = z.object({
   skills: z.array(z.string()).max(30).optional(),
 });
 
+/**
+ * Phase B1 — signup preferences.
+ * products are skill NAMES (agents.skills stores names, not slugs); states are
+ * 2-letter US codes and are OPTIONAL (an empty list is valid).
+ */
+export const signupPreferencesSchema = z.object({
+  products: z
+    .array(z.string().trim().min(1))
+    .min(1, "Select at least one product")
+    .max(30),
+  states: z.array(z.string().trim().toUpperCase().length(2)).max(60).default([]),
+});
+
+/**
+ * Same payload, but every field optional — the agent auto-create route is also
+ * called without a body (it only ensures the pending row exists).
+ */
+export const agentAutoCreateSchema = z.object({
+  products: z.array(z.string().trim().min(1)).max(30).optional(),
+  states: z.array(z.string().trim().toUpperCase().length(2)).max(60).optional(),
+});
+
 export const createCampaignSchema = z.object({
   agency_id: z.string().min(1),
   name: z.string().min(1).max(255),
@@ -201,22 +223,6 @@ export const reserveRtbSchema = z.object({
   idempotency_key: z.string().min(1).max(128).optional(),
 });
 
-/** P1.4 agency pool wallet (head only). */
-export const agencyPoolCheckoutSchema = z.object({
-  amount_cents: z.number().int().min(100).max(1000000),
-  success_url: z.string().url().optional(),
-  cancel_url: z.string().url().optional(),
-});
-
-export const agencyAllocationSchema = z.object({
-  agent_id: z.string().min(1),
-  allocated_cents: z.number().int().min(0).max(100000000),
-});
-
-export const agencyPoolEnabledSchema = z.object({
-  enabled: z.boolean(),
-});
-
 /** P2.1 campaign creatives (agent dashboard ads). */
 export const createCreativeSchema = z.object({
   campaign_id: z.string().min(1).nullable().optional(),
@@ -280,12 +286,48 @@ export const createCallSchema = z.object({
   provider_call_id: z.string().min(1),
 });
 
-export const updateCallSchema = z.object({
-  state: z.enum(callStates).optional(),
-  agent_id: z.string().nullable().optional(),
-  ended_at: z.string().nullable().optional(),
-  connected_at: z.string().nullable().optional(),
-});
+/**
+ * The agent-writable call update.
+ *
+ * ONLY the state is writable here. `agent_id`, `connected_at` and `ended_at`
+ * are money-critical: the buffer charge TRUSTS them — `agent_id` says whose
+ * pot is debited, `connected_at` says when the buffer started and `ended_at`
+ * says how long the call ran — so an agent that could write them could
+ * backdate a call (revealing the caller ID before the real buffer elapsed),
+ * shorten it (suppressing the legitimate charge) or move the charge onto
+ * another agent's pot. They are written by the trusted provider-webhook /
+ * accept / connect / hangup service paths only.
+ *
+ * `.strict()` — a plain zod object SILENTLY STRIPS unknown keys, so a body
+ * of `{ "agent_id": "..." }` answered 200 and changed nothing, and the
+ * caller believed it had worked. Strict rejects it with 422 and names the
+ * field.
+ */
+export const updateCallSchema = z
+  .object(
+    { state: z.enum(callStates).optional() },
+    {
+      errorMap: (issue, ctx) => {
+        if (issue.code === z.ZodIssueCode.unrecognized_keys) {
+          return {
+            message: `Unsupported field(s): ${issue.keys.join(", ")}. Only "state" may be updated here — agent_id, connected_at and ended_at are written by the trusted provider/accept/connect/hangup paths.`,
+          };
+        }
+        return { message: ctx.defaultError };
+      },
+    },
+  )
+  .strict()
+  .transform((body, ctx) => {
+    if (body.state === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "state is required — it is the only field an agent may update on a call",
+      });
+      return z.NEVER;
+    }
+    return { state: body.state };
+  });
 
 export const createLeadSchema = z.object({
   agency_id: z.string().min(1),
@@ -331,13 +373,61 @@ export const updateMembershipSchema = z.object({
 export const createWalletEntrySchema = z.object({
   agency_id: z.string().min(1),
   agent_id: z.string().uuid().optional(),
-  type: z.enum(["top_up", "reserve", "release", "charge", "refund", "manual_adjustment", "payout"]),
+  // Keep this list exactly in sync with `LEDGER_TYPES` in
+  // `src/server/services/admin-credits.ts` and the `app.ledger_type` enum.
+  // The database enum has all nine values (the original seven plus
+  // `disposition_payout` from 0007 and `transfer` from 0019).
+  type: z.enum([
+    "top_up",
+    "reserve",
+    "release",
+    "charge",
+    "refund",
+    "manual_adjustment",
+    "payout",
+    "disposition_payout",
+    "transfer",
+  ]),
   amount_cents: z.number().int().refine((n) => n !== 0, "Amount cannot be zero"),
   currency: z.string().length(3).default("USD"),
   call_id: z.string().uuid().optional(),
   provider_reference: z.string().max(255).optional(),
   idempotency_key: z.string().min(1),
 });
+
+/**
+ * Phase D3 — an admin wallet adjustment (Admin › Payments › Credits).
+ *
+ * `amount_cents` is the MAGNITUDE (always positive); `direction` decides
+ * the sign. Keeping the two apart means a debit can never be smuggled in
+ * as a negative credit by a stale client.
+ */
+export const adminAdjustmentSchema = z.object({
+  kind: z.enum(["agent", "agency"]),
+  target: z.string().min(1).max(255),
+  amount_cents: z.number().int().positive(),
+  direction: z.enum(["credit", "debit"]),
+  reason: z.string().max(240).optional(),
+  // Optional, so a double-clicked button cannot credit a wallet twice.
+  idempotency_key: z.string().min(1).max(255).optional(),
+});
+
+/** Phase D3 — the bulk CSV import. */
+export const adminCreditImportSchema = z.object({
+  csv: z.string().min(1).max(512_000),
+  // Set after the admin confirms the "already imported" warning.
+  confirm_repeat: z.boolean().optional(),
+});
+
+/**
+ * D6 — the fee auto-charge consent decision.
+ *
+ * `.strict()` — a body that names another agent must be REJECTED, not
+ * silently stripped: consent is per AGENT (an agency-level consent cannot
+ * prove which agent or cardholder authorised a charge), so a body carrying
+ * an `agent_id` is a client bug (or an attack) that has to be loud.
+ */
+export const feeConsentSchema = z.object({ consented: z.boolean() }).strict();
 
 export const createInvoiceSchema = z.object({
   agency_id: z.string().min(1),
@@ -511,10 +601,16 @@ export const updatePhoneNumberSchema = z.object({
 export function validate<T extends z.ZodTypeAny>(schema: T, data: unknown): z.output<T> {
   const result = schema.safeParse(data);
   if (!result.success) {
-    const errors = result.error.issues.map(
-      (issue) => `${issue.path.join(".")}: ${issue.message}`,
-    );
-    throw new ValidationError("Validation failed", errors);
+    const errors = result.error.issues.map((issue) => {
+      const path = issue.path.join(".");
+      // A root-level issue (an unknown key, for example) has no path — the
+      // message alone must carry the field name, without a dangling ": ".
+      return path ? `${path}: ${issue.message}` : issue.message;
+    });
+    // The FIRST detail is part of the message too: the caller must be able to
+    // read WHICH field was rejected from the response message alone (the
+    // `errors` array carries the full list).
+    throw new ValidationError(`Validation failed: ${errors[0]}`, errors);
   }
   return result.data as z.output<T>;
 }

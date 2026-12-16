@@ -155,14 +155,14 @@ function PublisherCampaignsInner() {
       header: "Payout",
       sortable: true,
       className: "text-right",
-      render: (c) => <span className="text-mono-sm" style={{ fontWeight: 600 }}>{formatCents(c.payout_cents)}</span>,
+      render: (c) => <span className="text-mono-sm u-font-weight-600">{formatCents(c.payout_cents)}</span>,
     },
   ];
 
   if (loading) {
     return (
       <div className="dashboard-page">
-        <div className="stack" style={{ gap: 12 }}>
+        <div className="stack u-gap-var-space-3">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="skeleton skeleton-text" />
           ))}
@@ -180,8 +180,8 @@ function PublisherCampaignsInner() {
           </p>
           <h1>Campaigns</h1>
         </div>
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <span className="text-mono-sm" style={{ color: "var(--muted)" }}>
+        <div className="u-display-flex u-gap-var-space-2 u-align-items-center">
+          <span className="text-mono-sm u-color-var-muted">
             {filtered.length} campaign(s){debouncedQ ? " (filtered)" : ""}
           </span>
           <button className="btn btn-secondary btn-sm" onClick={() => { fetchCampaigns(); showToast("Refreshing campaigns…", "info"); }}>
@@ -192,16 +192,16 @@ function PublisherCampaignsInner() {
 
       {sparklineData && sparklineData.length >= 2 && (
         <section className="card card--spacious">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+          <div className="u-display-flex u-justify-content-space-between u-align-items-center u-flex-wrap-wrap u-gap-var-space-3">
             <div>
-              <h2 style={{ font: "500 16px var(--serif)", margin: 0 }}>Payout by Campaign</h2>
-              <p className="text-muted" style={{ fontSize: 11, margin: "4px 0 0" }}>Distribution of earned payout across campaigns (high → low)</p>
+              <h2 className="u-font-500-16px-var-serif u-margin-0">Payout by Campaign</h2>
+              <p className="text-muted u-font-size-var-text-xs u-margin-4px-0-0">Distribution of earned payout across campaigns (high → low)</p>
             </div>
-            <span className="text-mono-sm" style={{ color: "var(--muted)" }}>
+            <span className="text-mono-sm u-color-var-muted">
               {formatCents(sparklineData.reduce((a, b) => a + b, 0))} total
             </span>
           </div>
-          <div style={{ width: "100%", overflow: "hidden", marginTop: "var(--space-4)" }}>
+          <div className="u-width-100 u-overflow-hidden u-margin-top-var-space-4">
             <Sparkline data={sparklineData} width={720} height={48} responsive />
           </div>
         </section>
@@ -209,7 +209,7 @@ function PublisherCampaignsInner() {
 
       <div className="filter-bar">
         <div className="filter-bar__primary">
-          <div style={{ position: "relative", flex: "1 1 260px", maxWidth: 380 }}>
+          <div className="u-position-relative u-flex-1-1-260px u-max-width-380px">
             <input
               className="input"
               placeholder="Search campaign, price, payout…"
@@ -221,18 +221,7 @@ function PublisherCampaignsInner() {
               <button
                 onClick={() => setSearchInput("")}
                 aria-label="Clear search"
-                style={{
-                  position: "absolute",
-                  right: 10,
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  color: "var(--muted)",
-                  fontSize: 16,
-                  lineHeight: 1,
-                }}
+                className="u-position-absolute u-right-10px u-top-50 u-transform-translatey-50 u-background-none u-border-none u-cursor-pointer u-color-var-muted u-font-size-var-text-md u-line-height-1"
               >
                 ×
               </button>
@@ -252,7 +241,7 @@ function PublisherCampaignsInner() {
               <strong>No campaign data yet</strong>
             </p>
             <p className="text-muted">Once calls are attributed to you, they&apos;ll appear here per campaign.</p>
-            <div style={{ display: "flex", gap: 8, marginTop: "var(--space-4)", justifyContent: "center", flexWrap: "wrap" }}>
+            <div className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-4 u-justify-content-center u-flex-wrap-wrap">
               <Link href="/dashboard/publisher" className="btn btn-primary btn-sm">
                 Back to Overview
               </Link>
@@ -264,7 +253,7 @@ function PublisherCampaignsInner() {
         ) : filtered.length === 0 ? (
           <div className="empty-state">
             <p>No campaigns match &quot;{debouncedQ}&quot;.</p>
-            <button className="btn btn-secondary btn-sm" style={{ marginTop: "var(--space-4)" }} onClick={() => setSearchInput("")}>
+            <button className="btn btn-secondary btn-sm u-margin-top-var-space-4" onClick={() => setSearchInput("")}>
               Clear search
             </button>
           </div>
@@ -290,7 +279,7 @@ function PublisherCampaignsInner() {
 
 export default function PublisherCampaignsPage() {
   return (
-    <Suspense fallback={<div className="dashboard-page"><div className="skeleton skeleton-text" style={{ height: 18, width: 200 }} /></div>}>
+    <Suspense fallback={<div className="dashboard-page"><div className="skeleton skeleton-text u-height-18px u-width-200px" /></div>}>
       <PublisherCampaignsInner />
     </Suspense>
   );

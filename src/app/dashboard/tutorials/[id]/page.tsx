@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { showToast } from "@/lib/use-toast";
@@ -98,7 +99,7 @@ export default function TutorialDetailPage() {
     }
   }
 
-  if (loading) return <div className="dashboard-page"><div className="stack" style={{ gap: 12 }}>{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div></div>;
+  if (loading) return <div className="dashboard-page"><div className="stack u-gap-var-space-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div></div>;
 
   if (!tutorial) return <div className="dashboard-page"><div className="dashboard-page-header"><h1>Tutorial not found</h1></div></div>;
 
@@ -109,40 +110,40 @@ export default function TutorialDetailPage() {
           <p className="eyebrow"><i /> OPERATIONS / TUTORIALS</p>
           <h1>{tutorial.title}</h1>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div className="u-display-flex u-gap-var-space-2">
           {canManage && !editing && <button className="btn btn-secondary" onClick={startEdit}>Edit</button>}
           <button className="btn btn-secondary" onClick={() => router.push("/dashboard/tutorials")}>Back</button>
         </div>
       </div>
       {editing ? (
-        <div className="card" style={{ maxWidth: 720, display: "flex", flexDirection: "column", gap: 10 }}>
-          <label style={{ fontSize: 12 }}>Title<input className="input" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></label>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-            <label style={{ fontSize: 12 }}>Category<input className="input" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} /></label>
-            <label style={{ fontSize: 12 }}>Tags (comma-separated)<input className="input" value={draft.tags} onChange={(e) => setDraft({ ...draft, tags: e.target.value })} /></label>
+        <div className="card u-max-width-720px u-display-flex u-flex-direction-column u-gap-10px">
+          <label className="u-font-size-var-text-xs">Title<input className="input" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></label>
+          <div className="u-display-grid u-grid-template-columns-1fr-1fr u-gap-10px">
+            <label className="u-font-size-var-text-xs">Category<input className="input" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} /></label>
+            <label className="u-font-size-var-text-xs">Tags (comma-separated)<input className="input" value={draft.tags} onChange={(e) => setDraft({ ...draft, tags: e.target.value })} /></label>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 10 }}>
-            <label style={{ fontSize: 12 }}>Video URL (YouTube/Wistia embed or &lt;50MB MP4 upload via CMS)<input className="input" value={draft.video_url} onChange={(e) => setDraft({ ...draft, video_url: e.target.value })} /></label>
-            <label style={{ fontSize: 12 }}>Duration (sec)<input className="input" type="number" value={draft.duration_seconds} onChange={(e) => setDraft({ ...draft, duration_seconds: e.target.value })} /></label>
+          <div className="u-display-grid u-grid-template-columns-2fr-1fr u-gap-10px">
+            <label className="u-font-size-var-text-xs">Video URL (YouTube/Wistia embed or &lt;50MB MP4 upload via CMS)<input className="input" value={draft.video_url} onChange={(e) => setDraft({ ...draft, video_url: e.target.value })} /></label>
+            <label className="u-font-size-var-text-xs">Duration (sec)<input className="input" type="number" value={draft.duration_seconds} onChange={(e) => setDraft({ ...draft, duration_seconds: e.target.value })} /></label>
           </div>
-          <label style={{ fontSize: 12 }}>Thumbnail URL<input className="input" value={draft.thumbnail_url} onChange={(e) => setDraft({ ...draft, thumbnail_url: e.target.value })} placeholder="https://…" /></label>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, alignItems: "flex-end" }}>
-            <label style={{ fontSize: 12 }}>Order<input className="input" type="number" min={0} value={draft.order_index} onChange={(e) => setDraft({ ...draft, order_index: e.target.value })} /></label>
-            <label style={{ fontSize: 13, display: "flex", gap: 6, alignItems: "center", paddingBottom: 8 }}>
+          <label className="u-font-size-var-text-xs">Thumbnail URL<input className="input" value={draft.thumbnail_url} onChange={(e) => setDraft({ ...draft, thumbnail_url: e.target.value })} placeholder="https://…" /></label>
+          <div className="u-display-grid u-grid-template-columns-1fr-1fr-1fr u-gap-10px u-align-items-flex-end">
+            <label className="u-font-size-var-text-xs">Order<input className="input" type="number" min={0} value={draft.order_index} onChange={(e) => setDraft({ ...draft, order_index: e.target.value })} /></label>
+            <label className="u-font-size-var-text-xs u-display-flex u-gap-6px u-align-items-center u-padding-bottom-var-space-2">
               <input type="checkbox" checked={draft.published} onChange={(e) => setDraft({ ...draft, published: e.target.checked })} /> Published
             </label>
-            <label style={{ fontSize: 13, display: "flex", gap: 6, alignItems: "center", paddingBottom: 8 }}>
+            <label className="u-font-size-var-text-xs u-display-flex u-gap-6px u-align-items-center u-padding-bottom-var-space-2">
               <input type="checkbox" checked={draft.required} onChange={(e) => setDraft({ ...draft, required: e.target.checked })} /> Required
             </label>
           </div>
-          <label style={{ fontSize: 12 }}>Content<textarea className="textarea" rows={8} value={draft.content} onChange={(e) => setDraft({ ...draft, content: e.target.value })} /></label>
-          <div style={{ display: "flex", gap: 8 }}>
+          <label className="u-font-size-var-text-xs">Content<textarea className="textarea" rows={8} value={draft.content} onChange={(e) => setDraft({ ...draft, content: e.target.value })} /></label>
+          <div className="u-display-flex u-gap-var-space-2">
             <button className="btn btn-primary btn-sm" onClick={handleSave} disabled={saving}>{saving ? "Saving…" : "Save"}</button>
             <button className="btn btn-ghost btn-sm" onClick={() => setEditing(false)}>Cancel</button>
           </div>
         </div>
       ) : (
-      <div className="card" style={{ maxWidth: 720 }}>
+      <div className="card u-max-width-720px">
         <div className="card-header">
           <span className="badge badge-info">{tutorial.category}</span>
           {tutorial.required && <span className="badge badge-warning">required</span>}
@@ -150,26 +151,26 @@ export default function TutorialDetailPage() {
           <span className="text-mono-sm">Updated {new Date(tutorial.updated_at).toLocaleDateString()}</span>
         </div>
         {tutorial.tags.length > 0 && (
-          <div style={{ display: "flex", gap: 6, marginBottom: "var(--space-4)" }}>
+          <div className="u-display-flex u-gap-6px u-margin-bottom-var-space-4">
             {tutorial.tags.map((t) => <span key={t} className="badge">{t}</span>)}
           </div>
         )}
         {tutorial.video_url && (
-          <div style={{ marginBottom: "var(--space-4)", aspectRatio: "16/9", background: "#0d1714", borderRadius: "var(--radius-sm)", display: "grid", placeItems: "center", overflow: "hidden" }}>
+          <div style={{ marginBottom: "var(--space-4)", aspectRatio: "16/9", background: UI_COLORS.value_u8yrds, borderRadius: "var(--radius-input)", display: "grid", placeItems: "center", overflow: "hidden" }}>
             {isYoutubeUrl(tutorial.video_url) ? (
               <iframe
                 src={youtubeEmbedUrl(getYoutubeId(tutorial.video_url)!)}
                 title={tutorial.title}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
-                style={{ width: "100%", height: "100%", border: 0 }}
+                className="u-width-100 u-height-100 u-border-0"
               />
             ) : (
-              <video controls src={tutorial.video_url} style={{ width: "100%", height: "100%", borderRadius: "var(--radius-sm)" }} />
+              <video controls src={tutorial.video_url} className="u-width-100 u-height-100 u-border-radius-var-radius-input" />
             )}
           </div>
         )}
-        <div className="script-content" style={{ whiteSpace: "pre-wrap", font: "14px/1.7 var(--sans)", color: "#b9c7be" }}>
+        <div className="script-content" style={{ whiteSpace: "pre-wrap", font: "14px/1.7 var(--sans)", color: UI_COLORS.value_77gumn }}>
           {tutorial.content}
         </div>
       </div>

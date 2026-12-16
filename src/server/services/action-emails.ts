@@ -3,11 +3,15 @@ import {
   EMAIL_SUBJECTS,
   agentApprovedEmail,
   agentWelcomeEmail,
+  fundingLockedEmail,
+  fundingUnlockedEmail,
+  fundingWarningEmail,
   memberAddedEmail,
   subscriptionActiveEmail,
   supportTicketRaisedEmail,
   walletTopupEmail,
 } from "@/server/email-templates";
+import { sendEmail } from "@/server/email";
 import { notify } from "@/server/services/notify";
 
 function dashboardUrl(path = "/dashboard"): string {
@@ -225,7 +229,8 @@ export async function sendWalletTopup(opts: {
         });
       }
     } else {
-      // Agency pool top-up: head only.
+      // Agency pot top-up: head only. The pool page is retired (Phase D2) —
+      // the agency ledger lives on the agency wallet page.
       const head = await agencyHeadIdentity(opts.agencyId);
       if (head.userId) {
         const to = await userEmail(head.userId);
@@ -234,10 +239,10 @@ export async function sendWalletTopup(opts: {
           agencyId: opts.agencyId,
           userId: head.userId,
           topic: "wallet.topup",
-          payload: { message: `Agency pool topped up ${amount}`, href: "/dashboard/wallet/pool" },
+          payload: { message: `Agency wallet topped up ${amount}`, href: "/dashboard/wallet" },
           emailTo: to,
           emailSubject: EMAIL_SUBJECTS.walletTopup,
-          emailHtml: walletTopupEmail({ dashboardUrl: dashboardUrl("/dashboard/wallet/pool"), agencyName: name ?? undefined, amountCents: opts.amountCents, feeCents: opts.feeCents, forHead: true }),
+          emailHtml: walletTopupEmail({ dashboardUrl: dashboardUrl("/dashboard/wallet"), agencyName: name ?? undefined, amountCents: opts.amountCents, feeCents: opts.feeCents, forHead: true }),
         });
       }
     }
@@ -287,6 +292,69 @@ export async function sendSubscriptionActive(opts: {
     }
   } catch (e) {
     console.warn("[action-emails] subscription mail failed:", String(e).slice(0, 200));
+  }
+}
+
+/**
+ * D8 — the funding notices (day-10 warning, day-14 lock, unlock).
+ *
+ * These send the MAIL only. The outbox row is written by the funding sweep
+ * itself, with a deterministic id, so the notice is exactly-once — and the
+ * sweep calls these functions only when it actually wrote the notice, so the
+ * mail is exactly-once too.
+ *
+ * Never throws: a mail failure must never break the sweep.
+ */
+export async function sendFundingWarningNotice(opts: {
+  agencyId: string | null;
+  agentId: string;
+  daysSinceFunding: number;
+}): Promise<void> {
+  await sendFundingNoticeMail({ ...opts, kind: "warning" });
+}
+
+export async function sendFundingLockNotice(opts: {
+  agencyId: string | null;
+  agentId: string;
+  daysSinceFunding: number;
+}): Promise<void> {
+  await sendFundingNoticeMail({ ...opts, kind: "locked" });
+}
+
+export async function sendFundingUnlockNotice(opts: {
+  agencyId: string | null;
+  agentId: string;
+}): Promise<void> {
+  await sendFundingNoticeMail({ ...opts, kind: "unlocked", daysSinceFunding: 0 });
+}
+
+async function sendFundingNoticeMail(opts: {
+  kind: "warning" | "locked" | "unlocked";
+  agencyId: string | null;
+  agentId: string;
+  daysSinceFunding: number;
+}): Promise<void> {
+  try {
+    const agent = await agentIdentity(opts.agentId);
+    if (!agent.userId) return;
+    const to = await userEmail(agent.userId);
+    if (!to) return;
+    const walletUrl = dashboardUrl("/dashboard/wallet/agent");
+    const html =
+      opts.kind === "warning"
+        ? fundingWarningEmail({ dashboardUrl: walletUrl, daysSinceFunding: opts.daysSinceFunding })
+        : opts.kind === "locked"
+          ? fundingLockedEmail({ dashboardUrl: walletUrl, daysSinceFunding: opts.daysSinceFunding })
+          : fundingUnlockedEmail({ dashboardUrl: dashboardUrl("/dashboard/take-calls") });
+    const subject =
+      opts.kind === "warning"
+        ? EMAIL_SUBJECTS.fundingWarning
+        : opts.kind === "locked"
+          ? EMAIL_SUBJECTS.fundingLocked
+          : EMAIL_SUBJECTS.fundingUnlocked;
+    await sendEmail({ to, subject, html });
+  } catch (e) {
+    console.warn("[action-emails] funding notice mail failed:", String(e).slice(0, 200));
   }
 }
 

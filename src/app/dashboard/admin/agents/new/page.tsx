@@ -137,15 +137,15 @@ export default function AdminNewAgentPage() {
       <form onSubmit={handleSubmit}>
         <div className="split" style={{ "--gap": "var(--space-6)" } as React.CSSProperties}>
 
-          <div className="stack" style={{ flex: 2, gap: "var(--space-5)" }}>
+          <div className="stack u-flex-2 u-gap-var-space-5">
 
-            <section className="card" style={{ padding: "var(--space-6)" }}>
+            <section className="card u-padding-var-space-6">
               <h2 className="card-section-title">Agent Profile</h2>
 
               <div className="form-group">
                 <label className="form-label" htmlFor="admin-agency">Agency</label>
                 {loading ? (
-                  <div className="skeleton skeleton-text" style={{ width: "100%" }} />
+                  <div className="skeleton skeleton-text u-width-100" />
                 ) : (
                   <select id="admin-agency" className="input select" value={agencyId} onChange={(e) => setAgencyId(e.target.value)} required>
                     {agencies.map((a) => (
@@ -158,7 +158,7 @@ export default function AdminNewAgentPage() {
               <div className="form-group">
                 <label className="form-label" htmlFor="admin-user">User</label>
                 {loading ? (
-                  <div className="skeleton skeleton-text" style={{ width: "100%" }} />
+                  <div className="skeleton skeleton-text u-width-100" />
                 ) : (
                   <select id="admin-user" className="input select" value={userId} onChange={(e) => setUserId(e.target.value)} required>
                     <option value="">Select a user...</option>
@@ -171,15 +171,15 @@ export default function AdminNewAgentPage() {
               </div>
 
               <div className="form-row">
-                <div className="form-group" style={{ flex: 1 }}>
+                <div className="form-group u-flex-1">
                   <label className="form-label" htmlFor="admin-priority">Routing priority</label>
-                  <input id="admin-priority" className="input" type="number" min="1" value={priority} onChange={(e) => setPriority(e.target.value)} style={{ maxWidth: 120 }} />
+                  <input id="admin-priority" className="input u-max-width-120px" type="number" min="1" value={priority} onChange={(e) => setPriority(e.target.value)} />
                   <span className="form-hint">Lower = higher priority. Default: 100.</span>
                 </div>
               </div>
             </section>
 
-            <section className="card" style={{ padding: "var(--space-6)" }}>
+            <section className="card u-padding-var-space-6">
               <h2 className="card-section-title">Licenses &amp; Skills</h2>
 
               <div className="form-group">
@@ -194,8 +194,8 @@ export default function AdminNewAgentPage() {
               </div>
 
               <div className="form-group">
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
-                  <label className="form-label" style={{ margin: 0 }}>Skills (Vertical)</label>
+                <div className="u-display-flex u-align-items-center u-justify-content-space-between u-margin-bottom-6px">
+                  <label className="form-label u-margin-0">Skills (Vertical)</label>
                   <button type="button" className="btn btn-sm btn-secondary" onClick={() => setShowNewVertical(true)}>+ New vertical</button>
                 </div>
                 <div className="toggle-group">
@@ -204,31 +204,31 @@ export default function AdminNewAgentPage() {
                       {s}
                     </button>
                   ))}
-                  {SKILL_OPTIONS.length === 0 && <span className="text-muted text-mono-sm" style={{ fontSize: 11 }}>No verticals yet — add one.</span>}
+                  {SKILL_OPTIONS.length === 0 && <span className="text-muted text-mono-sm u-font-size-var-text-xs">No verticals yet — add one.</span>}
                 </div>
               </div>
             </section>
 
-            <section className="card" style={{ padding: "var(--space-6)" }}>
+            <section className="card u-padding-var-space-6">
               <h2 className="card-section-title">State Coverage</h2>
-              <div className="toggle-group" style={{ gap: 4 }}>
+              <div className="toggle-group u-gap-var-space-1">
                 {STATE_OPTIONS.map((s) => (
                   <button key={s} type="button" className={states.includes(s) ? "toggle-btn active" : "toggle-btn"} onClick={() => toggleList(states, s, setStates)}>
                     {s}
                   </button>
                 ))}
               </div>
-              <span className="form-hint" style={{ marginTop: 8, display: "block" }}>Toggle states. Empty = all states eligible.</span>
+              <span className="form-hint u-margin-top-var-space-2 u-display-block">Toggle states. Empty = all states eligible.</span>
             </section>
 
           </div>
 
-          <div className="stack" style={{ flex: 1, gap: "var(--space-5)" }}>
+          <div className="stack u-flex-1 u-gap-var-space-5">
 
-            <section className="card" style={{ padding: "var(--space-6)" }}>
+            <section className="card u-padding-var-space-6">
               <h2 className="card-section-title">Summary</h2>
               {loading ? (
-                <div className="skeleton skeleton-text" style={{ width: "100%" }} />
+                <div className="skeleton skeleton-text u-width-100" />
               ) : (
                 <dl className="data-list">
                   <dt>Agency</dt>
@@ -253,11 +253,11 @@ export default function AdminNewAgentPage() {
               </div>
             )}
 
-            <button className="btn btn-primary btn-lg" type="submit" disabled={saving || !agencyId || !userId} style={{ width: "100%", justifyContent: "center" }}>
+            <button className="btn btn-primary btn-lg u-width-100 u-justify-content-center" type="submit" disabled={saving || !agencyId || !userId}>
               {saving ? <span className="spinner" /> : "Create Agent"}
             </button>
 
-            <button type="button" className="btn btn-ghost" onClick={() => router.push("/dashboard/admin")} style={{ width: "100%", justifyContent: "center" }}>
+            <button type="button" className="btn btn-ghost u-width-100 u-justify-content-center" onClick={() => router.push("/dashboard/admin")}>
               Cancel
             </button>
 
@@ -266,16 +266,16 @@ export default function AdminNewAgentPage() {
       </form>
       {showNewVertical && (
         <Modal label="New vertical" onClose={() => setShowNewVertical(false)}>
-          <form onSubmit={handleCreateVertical} className="card" style={{ width: "min(420px, 100%)", padding: "var(--space-6)" }}>
-            <h3 style={{ font: "500 16px var(--serif)", margin: "0 0 var(--space-3)", letterSpacing: "-0.02em" }}>New vertical</h3>
-            <p className="text-muted" style={{ fontSize: 12, margin: "0 0 var(--space-4)" }}>Add a vertical that will appear for agents and campaigns.</p>
+          <form onSubmit={handleCreateVertical} className="card u-width-min-420px-100 u-padding-var-space-6">
+            <h3 className="u-font-500-16px-var-serif u-margin-0-0-var-space-3 u-letter-spacing-0-02em">New vertical</h3>
+            <p className="text-muted u-font-size-var-text-xs u-margin-0-0-var-space-4">Add a vertical that will appear for agents and campaigns.</p>
             <div className="form-group">
               <label className="form-label" htmlFor="admin-new-vertical-name">Name</label>
               <input id="admin-new-vertical-name" className="input" value={newVerticalName} onChange={(e) => setNewVerticalName(e.target.value)} placeholder="e.g. final_expense" required maxLength={100} autoFocus />
             </div>
-            <div style={{ display: "flex", gap: 8, marginTop: "var(--space-4)" }}>
-              <button type="button" className="btn btn-secondary" onClick={() => setShowNewVertical(false)} style={{ flex: 1 }}>Cancel</button>
-              <button type="submit" className="btn btn-primary" disabled={creatingVertical || !newVerticalName.trim()} style={{ flex: 1 }}>{creatingVertical ? "Creating..." : "Create"}</button>
+            <div className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-4">
+              <button type="button" className="btn btn-secondary u-flex-1" onClick={() => setShowNewVertical(false)}>Cancel</button>
+              <button type="submit" className="btn btn-primary u-flex-1" disabled={creatingVertical || !newVerticalName.trim()}>{creatingVertical ? "Creating..." : "Create"}</button>
             </div>
           </form>
         </Modal>

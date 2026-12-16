@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import { showToast } from "@/lib/use-toast";
+import { validateSignupTerms, writePendingSignupEmail } from "@/server/services/agent-onboarding";
 
 const RECAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ?? "";
 
@@ -18,9 +19,12 @@ function RegisterForm() {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [termsError, setTermsError] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const errorId = useId();
+  const termsErrorId = useId();
   const captchaRef = useRef<HTMLDivElement | null>(null);
   const captchaWidget = useRef<number | null>(null);
 
@@ -58,6 +62,16 @@ function RegisterForm() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError("");
+    setTermsError("");
+    // Terms + Privacy are a hard gate: enforced in the handler (the form is
+    // noValidate), with an accessible inline error.
+    const terms = validateSignupTerms(termsAccepted);
+    if (!terms.ok) {
+      const msg = terms.message ?? "You must accept the Terms of Service and Privacy Policy.";
+      setTermsError(msg);
+      showToast(msg, "error");
+      return;
+    }
     if (password.length < 8) {
       const msg = "Password must be at least 8 characters";
       setError(msg);
@@ -125,11 +139,13 @@ function RegisterForm() {
     if (inviteToken) {
       localStorage.setItem("pending_invite", inviteToken);
     }
+    // Step 2 (products + licensed states) needs the email it was made for.
+    writePendingSignupEmail(email.trim());
     // NOTE: no auto-create call here — there is no session yet (401) and the
     // profile is ensured where it matters: invite accept, agency create, and
     // the Take Calls "Create Agent Profile" button (all self-scoped).
-    showToast("Account created! Check your email to verify.", "success");
-    router.push("/verify");
+    showToast("Account created! Choose your products to finish.", "success");
+    router.push("/register/products");
   }
 
   const hasError = Boolean(error);
@@ -259,6 +275,41 @@ function RegisterForm() {
           </div>
         ) : null}
 
+        <div className="form-group">
+          <div className="auth-check">
+            <input
+              id="terms"
+              name="terms"
+              type="checkbox"
+              checked={termsAccepted}
+              onChange={(e) => {
+                setTermsAccepted(e.target.checked);
+                if (e.target.checked) setTermsError("");
+              }}
+              aria-invalid={termsError ? true : undefined}
+              aria-describedby={termsError ? termsErrorId : undefined}
+              aria-required="true"
+              required
+            />
+            <label className="auth-check__label" htmlFor="terms">
+              I agree to the{" "}
+              <Link href="/terms" className="text-link">
+                Terms of Service
+              </Link>{" "}
+              and the{" "}
+              <Link href="/privacy" className="text-link">
+                Privacy Policy
+              </Link>
+              .
+            </label>
+          </div>
+          {termsError && (
+            <p className="auth-error" id={termsErrorId} role="alert" aria-live="polite">
+              {termsError}
+            </p>
+          )}
+        </div>
+
         <button className="btn btn-primary" type="submit" disabled={loading} aria-busy={loading}>
           {loading ? (
             <>
@@ -270,17 +321,7 @@ function RegisterForm() {
           )}
         </button>
 
-        <p className="auth-hint" style={{ textAlign: "center" }}>
-          By continuing you agree to our{" "}
-          <Link href="/terms" className="text-link" style={{ display: "inline" }}>
-            Terms
-          </Link>{" "}
-          &amp;{" "}
-          <Link href="/privacy" className="text-link" style={{ display: "inline" }}>
-            Privacy
-          </Link>
-          .
-        </p>
+        <p className="auth-hint auth-centered">Next: pick the products you sell.</p>
       </form>
 
       <div className="auth-footer">

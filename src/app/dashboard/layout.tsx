@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COLORS } from "@/lib/ui-colors";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
@@ -12,9 +13,13 @@ import {
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { showToast, useToast } from "@/lib/use-toast";
+import { ensureAgentProfile } from "@/server/services/agent-onboarding";
 import { useSocket } from "@/lib/use-socket";
 import { PRESENCE_HEARTBEAT_MS } from "@/lib/presence";
 import Softphone from "@/components/softphone";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { Sidebar } from "@/components/ui/sidebar";
+import { NavItem } from "@/components/ui/nav-item";
 import "@/styles/dashboard.css";
 
 /** Sidebar icon per legacy nav code (expanded: icon + label, collapsed rail: icon only). */
@@ -55,7 +60,7 @@ function NotificationBadge({ membershipId }: { membershipId: string | null }) {
   }, [socket]);
 
   if (count === 0) return null;
-  return <span className="badge badge-danger" style={{ marginLeft: 6, fontSize: 9 }}>{count}</span>;
+  return <span className="badge badge-danger u-margin-left-6px u-font-size-var-text-xs">{count}</span>;
 }
 
 interface BellNotification {
@@ -124,7 +129,7 @@ function NotificationBell({ membershipId }: { membershipId: string | null }) {
   }
 
   return (
-    <div ref={bellRef} style={{ position: "relative" }}>
+    <div ref={bellRef} className="u-position-relative">
       <button
         type="button"
         className="btn btn-sm"
@@ -137,38 +142,38 @@ function NotificationBell({ membershipId }: { membershipId: string | null }) {
       >
         <Bell size={16} aria-hidden />
         {unread > 0 && (
-          <span className="badge badge-danger" style={{ position: "absolute", top: -6, right: -6, fontSize: 9, minWidth: 18, height: 18, display: "grid", placeItems: "center", borderRadius: 9999 }}>
+          <span className="badge badge-danger" style={{ position: "absolute", top: -6, right: -6, fontSize: 13, minWidth: 18, height: 18, display: "grid", placeItems: "center", borderRadius: 9999 }}>
             {unread > 99 ? "99+" : unread}
           </span>
         )}
       </button>
       {open && (
-        <div className="card" style={{ position: "absolute", top: 44, right: 0, width: 340, maxWidth: "calc(100vw - 32px)", padding: 0, overflow: "hidden" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 14px", borderBottom: "1px solid var(--line)" }}>
-            <strong style={{ fontSize: 13 }}>Notifications</strong>
-            {unread > 0 && <button type="button" className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={markAllRead}>Mark all read</button>}
+        <div className="card u-position-absolute u-top-44px u-right-0 u-width-340px u-max-width-calc-100vw-32px u-padding-0 u-overflow-hidden">
+          <div className="u-display-flex u-align-items-center u-justify-content-space-between u-padding-12px-14px u-border-bottom-1px-solid-var-line">
+            <strong className="u-font-size-var-text-xs">Notifications</strong>
+            {unread > 0 && <button type="button" className="btn btn-ghost btn-sm u-font-size-var-text-xs" onClick={markAllRead}>Mark all read</button>}
           </div>
-          <div style={{ maxHeight: 360, overflowY: "auto" }}>
+          <div className="u-max-height-360px u-overflow-y-auto">
             {latest.length === 0 ? (
-              <p className="text-muted" style={{ fontSize: 12, padding: "16px 14px", margin: 0 }}>No notifications yet.</p>
+              <p className="text-muted u-font-size-var-text-xs u-padding-16px-14px u-margin-0">No notifications yet.</p>
             ) : (
               latest.map((n) => (
                 <button
                   key={n.id}
                   type="button"
                   onClick={() => { if (!n.dispatched_at) void markRead(n.id); }}
-                  style={{ display: "flex", gap: 10, width: "100%", textAlign: "left", padding: "10px 14px", background: n.dispatched_at ? "transparent" : "rgba(168,85,247,0.07)", border: "none", borderBottom: "1px solid var(--line)", cursor: "pointer", color: "var(--ink)" }}
+                  style={{ display: "flex", gap: 10, width: "100%", textAlign: "left", padding: "10px 14px", background: n.dispatched_at ? "transparent" : UI_COLORS.value_qu3c2z, border: "none", borderBottom: "1px solid var(--line)", cursor: "pointer", color: "var(--ink)" }}
                 >
                   <span style={{ width: 8, height: 8, borderRadius: "50%", marginTop: 5, flexShrink: 0, background: n.dispatched_at ? "var(--line)" : "var(--cyan)" }} />
-                  <span style={{ minWidth: 0 }}>
-                    <span style={{ display: "block", fontSize: 12, fontWeight: n.dispatched_at ? 400 : 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{summary(n)}</span>
-                    <span className="text-muted" style={{ display: "block", fontSize: 10, marginTop: 2 }}>{n.topic} · {new Date(n.occurred_at).toLocaleString()}</span>
+                  <span className="u-min-width-0">
+                    <span style={{ display: "block", fontSize: 13, fontWeight: n.dispatched_at ? 400 : 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{summary(n)}</span>
+                    <span className="text-muted u-display-block u-font-size-var-text-xs u-margin-top-2px">{n.topic} · {new Date(n.occurred_at).toLocaleString()}</span>
                   </span>
                 </button>
               ))
             )}
           </div>
-          <Link href="/dashboard/notifications" onClick={() => setOpen(false)} className="btn btn-ghost btn-sm" style={{ width: "100%", justifyContent: "center", borderRadius: 0, borderTop: "1px solid var(--line)" }}>
+          <Link href="/dashboard/notifications" onClick={() => setOpen(false)} className="btn btn-ghost btn-sm u-width-100 u-justify-content-center u-border-radius-0 u-border-top-1px-solid-var-line">
             View all →
           </Link>
         </div>
@@ -205,7 +210,7 @@ function TopActions({
     borderRadius: 9999,
     height: 36,
     padding: "0 12px",
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: 700,
     background: "transparent",
     border: "1px solid transparent",
@@ -214,7 +219,7 @@ function TopActions({
     whiteSpace: "nowrap",
   };
   return (
-    <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
+    <div className="u-display-flex u-gap-var-space-1 u-align-items-center">
       {showOnline && (
         <button
           type="button"
@@ -230,8 +235,8 @@ function TopActions({
               width: 8,
               height: 8,
               borderRadius: "50%",
-              background: online ? "var(--green)" : "var(--muted)",
-              boxShadow: online ? "0 0 6px var(--green)" : "none",
+              background: online ? "var(--success)" : "var(--muted)",
+              boxShadow: online ? "0 0 6px var(--success)" : "none",
             }}
           />
           {online ? <PhoneOff size={13} aria-hidden /> : <Phone size={13} aria-hidden />}
@@ -252,62 +257,97 @@ function TopActions({
 }
 
 const agentNav = [
-  { label: "Command", href: "/dashboard", icon: "01" },
+  { label: "Home", href: "/dashboard", icon: "01" },
   { label: "Take Calls", href: "/dashboard/take-calls", icon: "01b" },
-  { label: "Campaigns", href: "/dashboard/agent-campaigns", icon: "03" },
-  { label: "Book Call", href: "/dashboard/onboarding", icon: "01c" },
-  { label: "Campaign Updates", href: "/dashboard/campaign-updates", icon: "01d" },
   { label: "Calls", href: "/dashboard/calls", icon: "06" },
-  // Finance group: Keep Subscriptions + Wallet consecutive + visually grouped (billing)
-  { label: "My Wallet", href: "/dashboard/wallet/agent", icon: "07b" },
-  { label: "Subscriptions", href: "/dashboard/agents/subscription", icon: "05f" },
+  { label: "Wallet", href: "/dashboard/wallet/agent", icon: "07b" },
+  { label: "Campaigns", href: "/dashboard/agent-campaigns", icon: "03" },
   { label: "Scripts", href: "/dashboard/scripts", icon: "05c" },
-  { label: "Tutorials", href: "/dashboard/tutorials", icon: "05h" },
+  { label: "Training", href: "/dashboard/tutorials", icon: "05h" },
   { label: "Support", href: "/dashboard/support", icon: "09b" },
-  { label: "Notifications", href: "/dashboard/notifications", icon: "09" },
   { label: "Settings", href: "/dashboard/settings", icon: "10" },
-  { label: "Feature Requests", href: "/dashboard/feature-requests", icon: "11" },
 ];
 
 const adminNavGroups = [
   {
-    label: "PEOPLE", items: [
-      { label: "Agencies", href: "/dashboard/admin/agencies", icon: "04" },
-      { label: "Agents", href: "/dashboard/agents", icon: "05" },
-      { label: "Users", href: "/dashboard/admin/users", icon: "04b" },
-      { label: "Leads", href: "/dashboard/leads", icon: "02" },
+    label: "Command", items: [
+      { label: "Overview", href: "/dashboard/admin", icon: "01" },
     ]
   },
   {
-    label: "OPERATIONS", items: [
-      { label: "Campaigns", href: "/dashboard/campaigns", icon: "03" },
-      { label: "Publishers", href: "/dashboard/admin/publishers", icon: "03b" },
+    label: "Calls", items: [
       { label: "Calls", href: "/dashboard/calls", icon: "06" },
+    ]
+  },
+  {
+    label: "Campaigns", items: [
+      { label: "Campaigns", href: "/dashboard/campaigns", icon: "03" },
+    ]
+  },
+  {
+    label: "Agents", items: [
+      { label: "Agents", href: "/dashboard/agents", icon: "05" },
+    ]
+  },
+  {
+    label: "Agencies", items: [
+      { label: "Agencies", href: "/dashboard/admin/agencies", icon: "04" },
+    ]
+  },
+  {
+    label: "Publishers", items: [
+      { label: "Publishers", href: "/dashboard/admin/publishers", icon: "03b" },
+    ]
+  },
+  {
+    label: "Payments", items: [
+      { label: "Payments", href: "/dashboard/admin/payments", icon: "07c" },
+      { label: "Reconciliation", href: "/dashboard/admin/reconciliation", icon: "07c" },
+      { label: "Credits", href: "/dashboard/admin/payments?tab=credits", icon: "07" },
+      { label: "Fees", href: "/dashboard/admin/payments?tab=fees", icon: "07d" },
+      { label: "Ledger", href: "/dashboard/admin/payments?tab=ledger", icon: "07" },
+      { label: "Invoices", href: "/dashboard/admin/payments?tab=invoices", icon: "08b" },
       { label: "Disputes", href: "/dashboard/admin/disputes", icon: "06c" },
-      { label: "Recordings", href: "/dashboard/recordings", icon: "06b" },
+    ]
+  },
+  {
+    label: "Plans", items: [
+      { label: "Plans", href: "/dashboard/admin/plans", icon: "05f" },
+    ]
+  },
+  {
+    label: "Reports", items: [
+      { label: "Reports", href: "/dashboard/reports", icon: "08" },
+    ]
+  },
+  {
+    label: "Logs", items: [
+      { label: "Access Logs", href: "/dashboard/admin/logs", icon: "09" },
+    ]
+  },
+  {
+    label: "Compliance", items: [
+      { label: "Compliance", href: "/dashboard/admin/compliance", icon: "09c" },
+    ]
+  },
+  {
+    label: "Content", items: [
+      { label: "Content", href: "/dashboard/admin/cms", icon: "11b" },
       { label: "Scripts", href: "/dashboard/scripts", icon: "05c" },
       { label: "Tutorials", href: "/dashboard/tutorials", icon: "05h" },
-      { label: "Skills", href: "/dashboard/admin/skills", icon: "05e" },
     ]
   },
   {
-    label: "FINANCE", items: [
-      { label: "Plans", href: "/dashboard/admin/plans", icon: "05f" },
-      { label: "Fees", href: "/dashboard/admin/fees", icon: "05g" },
-      { label: "Revenue", href: "/dashboard/admin/revenue", icon: "08b" },
-      { label: "Payments", href: "/dashboard/admin/payments", icon: "07c" },
-      { label: "Ledger", href: "/dashboard/wallet", icon: "07" },
-    ]
-  },
-  {
-    label: "SYSTEM", items: [
-      { label: "Reports", href: "/dashboard/reports", icon: "08" },
+    label: "Support", items: [
       { label: "Support", href: "/dashboard/admin/support", icon: "09b" },
-      { label: "CMS", href: "/dashboard/admin/cms", icon: "11b" },
-      { label: "Notifications", href: "/dashboard/notifications", icon: "09" },
+    ]
+  },
+  {
+    label: "Settings", items: [
       { label: "Settings", href: "/dashboard/settings", icon: "10" },
+      { label: "Products", href: "/dashboard/settings/products", icon: "05e" },
+      { label: "Users", href: "/dashboard/admin/users", icon: "04b" },
       { label: "System Settings", href: "/dashboard/admin/settings", icon: "10b" },
-      { label: "Feature Requests", href: "/dashboard/feature-requests", icon: "11" },
     ]
   },
 ];
@@ -332,7 +372,6 @@ const AGENT_ONLY_PREFIXES = [
   "/dashboard/reports",
   "/dashboard/take-calls",
   "/dashboard/agent-campaigns",
-  "/dashboard/campaign-updates",
   "/dashboard/onboarding",
   "/dashboard/wallet",
   "/dashboard/settings",
@@ -476,11 +515,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         if (role === "agent" && !body.data.agentId && !ensuredAgentRow.current) {
           ensuredAgentRow.current = true;
           try {
-            const ensureRes = await fetch("/api/v1/agents/auto-create", { method: "POST" });
-            if (ensureRes.ok) {
-              const ensureBody = await ensureRes.json();
-              if (ensureBody.data?.id) setAgentId(ensureBody.data.id);
-            }
+            // Signup preferences (products + licensed states) are stashed by
+            // the signup wizard and applied to the lazily created agent row
+            // here. A selection made for another account is never applied.
+            const result = await ensureAgentProfile({
+              endpoint: "/api/v1/agents/auto-create",
+              signedInEmail: body.data.user?.email ?? null,
+              allowEmpty: true,
+              clearOnSuccess: true,
+            });
+            if (result.agentId) setAgentId(result.agentId);
           } catch { /* best-effort; Take Calls button covers the rest */ }
         }
         if (body.data.agentId) {
@@ -639,192 +683,135 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return pathname === href || pathname.startsWith(href + "/");
   }
 
+  /** Single brand lockup for the sidebar. Rendered ONCE by the outer
+   * <Sidebar> — the previous code rendered a second <Sidebar> inside the nav
+   * which produced the duplicated logo, duplicated section label and a
+   * floating collapse button in the middle of the rail. */
+  const sidebarBrand = (
+    <Link href="/" aria-label="Coverage Calls home" className="sidebar-brand">
+      <img src="/images/coveragecallsfinal.png" alt="Coverage Calls" className="sidebar-logo-full" />
+      <img src="/images/coveragefavicon.png" alt="Coverage Calls" className="sidebar-logo-mark" />
+    </Link>
+  );
+
+  /** Renders the nav items for the active role. The <Sidebar> chrome (brand,
+   * section label, operator, collapse toggle) is owned by the outer shell so
+   * it can never be duplicated. */
   function renderNav() {
     // Role unknown (session/server still resolving): skeleton only, never a
     // wrong-role nav. Fixes the login flash where admins briefly saw the
     // agent sidebar.
     if (!roleReady || !role) {
       return (
-        <nav aria-hidden>
-          <div className="stack" style={{ gap: 8, padding: "4px 2px" }}>
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="skeleton skeleton-text" style={{ height: 30 }} />
-            ))}
-          </div>
-        </nav>
+        <div className="stack u-gap-var-space-2 u-padding-4px-2px">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="skeleton skeleton-text u-height-30px" />
+          ))}
+        </div>
       );
     }
     if (isPublisher) {
       return (
-        <nav>
+        <>
           {publisherNav.map((item) => (
-            <Link key={item.href} className={isActive(item.href) ? "active" : ""} href={item.href} title={item.label}>
-              <NavIco code={item.icon} /><span className="nav-label">{item.label}</span>
+            <NavItem key={item.href} href={item.href} label={item.label} icon={item.icon} active={isActive(item.href)}>
               {item.href === "/dashboard/notifications" && <NotificationBadge membershipId={membershipId} />}
-            </Link>
+            </NavItem>
           ))}
-        </nav>
+        </>
       );
     }
     if (isAdmin) {
       return (
-        <nav>
-          <Link className={isActive("/dashboard") ? "active" : ""} href="/dashboard" title="Command">
-            <NavIco code="01" /><span className="nav-label">Command</span>
-          </Link>
-          {adminNavGroups.map((group) => (
-            <div key={group.label}>
-              <span className="nav-section-label">{group.label}</span>
-              {group.items.map((item) => (
-                <Link key={item.href} className={isActive(item.href) ? "active" : ""} href={item.href} title={item.label}>
-                  <NavIco code={item.icon} /><span className="nav-label">{item.label}</span>
-                  {item.href === "/dashboard/notifications" && <NotificationBadge membershipId={membershipId} />}
-                </Link>
-              ))}
-            </div>
-          ))}
-          <Link
-            className={
-              pathname.startsWith("/dashboard/admin") &&
-              !pathname.startsWith("/dashboard/admin/agencies") &&
-              !pathname.startsWith("/dashboard/admin/dispositions") &&
-              !pathname.startsWith("/dashboard/admin/skills") &&
-              !pathname.startsWith("/dashboard/admin/publishers") &&
-              !pathname.startsWith("/dashboard/admin/settings")
-                ? "active admin-link" : "admin-link"
-            }
-            href="/dashboard/admin" title="Admin Console"
-          >
-            <NavIco code="AA" /><span className="nav-label">Admin</span>
-          </Link>
-        </nav>
+        <>
+          {adminNavGroups.map((group) => {
+            // Single-item groups render as a plain link: repeating the group
+            // name as a heading above an identically named item was the main
+            // source of sidebar noise.
+            const showHeading = group.items.length > 1;
+            return (
+              <div key={group.label} className="sidebar-group">
+                {showHeading && <span className="nav-section-label">{group.label}</span>}
+                {group.items.map((item) => (
+                  <NavItem
+                    key={item.href}
+                    href={item.href}
+                    label={item.label}
+                    icon={item.icon}
+                    active={item.href === "/dashboard/admin" ? pathname === "/dashboard/admin" : isActive(item.href)}
+                  >
+                    {item.href === "/dashboard/notifications" && <NotificationBadge membershipId={membershipId} />}
+                  </NavItem>
+                ))}
+              </div>
+            );
+          })}
+        </>
       );
     }
     const financeGrouped = new Set(["/dashboard/wallet/agent", "/dashboard/agents/subscription"]);
     const financeItems = agentNav.filter((i) => financeGrouped.has(i.href));
     const mainItems = agentNav.filter((i) => !financeGrouped.has(i.href));
     return (
-      <nav>
+      <>
         {mainItems.slice(0, 5).map((item) => (
-          <Link key={item.href} className={isActive(item.href) ? "active" : ""} href={item.href} title={item.label}>
-            <NavIco code={item.icon} /><span className="nav-label">{item.label}</span>
+          <NavItem key={item.href} href={item.href} label={item.label} icon={item.icon} active={isActive(item.href)}>
             {item.href === "/dashboard/notifications" && <NotificationBadge membershipId={membershipId} />}
-          </Link>
+          </NavItem>
         ))}
-        <div style={{ margin: "8px 0", padding: "8px 6px", border: "1px solid var(--line)", borderRadius: 10, background: "rgba(168,85,247,0.06)" }}>
-          <span className="nav-section-label" style={{ marginBottom: 4, display: "block", fontSize: 9, letterSpacing: "0.12em" }}>BILLING</span>
+        <div className="sidebar-billing">
+          <span className="nav-section-label">Billing</span>
           {financeItems.map((item) => (
-            <Link key={item.href} className={isActive(item.href) ? "active" : ""} href={item.href} title={item.label} style={{ marginBottom: 2 }}>
-              <NavIco code={item.icon} /><span className="nav-label">{item.label}</span>
-            </Link>
+            <NavItem key={item.href} href={item.href} label={item.label} icon={item.icon} active={isActive(item.href)} />
           ))}
-          {isHead && (
-            <Link className={isActive("/dashboard/wallet/pool") ? "active" : ""} href="/dashboard/wallet/pool" title="Pool Wallet" style={{ marginBottom: 2 }}>
-              <NavIco code="07c" /><span className="nav-label">Pool Wallet</span>
-            </Link>
-          )}
         </div>
         {mainItems.slice(5).map((item) => (
-          <Link key={item.href} className={isActive(item.href) ? "active" : ""} href={item.href} title={item.label}>
-            <NavIco code={item.icon} /><span className="nav-label">{item.label}</span>
+          <NavItem key={item.href} href={item.href} label={item.label} icon={item.icon} active={isActive(item.href)}>
             {item.href === "/dashboard/notifications" && <NotificationBadge membershipId={membershipId} />}
-          </Link>
+          </NavItem>
         ))}
-      </nav>
+      </>
+    );
+  }
+
+  function renderOperator() {
+    return (
+      <button
+        className="operator-trigger"
+        onClick={() => setDropdownOpen(!dropdownOpen)}
+        aria-haspopup="true"
+        aria-expanded={dropdownOpen}
+      >
+        <span className="avatar">{initials}</span>
+        <div>
+          <strong>{user?.name ?? "Operator"}</strong>
+          <small>{user?.email ?? ""}</small>
+        </div>
+        <span className="online-dot" style={{ background: agentAvailability === "available" ? "var(--accent)" : "var(--muted)" }} />
+        <span className={`chevron${dropdownOpen ? " open" : ""}`}>▾</span>
+      </button>
     );
   }
 
   return (
-    <div className="console" data-role={isAdmin ? "admin" : isPublisher ? "publisher" : "agent"} style={{position:"relative"}}>
-      <div aria-hidden style={{position:"absolute", inset:"0 0 auto 0", height:1, background:"linear-gradient(90deg, transparent, rgba(168,85,247,.22), transparent)", pointerEvents:"none"}} />
-      <aside className={sidebarCollapsed ? "sidebar sidebar--collapsed" : "sidebar"}>
-        <div className="sidebar-top">
-          <Link href="/" aria-label="Coverage Calls home" className="sidebar-brand" style={{ display: "inline-flex", alignItems: "center", padding: "0 10px" }}>
-            <img src="/images/coveragecallsfinal.png" alt="Coverage Calls" className="sidebar-logo-full" style={{ height: 28, width: "auto", objectFit: "contain", display: "block" }} />
-            <img src="/images/coveragefavicon.png" alt="Coverage Calls" className="sidebar-logo-mark" style={{ height: 32, width: 32, objectFit: "contain", display: "none" }} />
-          </Link>
-          <button
-            type="button"
-            className="sidebar-collapse-btn"
-            onClick={toggleSidebar}
-            aria-expanded={!sidebarCollapsed}
-            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            {sidebarCollapsed ? "»" : "«"}
-          </button>
-        </div>
-        <p className="agency">{!roleReady || !role ? "CONSOLE" : isAdmin ? "ADMIN CONSOLE" : isPublisher ? "PUBLISHER PORTAL" : "OPERATIONS CONSOLE"}</p>
+    <div className="console u-position-relative" data-role={isAdmin ? "admin" : isPublisher ? "publisher" : "agent"}>
+      <div aria-hidden className="console-topline" />
+      <Sidebar
+        collapsed={sidebarCollapsed}
+        onToggle={toggleSidebar}
+        brand={sidebarBrand}
+        agencyLabel={!roleReady || !role ? "Console" : isAdmin ? "Admin Console" : isPublisher ? "Publisher Portal" : "Operations Console"}
+        operator={renderOperator()}
+      >
         {renderNav()}
-        <div className="operator" ref={dropdownRef}>
-          <button
-            className="operator-trigger"
-            onClick={() => setDropdownOpen(!dropdownOpen)}
-            aria-haspopup="true"
-            aria-expanded={dropdownOpen}
-          >
-            <span className="avatar">{initials}</span>
-            <div>
-              <strong>{user?.name ?? "Operator"}</strong>
-              <small>{user?.email ?? ""}</small>
-            </div>
-            <span className="online-dot" style={{ background: agentAvailability === "available" ? "var(--accent)" : "var(--muted)" }} />
-            <span className={`chevron${dropdownOpen ? " open" : ""}`}>&#9662;</span>
-          </button>
-          {dropdownOpen && (
-            <div className="operator-dropdown">
-              <div className="dropdown-header">
-                <span className="avatar">{initials}</span>
-                <div>
-                  <strong>{user?.name ?? "Operator"}</strong>
-                  <small>{user?.email ?? ""}</small>
-                  {role && <span className="badge" style={{ marginTop: 4, fontSize: 9, textTransform: "uppercase" }}>{isHead ? "agency head" : role}</span>}
-                </div>
-              </div>
-                {!isAdmin && !isPublisher && (
-                <div className="dropdown-availability">
-                  <span className="online-dot" style={{ background: agentAvailability === "available" ? "var(--accent)" : "var(--muted)", width: 8, height: 8 }} />
-                  <span style={{ fontSize: 12 }}>{agentAvailability === "available" ? "Online" : "Offline"}</span>
-                    <button
-                      className="btn btn-sm"
-                      style={{ marginLeft: "auto", fontSize: 10 }}
-                      disabled={availToggling || !agentId}
-                      onClick={toggleAvailability}
-                    >
-                      {availToggling ? "..." : agentAvailability === "available" ? "Go Offline" : "Go Online"}
-                    </button>
-                </div>
-                )}
-              <button className="dropdown-item" onClick={handleSignOut}>
-                Sign out
-              </button>
-            </div>
-          )}
-        </div>
-      </aside>
+      </Sidebar>
       <section className="console-main">
         {children}
       </section>
       {/* Single header capsule (all dashboards): online toggle + logout + bell
           share one pill background instead of three floating buttons. */}
       {user && (
-        <div
-          style={{
-            position: "fixed",
-            top: 14,
-            right: 16,
-            zIndex: 9000,
-            display: "flex",
-            alignItems: "center",
-            gap: 2,
-            background: "rgba(20,12,40,0.88)",
-            border: "1px solid var(--line)",
-            borderRadius: 9999,
-            padding: "4px 6px",
-            backdropFilter: "blur(12px)",
-            boxShadow: "0 8px 28px rgba(0,0,0,0.45)",
-          }}
-        >
+        <div className="console-actions">
           <TopActions
             showOnline={!isAdmin && !isPublisher}
             agentId={agentId}
@@ -834,6 +821,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             onSignOut={handleSignOut}
           />
           <NotificationBell membershipId={membershipId} />
+          <ThemeToggle />
         </div>
       )}
       {!isAdmin && !isPublisher && <Softphone membershipId={membershipId} agentId={agentId} />}

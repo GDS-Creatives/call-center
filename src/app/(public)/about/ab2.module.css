@@ -6,6 +6,14 @@
 
 /* Ambient Canvas Wrapper */
 .ambient-wrapper {
+  /* About-page scoped palette (values mirror src/styles/tokens.css homepage tones) */
+  --bg-dark: #080510;
+  --purple-light: #c084fc;
+  --purple-soft: #a855f7;
+  --text-white: #fafafc;
+  --text-muted: #b8aecb;
+  --text-lavender: #ddd6fe;
+  --font-script: Georgia, "Times New Roman", serif;
   position: relative;
   width: 100%;
   min-height: 100vh;

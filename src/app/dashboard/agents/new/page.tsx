@@ -79,10 +79,10 @@ export default function NewAgentPage() {
       </div>
 
       <form onSubmit={handleSubmit}>
-        <div className="split" style={{ gap: "var(--space-6)" } as React.CSSProperties}>
-          <div className="stack" style={{ flex: 2, gap: "var(--space-5)" }}>
+        <div className="split u-gap-var-space-6">
+          <div className="stack u-flex-2 u-gap-var-space-5">
             <section className="card card--form">
-              <h2 style={{ font: "500 18px var(--serif)", margin: 0, letterSpacing: "-0.03em" }}>Agent Email</h2>
+              <h2 className="u-font-500-18px-var-serif u-margin-0 u-letter-spacing-0-03em">Agent Email</h2>
               <div className="form-group">
                 <label className="form-label" htmlFor="email">Email address</label>
                 <input
@@ -95,43 +95,43 @@ export default function NewAgentPage() {
                   required
                   autoComplete="off"
                 />
-                <span className="text-muted text-mono-sm" style={{ fontSize: 10, marginTop: 4, display: "block" }}>
+                <span className="text-muted text-mono-sm u-font-size-var-text-xs u-margin-top-var-space-1 u-display-block">
                   An invite email will be sent to this address.
                 </span>
               </div>
             </section>
 
             <section className="card card--form">
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
-                <h2 style={{ font: "500 18px var(--serif)", margin: 0, letterSpacing: "-0.03em" }}>Vertical</h2>
+              <div className="u-display-flex u-align-items-center u-justify-content-space-between u-margin-bottom-var-space-1">
+                <h2 className="u-font-500-18px-var-serif u-margin-0 u-letter-spacing-0-03em">Vertical</h2>
                 <button type="button" className="btn btn-sm btn-secondary" onClick={() => setShowNewVertical(true)}>+ New vertical</button>
               </div>
               <div className="form-group">
                 <label className="form-label">Select vertical for this agent</label>
-                <div className="stack-h" style={{ gap: 8, flexWrap: "wrap", marginTop: 4 }}>
+                <div className="stack-h u-gap-var-space-2 u-flex-wrap-wrap u-margin-top-var-space-1">
                   {SKILL_OPTIONS.map((s) => (
                     <button
                       key={s}
                       type="button"
                       className={skills.includes(s) ? "badge badge-success" : "badge"}
                       onClick={() => toggleSkill(s)}
-                      style={{ cursor: "pointer", border: 0, fontFamily: "var(--mono)", fontSize: 10 }}
+                      style={{ cursor: "pointer", border: 0, fontFamily: "var(--mono)", fontSize: 13 }}
                     >
                       {s}
                     </button>
                   ))}
-                  {SKILL_OPTIONS.length === 0 && <span className="text-muted text-mono-sm" style={{ fontSize: 11 }}>No verticals yet — add one.</span>}
+                  {SKILL_OPTIONS.length === 0 && <span className="text-muted text-mono-sm u-font-size-var-text-xs">No verticals yet — add one.</span>}
                 </div>
-                <span className="text-muted text-mono-sm" style={{ fontSize: 10, marginTop: 6, display: "block" }}>
+                <span className="text-muted text-mono-sm u-font-size-var-text-xs u-margin-top-6px u-display-block">
                   Vertical can also be changed after the agent registers.
                 </span>
               </div>
             </section>
           </div>
 
-          <div className="stack" style={{ flex: 1, gap: "var(--space-4)" }}>
+          <div className="stack u-flex-1 u-gap-var-space-4">
             <section className="card card--form">
-              <h2 style={{ font: "500 18px var(--serif)", margin: 0, letterSpacing: "-0.03em" }}>Summary</h2>
+              <h2 className="u-font-500-18px-var-serif u-margin-0 u-letter-spacing-0-03em">Summary</h2>
               <dl className="data-list">
                 <dt>Email</dt>
                 <dd className="text-mono-sm">{email || "—"}</dd>
@@ -140,11 +140,11 @@ export default function NewAgentPage() {
               </dl>
             </section>
 
-            <button className="btn btn-primary" type="submit" disabled={saving || !email} style={{ width: "100%", justifyContent: "center" }}>
+            <button className="btn btn-primary u-width-100 u-justify-content-center" type="submit" disabled={saving || !email}>
               {saving ? <span className="spinner" /> : "Send invite"}
             </button>
 
-            <button type="button" className="btn btn-secondary" onClick={() => router.push("/dashboard/agents")} style={{ width: "100%", justifyContent: "center" }}>
+            <button type="button" className="btn btn-secondary u-width-100 u-justify-content-center" onClick={() => router.push("/dashboard/agents")}>
               Cancel
             </button>
           </div>
@@ -152,16 +152,16 @@ export default function NewAgentPage() {
       </form>
       {showNewVertical && (
         <Modal label="New vertical" onClose={() => setShowNewVertical(false)}>
-          <form onSubmit={handleCreateVertical} className="card" style={{ width: "min(420px, 100%)", padding: "var(--space-6)" }}>
-            <h3 style={{ font: "500 16px var(--serif)", margin: "0 0 var(--space-3)", letterSpacing: "-0.02em" }}>New vertical</h3>
-            <p className="text-muted" style={{ fontSize: 12, margin: "0 0 var(--space-4)" }}>Add a vertical that will appear as a selectable badge for agents and campaigns.</p>
+          <form onSubmit={handleCreateVertical} className="card u-width-min-420px-100 u-padding-var-space-6">
+            <h3 className="u-font-500-16px-var-serif u-margin-0-0-var-space-3 u-letter-spacing-0-02em">New vertical</h3>
+            <p className="text-muted u-font-size-var-text-xs u-margin-0-0-var-space-4">Add a vertical that will appear as a selectable badge for agents and campaigns.</p>
             <div className="form-group">
               <label className="form-label" htmlFor="new-vertical-name">Name</label>
               <input id="new-vertical-name" className="input" value={newVerticalName} onChange={(e) => setNewVerticalName(e.target.value)} placeholder="e.g. final_expense" required maxLength={100} autoFocus />
             </div>
-            <div style={{ display: "flex", gap: 8, marginTop: "var(--space-4)" }}>
-              <button type="button" className="btn btn-secondary" onClick={() => setShowNewVertical(false)} style={{ flex: 1 }}>Cancel</button>
-              <button type="submit" className="btn btn-primary" disabled={creatingVertical || !newVerticalName.trim()} style={{ flex: 1 }}>{creatingVertical ? "Creating..." : "Create"}</button>
+            <div className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-4">
+              <button type="button" className="btn btn-secondary u-flex-1" onClick={() => setShowNewVertical(false)}>Cancel</button>
+              <button type="submit" className="btn btn-primary u-flex-1" disabled={creatingVertical || !newVerticalName.trim()}>{creatingVertical ? "Creating..." : "Create"}</button>
             </div>
           </form>
         </Modal>

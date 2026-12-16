@@ -183,7 +183,7 @@ function AdminDispositionsInner() {
       render: (d) => {
         const name = agentMap[d.agent_id];
         return (
-          <span title={d.agent_id} style={{ fontWeight: 500 }}>
+          <span title={d.agent_id} className="u-font-weight-500">
             {name ?? d.agent_id.slice(0, 8)}
           </span>
         );
@@ -238,7 +238,7 @@ function AdminDispositionsInner() {
   if (loading)
     return (
       <div className="dashboard-page">
-        <div className="stack" style={{ gap: 12 }}>
+        <div className="stack u-gap-var-space-3">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="skeleton skeleton-text" />
           ))}
@@ -256,14 +256,14 @@ function AdminDispositionsInner() {
           <h1>Dispositions</h1>
         </div>
       </div>
-      <div className="filter-bar" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+      <div className="filter-bar u-display-flex u-gap-var-space-2 u-flex-wrap-wrap u-align-items-center">
         <button className={`btn btn-sm ${tab === "pending" ? "btn-primary" : "btn-secondary"}`} onClick={() => handleTabChange("pending")}>
           Pending Review
         </button>
         <button className={`btn btn-sm ${tab === "all" ? "btn-primary" : "btn-secondary"}`} onClick={() => handleTabChange("all")}>
           All
         </button>
-        <select className="input" value={outcomeFilter} onChange={(e) => handleOutcomeChange(e.target.value)} style={{ maxWidth: 180 }}>
+        <select className="input u-max-width-180px" value={outcomeFilter} onChange={(e) => handleOutcomeChange(e.target.value)}>
           <option value="">All outcomes</option>
           {Object.entries(OUTCOME_LABELS).map(([v, label]) => (
             <option key={v} value={v}>
@@ -271,7 +271,7 @@ function AdminDispositionsInner() {
             </option>
           ))}
         </select>
-        <div style={{ position: "relative", flex: "1 1 200px", maxWidth: 300 }}>
+        <div className="u-position-relative u-flex-1-1-200px u-max-width-300px">
           <input
             className="input"
             placeholder="Search agent, call, outcome, notes…"
@@ -283,54 +283,54 @@ function AdminDispositionsInner() {
             <button
               onClick={() => setSearchInput("")}
               aria-label="Clear search"
-              style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "var(--muted)", fontSize: 16 }}
+              className="u-position-absolute u-right-8px u-top-50 u-transform-translatey-50 u-background-none u-border-none u-cursor-pointer u-color-var-muted u-font-size-var-text-md"
             >
               ×
             </button>
           )}
         </div>
-        <span className="text-mono-sm" style={{ marginLeft: "auto" }}>
+        <span className="text-mono-sm u-margin-left-auto">
           {filtered.length} result(s){filtered.length > PAGE_SIZE ? ` — page ${safePage}/${totalPages}` : ""}
         </span>
       </div>
 
-      <div className="card" style={{ display: "flex", gap: "var(--space-5)", flexWrap: "wrap", padding: "var(--space-4)", marginTop: "var(--space-3)" }}>
+      <div className="card u-display-flex u-gap-var-space-5 u-flex-wrap-wrap u-padding-var-space-4 u-margin-top-var-space-3">
         <div>
-          <span className="text-muted" style={{ fontSize: 11 }}>
+          <span className="text-muted u-font-size-var-text-xs">
             Pending
           </span>
-          <p style={{ font: "500 24px/1 var(--mono)", color: "var(--orange)" }}>{summary.pending}</p>
+          <p className="u-font-500-24px-1-var-mono u-color-var-orange">{summary.pending}</p>
         </div>
         <div>
-          <span className="text-muted" style={{ fontSize: 11 }}>
+          <span className="text-muted u-font-size-var-text-xs">
             Confirmed
           </span>
-          <p style={{ font: "500 24px/1 var(--mono)", color: "var(--accent)" }}>{summary.confirmed}</p>
+          <p className="u-font-500-24px-1-var-mono u-color-var-accent">{summary.confirmed}</p>
         </div>
-        <div style={{ flex: 1, minWidth: 200 }}>
-          <span className="text-muted" style={{ fontSize: 11 }}>
+        <div className="u-flex-1 u-min-width-200px">
+          <span className="text-muted u-font-size-var-text-xs">
             Per-agent
           </span>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
+          <div className="u-display-flex u-gap-var-space-2 u-flex-wrap-wrap u-margin-top-var-space-1">
             {Object.entries(summary.perAgent)
               .slice(0, 6)
               .map(([key, s]) => (
-                <span key={key} className="badge" style={{ fontSize: 10 }} title={key}>
+                <span key={key} className="badge u-font-size-var-text-xs" title={key}>
                   {key}: {s.sold}/{s.total}
                   {s.pending > 0 ? ` (${s.pending}⏳)` : ""}
                 </span>
               ))}
-            {Object.keys(summary.perAgent).length === 0 && <span className="text-muted" style={{ fontSize: 11 }}>—</span>}
+            {Object.keys(summary.perAgent).length === 0 && <span className="text-muted u-font-size-var-text-xs">—</span>}
           </div>
         </div>
       </div>
 
       {filtered.length === 0 ? (
-        <p className="text-muted" style={{ marginTop: "var(--space-4)" }}>
+        <p className="text-muted u-margin-top-var-space-4">
           {debouncedQ || outcomeFilter ? `No dispositions match your filter.` : "No dispositions found."}
         </p>
       ) : (
-        <div style={{ marginTop: "var(--space-4)" }}>
+        <div className="u-margin-top-var-space-4">
           <DataTable
             columns={columns}
             data={paged}
@@ -352,7 +352,7 @@ function AdminDispositionsInner() {
 
 export default function AdminDispositionsPage() {
   return (
-    <Suspense fallback={<div className="dashboard-page"><div className="skeleton skeleton-text" style={{ height: 18, width: 200 }} /></div>}>
+    <Suspense fallback={<div className="dashboard-page"><div className="skeleton skeleton-text u-height-18px u-width-200px" /></div>}>
       <AdminDispositionsInner />
     </Suspense>
   );

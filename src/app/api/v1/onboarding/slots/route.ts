@@ -31,7 +31,7 @@ export const GET = apiHandler(async (req, context: any) => {
     idx++;
   }
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
-  const rows = await query<any>(`SELECT s.*, (SELECT COUNT(*)::int FROM app.onboarding_bookings b WHERE b.slot_id = s.id AND b.status != 'cancelled') as booked_count FROM app.onboarding_slots s ${where} ORDER BY date ASC, start_time ASC`, params);
+  const rows = await query<any>(`SELECT s.id, s.agency_id, to_char(s.date, 'YYYY-MM-DD') AS date, s.start_time::text AS start_time, s.end_time::text AS end_time, s.capacity, s.is_active, s.created_at, (SELECT COUNT(*)::int FROM app.onboarding_bookings b WHERE b.slot_id = s.id AND b.status != 'cancelled') as booked_count FROM app.onboarding_slots s ${where} ORDER BY s.date ASC, s.start_time ASC`, params);
   return ok(rows);
 }, { resource: "settings", action: "view" });
 

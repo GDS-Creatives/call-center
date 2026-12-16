@@ -1,0 +1,6 @@
+{
+  "inlineStyleCount": 266,
+  "created": "2026-12-05",
+  "updated": "2026-12-08",
+  "note": "Baseline measured with recursive Node.js walker (more accurate than PowerShell -Depth 2). Lowered from 1899 to 266 after the AST codemod (1,588 static style attributes converted to utility classes). Goal: drive to 0 over time. Hex/rgba and font-size checks are enforced for new code going forward."
+}

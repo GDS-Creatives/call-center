@@ -16,7 +16,7 @@ const fmtDate = (d: string) => {
   try { const dt = new Date(d); return `${dt.getMonth() + 1}/${dt.getDate()}`; } catch { return d.slice(5, 10); }
 };
 
-const tooltipStyle = { background: "#0d1714", border: "1px solid #1e2d26", borderRadius: 8, fontSize: 12, color: "#e6f0ec" };
+const tooltipStyle = { background: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "var(--radius-card)", fontSize: 13, color: "var(--chart-tooltip-text)" };
 
 export default function AdminHomeCharts({ volume, revenue, conversion, duration }: {
   volume: VolPoint[]; revenue: RevPoint[]; conversion: ConvPoint[]; duration: DurPoint[];
@@ -54,10 +54,10 @@ export default function AdminHomeCharts({ volume, revenue, conversion, duration 
         <div className="admin-chart-card">
           <span className="admin-chart-label">Call Volume · 7d</span>
           <span className="admin-chart-value">{volume.reduce((a, b) => a + b.count, 0)}</span>
-          <span className="text-mono-sm" style={{ fontSize: 10, color: "var(--muted)" }}>{hasVolume ? "trend last 7 days" : "no data yet"}</span>
+          <span className="text-mono-sm" style={{ fontSize: 13, color: "var(--muted)" }}>{hasVolume ? "trend last 7 days" : "no data yet"}</span>
           <ResponsiveContainer width="100%" height={72}>
             <AreaChart data={volTrend} margin={{ left: 0, right: 0, top: 6, bottom: 0 }}>
-              <Tooltip contentStyle={tooltipStyle} labelStyle={{ color: "#9ab0a8" }} />
+              <Tooltip contentStyle={tooltipStyle} labelStyle={{ color: "var(--chart-axis-text)" }} />
               <Area type="monotone" dataKey="count" stroke="#06B6D4" strokeWidth={1.8} fill="rgba(6,182,214,0.16)" dot={false} activeDot={{ r: 3 }} animationDuration={1100} animationBegin={0} animationEasing="ease-out" />
             </AreaChart>
           </ResponsiveContainer>
@@ -65,10 +65,10 @@ export default function AdminHomeCharts({ volume, revenue, conversion, duration 
         <div className="admin-chart-card">
           <span className="admin-chart-label">Revenue · 7d</span>
           <span className="admin-chart-value">${(revenue.reduce((a, b) => a + b.revenue_cents, 0) / 100).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
-          <span className="text-mono-sm" style={{ fontSize: 10, color: "var(--muted)" }}>{hasRevenue ? "paid invoices" : "no revenue yet"}</span>
+          <span className="text-mono-sm" style={{ fontSize: 13, color: "var(--muted)" }}>{hasRevenue ? "paid invoices" : "no revenue yet"}</span>
           <ResponsiveContainer width="100%" height={72}>
             <LineChart data={revTrend} margin={{ left: 0, right: 0, top: 6, bottom: 0 }}>
-              <Tooltip contentStyle={tooltipStyle} labelStyle={{ color: "#9ab0a8" }} formatter={(v: unknown) => [`$${String(v)}`, "Revenue"] as [string, string]} />
+              <Tooltip contentStyle={tooltipStyle} labelStyle={{ color: "var(--chart-axis-text)" }} formatter={(v: unknown) => [`$${String(v)}`, "Revenue"] as [string, string]} />
               <Line type="monotone" dataKey="revenue" stroke="#10B981" strokeWidth={2} dot={{ r: 2, strokeWidth: 0, fill: "#10B981" }} activeDot={{ r: 4 }} animationDuration={1200} animationBegin={120} animationEasing="ease-out" />
             </LineChart>
           </ResponsiveContainer>
@@ -76,7 +76,7 @@ export default function AdminHomeCharts({ volume, revenue, conversion, duration 
         <div className="admin-chart-card">
           <span className="admin-chart-label">Conversion · 7d</span>
           <span className="admin-chart-value">{conversion.length > 0 ? `${conversion.at(-1)?.conversion_rate ?? 0}%` : "—"}</span>
-          <span className="text-mono-sm" style={{ fontSize: 10, color: "var(--muted)" }}>connected / total</span>
+          <span className="text-mono-sm" style={{ fontSize: 13, color: "var(--muted)" }}>connected / total</span>
           <ResponsiveContainer width="100%" height={72}>
             <BarChart data={convTrend} margin={{ left: 0, right: 0, top: 6, bottom: 0 }} barCategoryGap="32%">
               <Tooltip contentStyle={tooltipStyle} formatter={(v: unknown) => [`${String(v)}%`, "Rate"] as [string, string]} />
@@ -87,7 +87,7 @@ export default function AdminHomeCharts({ volume, revenue, conversion, duration 
         <div className="admin-chart-card">
           <span className="admin-chart-label">Avg Duration · 7d</span>
           <span className="admin-chart-value">{duration.length > 0 ? `${Math.round(duration.reduce((a, b) => a + b.avg_seconds, 0) / Math.max(1, duration.length))}s` : "—"}</span>
-          <span className="text-mono-sm" style={{ fontSize: 10, color: "var(--muted)" }}>avg seconds</span>
+          <span className="text-mono-sm" style={{ fontSize: 13, color: "var(--muted)" }}>avg seconds</span>
           <ResponsiveContainer width="100%" height={72}>
             <LineChart data={durTrend} margin={{ left: 0, right: 0, top: 6, bottom: 0 }}>
               <Tooltip contentStyle={tooltipStyle} formatter={(v: unknown) => [`${String(v)}s`, "Avg"] as [string, string]} />
@@ -105,16 +105,16 @@ export default function AdminHomeCharts({ volume, revenue, conversion, duration 
               <span className="admin-chart-label">Revenue trend</span>
               <h3 style={{ margin: "2px 0 0", font: "600 14px var(--sans)", letterSpacing: "-0.02em" }}>Paid revenue · last 7 days</h3>
             </div>
-            <span className="badge badge-success" style={{ fontSize: 11 }}>{hasRevenue ? "live" : "no data"}</span>
+            <span className="badge badge-success" style={{ fontSize: 13 }}>{hasRevenue ? "live" : "no data"}</span>
           </div>
           {revTrend.length === 0 || !hasRevenue ? (
-            <div className="empty-state" style={{ padding: "28px 0", minHeight: 180, display: "grid", placeItems: "center" }}><p className="text-muted" style={{ fontSize: 12 }}>No revenue in last 7 days — chart will animate once invoices are paid.</p></div>
+            <div className="empty-state" style={{ padding: "28px 0", minHeight: 180, display: "grid", placeItems: "center" }}><p className="text-muted" style={{ fontSize: 13 }}>No revenue in last 7 days — chart will animate once invoices are paid.</p></div>
           ) : (
             <ResponsiveContainer width="100%" height={200}>
               <AreaChart data={revTrend} margin={{ left: 0, right: 8, top: 10, bottom: 0 }}>
-                <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
-                <XAxis dataKey="date" tick={{ fontSize: 10, fill: "#8a9791" }} tickLine={false} axisLine={false} />
-                <YAxis tick={{ fontSize: 10, fill: "#8a9791" }} tickLine={false} axisLine={false} width={36} />
+                <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
+                <XAxis dataKey="date" tick={{ fontSize: 13, fill: "var(--chart-axis-text)" }} tickLine={false} axisLine={false} />
+                <YAxis tick={{ fontSize: 13, fill: "var(--chart-axis-text)" }} tickLine={false} axisLine={false} width={36} />
                 <Tooltip contentStyle={tooltipStyle} formatter={(v: unknown) => [`$${String(v)}`, "Revenue"] as [string, string]} />
                 <Area type="monotone" dataKey="revenue" stroke="#10B981" strokeWidth={2.2} fill="rgba(16,185,129,0.14)" dot={{ r: 2.5, fill: "#10B981", strokeWidth: 0 }} activeDot={{ r: 5 }} animationDuration={1300} animationBegin={100} animationEasing="ease-out" />
               </AreaChart>
@@ -128,10 +128,10 @@ export default function AdminHomeCharts({ volume, revenue, conversion, duration 
               <span className="admin-chart-label">Call states</span>
               <h3 style={{ margin: "2px 0 0", font: "600 14px var(--sans)", letterSpacing: "-0.02em" }}>Distribution · recent 80 calls</h3>
             </div>
-            <span className="text-mono-sm" style={{ fontSize: 10, color: "var(--muted)" }}>{pieData.reduce((a, b) => a + b.value, 0) || 0} calls</span>
+            <span className="text-mono-sm" style={{ fontSize: 13, color: "var(--muted)" }}>{pieData.reduce((a, b) => a + b.value, 0) || 0} calls</span>
           </div>
           {pieData.length === 0 ? (
-            <div className="empty-state" style={{ padding: "28px 0", minHeight: 180, display: "grid", placeItems: "center" }}><p className="text-muted" style={{ fontSize: 12 }}>No calls yet — pie will animate on first inbound.</p></div>
+            <div className="empty-state" style={{ padding: "28px 0", minHeight: 180, display: "grid", placeItems: "center" }}><p className="text-muted" style={{ fontSize: 13 }}>No calls yet — pie will animate on first inbound.</p></div>
           ) : (
             <ResponsiveContainer width="100%" height={200}>
               <PieChart>
@@ -145,7 +145,7 @@ export default function AdminHomeCharts({ volume, revenue, conversion, duration 
           {pieData.length > 0 && (
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
               {pieData.map((d, i) => (
-                <span key={d.name} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11, color: "var(--muted)" }}>
+                <span key={d.name} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--muted)" }}>
                   <i style={{ width: 8, height: 8, borderRadius: 2, background: PIE_COLORS[i % PIE_COLORS.length], display: "inline-block" }} />{d.name} · {d.value}
                 </span>
               ))}

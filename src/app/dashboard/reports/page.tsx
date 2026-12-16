@@ -97,7 +97,7 @@ function ReportsInner() {
     router.replace(qs ? `?${qs}` : "?", { scroll: false });
   }, [days, router, searchParams]);
 
-  if (loading) return <div className="dashboard-page"><div className="stack" style={{ gap: 12 }}>{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" style={{ height: 80 }} />)}</div></div>;
+  if (loading) return <div className="dashboard-page"><div className="stack u-gap-var-space-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text u-height-80px" />)}</div></div>;
 
   return (
     <div className="dashboard-page">
@@ -106,10 +106,10 @@ function ReportsInner() {
           <p className="eyebrow"><i /> ANALYTICS / REPORTS</p>
           <h1>Reports</h1>
         </div>
-        <div className="filter-bar filter-bar--plain" style={{ flex: "0 1 auto", padding: 0, background: "transparent", border: 0, gap: 12 }}>
+        <div className="filter-bar filter-bar--plain u-flex-0-1-auto u-padding-0 u-background-transparent u-border-0 u-gap-var-space-3">
           <div className="filter-bar__group">
-            <label className="text-mono-sm" style={{ color: "var(--muted)", whiteSpace: "nowrap" }}>Range</label>
-            <select className="select" value={days} onChange={(e) => setDays(Number(e.target.value))} style={{ minWidth: 140 }}>
+            <label className="text-mono-sm u-color-var-muted u-white-space-nowrap">Range</label>
+            <select className="select u-min-width-140px" value={days} onChange={(e) => setDays(Number(e.target.value))}>
               <option value={7}>7 days</option>
               <option value={30}>30 days</option>
               <option value={90}>90 days</option>
@@ -122,33 +122,33 @@ function ReportsInner() {
         </div>
       </div>
 
-      <div className="grid-4" style={{ marginBottom: 4 }}>
-        <div className="card stat-card" style={{ borderLeft: "3px solid var(--accent)" }}>
+      <div className="grid-4 u-margin-bottom-var-space-1">
+        <div className="card stat-card u-border-left-3px-solid-var-accent">
           <p className="text-mono-sm">CALLS</p>
           <p className="stat-value">{summary?.total_calls ?? 0}</p>
         </div>
-        <div className="card stat-card" style={{ borderLeft: "3px solid var(--cyan)" }}>
+        <div className="card stat-card u-border-left-3px-solid-var-cyan">
           <p className="text-mono-sm">REVENUE</p>
           <p className="stat-value">{formatCents(summary?.total_revenue_cents ?? 0)}</p>
         </div>
-        <div className="card stat-card" style={{ borderLeft: "3px solid var(--acid)" }}>
+        <div className="card stat-card u-border-left-3px-solid-var-acid">
           <p className="text-mono-sm">CAMPAIGNS</p>
           <p className="stat-value">{summary?.active_campaigns ?? 0}</p>
         </div>
-        <div className="card stat-card" style={{ borderLeft: "3px solid var(--orange)" }}>
+        <div className="card stat-card u-border-left-3px-solid-var-orange">
           <p className="text-mono-sm">AGENTS ONLINE</p>
           <p className="stat-value">{summary?.agents_online ?? 0}</p>
         </div>
       </div>
 
-      <div className="card card--spacious" style={{ overflow: "hidden" }}>
+      <div className="card card--spacious u-overflow-hidden">
         <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
           <Charts volume={volume} revenue={revenue} conversion={conversion} duration={duration} />
         </div>
       </div>
 
       {volume.length === 0 && revenue.length === 0 && (
-        <div className="empty-state" style={{ marginTop: "var(--space-6)" }}><p>No report data yet. Once calls are recorded, trends will appear here.</p></div>
+        <div className="empty-state u-margin-top-var-space-6"><p>No report data yet. Once calls are recorded, trends will appear here.</p></div>
       )}
     </div>
   );

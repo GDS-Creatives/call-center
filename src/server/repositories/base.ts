@@ -30,9 +30,21 @@ export abstract class BaseRepository<T> {
   /** Set true for tables with a deleted_at column (soft-delete): lists then
    * hide deleted rows. Tables without the column must leave this false. */
   protected skipDeleted = false;
-  /** Default ORDER BY when the caller passes no sort. Tables without a
-   * created_at column (e.g. memberships) must override this. */
+  /**
+   * Default ORDER BY column when the caller passes no sort. Tables without a
+   * created_at column (e.g. memberships) must override this.
+   */
   protected defaultSort = "created_at";
+
+  /**
+   * Extra tie-break appended to the default ORDER BY (e.g. ", id DESC").
+   *
+   * The wallet ledger needs it: rows written in the same transaction share a
+   * `created_at`, and the ledger's running balance is defined over
+   * `(created_at, id)` — so the ledger must be listed in exactly that order
+   * or the displayed "balance after" sequence would not add up.
+   */
+  protected defaultSortTieBreak = "";
 
   fullTable(): string {
     return `${this.schema}.${this.table}`;
@@ -93,7 +105,7 @@ export abstract class BaseRepository<T> {
     const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
     const safeSort = sortBy && IDENTIFIER_RE.test(sortBy) ? sortBy : null;
     const safeOrder = order === "asc" || order === "desc" ? order : "desc";
-    const orderClause = safeSort ? `ORDER BY ${safeSort} ${safeOrder}` : `ORDER BY ${this.defaultSort} DESC`;
+    const orderClause = safeSort ? `ORDER BY ${safeSort} ${safeOrder}` : `ORDER BY ${this.defaultSort} DESC${this.defaultSortTieBreak}`;
 
     const countResult = await queryOne<{ count: string }>(
       `SELECT COUNT(*) as count FROM ${this.fullTable()} ${where}`,

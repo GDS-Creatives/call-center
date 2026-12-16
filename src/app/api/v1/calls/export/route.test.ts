@@ -70,8 +70,12 @@ describe("GET /calls/export (Sept-24 500 regression)", () => {
       expect(res.status).toBe(200);
     }
     const [sql] = queryMock.mock.calls[0] as unknown as [string];
-    expect(sql).toContain("ORDER BY c.started_at DESC NULLS LAST");
+    // The sort column is unqualified inside the `limited` CTE and prefixed
+    // with `limited.` in the outer query — `c` is not in scope there.
+    expect(sql).toContain("ORDER BY started_at DESC NULLS LAST");
+    expect(sql).toContain("ORDER BY limited.started_at DESC NULLS LAST");
     expect(sql).not.toContain("c.created_at");
+    expect(sql).not.toContain("ORDER BY c.started_at");
   });
 
   it("forces a plain agent to their own calls", async () => {

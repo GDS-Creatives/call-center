@@ -46,8 +46,9 @@ export async function POST(request: Request) {
       // amount_cents == amount_total, so behavior there is unchanged.
       await creditTopupPayment(found.payment, "agent", paymentIntentId, session.id);
     } else if (session.metadata?.type === "agency_wallet_topup") {
-      // P1.4 agency pool top-up: same idempotency contract as the agent
-      // branch (payments.status guard + stripe_session idempotency key).
+      // Legacy agency top-up session (the retired pool). The pool no longer
+      // exists (migration 0079) — the money lands in the agency ledger, the
+      // same pot the pool backfill moved the rest of the pool money into.
       const found = await findOrCreateTopupPayment({
         id: session.id,
         payment_intent: session.payment_intent,
@@ -62,7 +63,7 @@ export async function POST(request: Request) {
       // session.amount_total is the gross (credit + 3% fee) — crediting it
       // would mint the fee into the wallet. Legacy rows (fee_cents=0) have
       // amount_cents == amount_total, so behavior there is unchanged.
-      await creditTopupPayment(found.payment, "agency-pool", paymentIntentId, session.id);
+      await creditTopupPayment(found.payment, "agency", paymentIntentId, session.id);
     } else if (session.metadata?.type === "subscription") {
       const agentId = session.metadata.agent_id;
       const planId = session.metadata.plan_id;
@@ -161,7 +162,7 @@ export async function POST(request: Request) {
   }
 
   if (event.type === "charge.refunded" || event.type === "charge.dispute.funds_withdrawn") {
-    // Money-back out: reverse the wallet/pool credit (or cancel the sub) so
+    // Money-back out: reverse the wallet credit (or cancel the sub) so
     // a refund-after-spend cannot double-spend. Unknown/ancient charges ack
     // cleanly (no retry storm); partial refunds reverse only their slice.
     const obj = event.data.object as {

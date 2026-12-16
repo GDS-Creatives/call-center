@@ -170,7 +170,7 @@ function AdminSupportInner() {
       key: "subject",
       header: "Subject",
       render: (t) => (
-        <span className="clickable" onClick={() => openTicket(t.id)} style={{ fontWeight: 500, cursor: "pointer" }} title={t.subject}>
+        <span className="clickable u-font-weight-500 u-cursor-pointer" onClick={() => openTicket(t.id)} title={t.subject}>
           {t.subject}
         </span>
       ),
@@ -194,7 +194,7 @@ function AdminSupportInner() {
       key: "actions",
       header: "Actions",
       render: (t) => (
-        <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+        <div className="u-display-flex u-gap-var-space-1 u-flex-wrap-wrap">
           <button className="btn btn-sm" onClick={() => setStatus(t.id, "in_progress")} disabled={t.status === "in_progress" || t.status === "resolved" || t.status === "closed"} title={t.status !== "open" ? "Only open tickets can be started" : undefined}>
             Start
           </button>
@@ -212,7 +212,7 @@ function AdminSupportInner() {
   if (loading)
     return (
       <div className="dashboard-page">
-        <div className="stack" style={{ gap: 12 }}>
+        <div className="stack u-gap-var-space-3">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="skeleton skeleton-text" />
           ))}
@@ -229,15 +229,14 @@ function AdminSupportInner() {
           </p>
           <h1>Support Queue</h1>
         </div>
-        <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+        <div className="u-display-flex u-gap-var-space-3 u-align-items-center u-flex-wrap-wrap">
           <select
-            className="input"
+            className="input u-max-width-160px"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value);
               setPage(1);
             }}
-            style={{ maxWidth: 160 }}
           >
             <option value="">All statuses</option>
             <option value="open">Open</option>
@@ -245,7 +244,7 @@ function AdminSupportInner() {
             <option value="resolved">Resolved</option>
             <option value="closed">Closed</option>
           </select>
-          <div style={{ position: "relative", minWidth: 200 }}>
+          <div className="u-position-relative u-min-width-200px">
             <input
               className="input"
               placeholder="Search subject…"
@@ -257,7 +256,7 @@ function AdminSupportInner() {
               <button
                 onClick={() => setSearchInput("")}
                 aria-label="Clear search"
-                style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "var(--muted)", fontSize: 16 }}
+                className="u-position-absolute u-right-8px u-top-50 u-transform-translatey-50 u-background-none u-border-none u-cursor-pointer u-color-var-muted u-font-size-var-text-md"
               >
                 ×
               </button>
@@ -267,15 +266,15 @@ function AdminSupportInner() {
       </div>
 
       <div className="split" style={{ ["--gap" as string]: "1.5rem", display: "flex", gap: "1.5rem", flexWrap: "wrap" } as React.CSSProperties}>
-        <div className="card" style={{ flex: 1, minWidth: 320 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-            <h2 style={{ margin: 0 }}>Tickets</h2>
+        <div className="card u-flex-1 u-min-width-320px">
+          <div className="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-var-space-2">
+            <h2 className="u-margin-0">Tickets</h2>
             <span className="text-mono-sm">
               {filtered.length} result(s){filtered.length > PAGE_SIZE ? ` — page ${safePage}/${totalPages}` : ""}
             </span>
           </div>
           {filtered.length === 0 ? (
-            <p className="text-muted" style={{ fontSize: 12, padding: "var(--space-4) 0" }}>
+            <p className="text-muted u-font-size-var-text-xs u-padding-var-space-4-0">
               {debouncedQ ? `No tickets match “${debouncedQ}”.` : "No tickets match."}
             </p>
           ) : (
@@ -296,37 +295,36 @@ function AdminSupportInner() {
         </div>
 
         {active && (
-          <div className="card" style={{ flex: 1.2, minWidth: 320, position: "relative" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-              <h2 style={{ margin: 0, flex: 1 }}>{active.subject}</h2>
+          <div className="card u-flex-1-2 u-min-width-320px u-position-relative">
+            <div className="u-display-flex u-justify-content-space-between u-align-items-flex-start u-gap-var-space-3">
+              <h2 className="u-margin-0 u-flex-1">{active.subject}</h2>
               <button
-                className="btn btn-ghost btn-sm"
+                className="btn btn-ghost btn-sm u-flex-shrink-0"
                 onClick={() => setActive(null)}
                 aria-label="Close detail"
-                style={{ flexShrink: 0 }}
               >
                 ✕
               </button>
             </div>
-            <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+            <div className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-2">
               <span className={`badge ${STATUS_COLORS[active.status] ?? ""}`}>{active.status}</span>
               <span className={`badge ${PRIORITY_COLORS[active.priority] ?? ""}`}>{active.priority}</span>
-              <span className="text-mono-sm" style={{ fontSize: 11, color: "var(--muted)", alignSelf: "center" }}>
+              <span className="text-mono-sm u-font-size-var-text-xs u-color-var-muted u-align-self-center">
                 {new Date(active.created_at).toLocaleString()}
               </span>
             </div>
-            <div className="stack" style={{ gap: 8, marginTop: "var(--space-3)", maxHeight: 360, overflow: "auto" }}>
-              {active.replies?.length === 0 && <p className="text-muted" style={{ fontSize: 12 }}>No replies yet.</p>}
+            <div className="stack u-gap-var-space-2 u-margin-top-var-space-3 u-max-height-360px u-overflow-auto">
+              {active.replies?.length === 0 && <p className="text-muted u-font-size-var-text-xs">No replies yet.</p>}
               {active.replies?.map((r) => (
-                <div key={r.id} style={{ border: "1px solid var(--line)", borderRadius: 8, padding: 10 }}>
-                  <p style={{ fontSize: 13, whiteSpace: "pre-wrap", margin: 0 }}>{r.body}</p>
-                  <p className="text-mono-sm" style={{ fontSize: 10, marginTop: 6 }}>
+                <div key={r.id} className="u-border-1px-solid-var-line u-border-radius-8px u-padding-10px">
+                  <p className="u-font-size-var-text-xs u-white-space-pre-wrap u-margin-0">{r.body}</p>
+                  <p className="text-mono-sm u-font-size-var-text-xs u-margin-top-6px">
                     {new Date(r.created_at).toLocaleString()}
                   </p>
                 </div>
               ))}
             </div>
-            <div className="filter-bar" style={{ marginTop: "var(--space-3)", display: "flex", gap: 8, alignItems: "flex-end" }}>
+            <div className="filter-bar u-margin-top-var-space-3 u-display-flex u-gap-var-space-2 u-align-items-flex-end">
               <textarea
                 className="input"
                 placeholder="Reply… (Ctrl+Enter to send)"
@@ -342,7 +340,7 @@ function AdminSupportInner() {
                 style={{ flex: 1, resize: "vertical", minHeight: 60 }}
                 autoFocus
               />
-              <button className="btn btn-primary btn-sm" onClick={sendReply} disabled={replying || !replyText.trim()} style={{ alignSelf: "flex-end", height: 36 }}>
+              <button className="btn btn-primary btn-sm u-align-self-flex-end u-height-36px" onClick={sendReply} disabled={replying || !replyText.trim()}>
                 {replying ? "Sending..." : "Send"}
               </button>
             </div>
@@ -355,7 +353,7 @@ function AdminSupportInner() {
 
 export default function AdminSupportPage() {
   return (
-    <Suspense fallback={<div className="dashboard-page"><div className="skeleton skeleton-text" style={{ height: 18, width: 200 }} /></div>}>
+    <Suspense fallback={<div className="dashboard-page"><div className="skeleton skeleton-text u-height-18px u-width-200px" /></div>}>
       <AdminSupportInner />
     </Suspense>
   );

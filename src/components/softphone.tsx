@@ -12,7 +12,12 @@ import { Minus, Expand } from "lucide-react";
 interface IncomingCall {
   callId: string;
   campaignId: string;
-  fromHash: string;
+  /**
+   * The caller's number — null until the campaign buffer has crossed (and the
+   * agent's wallet covers it). The caller hash is never sent to the browser:
+   * it is an unkeyed SHA-256 of the number and would defeat the reveal gate.
+   */
+  callerNumber: string | null;
   callerState?: string | null;
 }
 interface ScriptPanel {
@@ -47,6 +52,18 @@ function formatPhone(raw: string): string {
   if (clean.length >= 12) return `+${clean.slice(0,1)} (${clean.slice(1,4)}) ${clean.slice(4,7)}-${clean.slice(7,11)}`;
   if (clean.length >= 10) return `(${clean.slice(0,3)}) ${clean.slice(3,6)}-${clean.slice(6,10)}`;
   return raw.slice(0, 12);
+}
+
+/**
+ * What the agent sees for the caller. The number appears only once the
+ * campaign buffer has crossed (and the wallet covers it) — until then the
+ * caller identity is deliberately hidden.
+ */
+const CALLER_LOCKED = "Caller ID locked";
+
+function callerDisplay(incoming: IncomingCall | null | undefined): string {
+  if (!incoming?.callerNumber) return CALLER_LOCKED;
+  return formatPhone(incoming.callerNumber);
 }
 
 export default function Softphone({ membershipId, agentId }: SoftphoneProps) {
@@ -155,7 +172,7 @@ export default function Softphone({ membershipId, agentId }: SoftphoneProps) {
       agent_name: agentProfile.name,
       npn: agentProfile.npn,
       state: agentProfile.state,
-      phone: formatPhone(incoming?.fromHash ?? ""),
+      phone: callerDisplay(incoming),
     });
   })();
 
@@ -216,6 +233,34 @@ export default function Softphone({ membershipId, agentId }: SoftphoneProps) {
     setTimeout(() => { setCallState("idle"); setIncoming(null); setActiveCallId(null); }, 3000);
   });
 
+  // The caller number unlocks once the campaign buffer crosses (and the
+  // agent's wallet covers it). While the call is live we re-read the call so
+  // the number appears the moment it is legitimately revealed — without ever
+  // sending the caller hash to the browser.
+  useEffect(() => {
+    if (callState !== "connected" && callState !== "ringing") return;
+    if (!activeCallId) return;
+    if (incoming?.callerNumber) return;
+    let cancelled = false;
+
+    const refresh = async () => {
+      try {
+        const res = await fetch(`/api/v1/calls/${encodeURIComponent(activeCallId)}`, { credentials: "same-origin" });
+        if (!res.ok) return;
+        const body = await res.json().catch(() => null);
+        const number = body?.data?.caller_number ?? null;
+        if (cancelled || !number) return;
+        setIncoming((prev) => (prev && prev.callId === activeCallId ? { ...prev, callerNumber: number } : prev));
+      } catch {
+        // A failed refresh just means the number is not revealed yet.
+      }
+    };
+
+    void refresh();
+    const timer = setInterval(refresh, 10000);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [callState, activeCallId, incoming?.callerNumber]);
+
   // Flash the browser tab title on incoming calls so minimized/background
   // tabs get noticed (browsers block window.focus(); title + ringtone is the
   // standard). Stops the moment the call leaves ringing.
@@ -271,7 +316,7 @@ export default function Softphone({ membershipId, agentId }: SoftphoneProps) {
         if (calls.length > 0) {
           addDebug(`Poll #${pollCount}: found assigned call ${calls[0].id.slice(0,8)}`);
           pollDelay = 1500;
-          setIncoming({ callId: calls[0].id, campaignId: calls[0].campaign_id, fromHash: calls[0].from_hash ?? "", callerState: calls[0].caller_state ?? null });
+          setIncoming({ callId: calls[0].id, campaignId: calls[0].campaign_id, callerNumber: calls[0].caller_number ?? null, callerState: calls[0].caller_state ?? null });
           setCallState("ringing");
           setActiveCallId(calls[0].id);
         } else {
@@ -580,11 +625,11 @@ export default function Softphone({ membershipId, agentId }: SoftphoneProps) {
   const inboundWaiting = callState === "ringing" || callState === "connecting";
 
   const webrtcIndicator = membershipId ? (
-    <div style={{ position: "fixed", bottom: 12, right: 12, zIndex: 99999, display: "flex", alignItems: "center", gap: 6, background: "var(--bg-card)", border: "1px solid var(--line)", borderRadius: 20, padding: "4px 12px", fontSize: 10, fontFamily: "var(--mono)", opacity: 0.8 }}>
-      <span className={inboundWaiting ? "softphone-inbound-dot" : undefined} style={{ width: 8, height: 8, borderRadius: "50%", background: inboundWaiting ? "#ff9800" : webrtc.isReady ? "var(--green)" : webrtc.error ? "var(--red)" : "#ff9800" }} />
+    <div style={{ position: "fixed", bottom: 12, right: 12, zIndex: 99999, display: "flex", alignItems: "center", gap: 6, background: "var(--surface-card-flat)", border: "1px solid var(--line)", borderRadius: 20, padding: "4px 12px", fontSize: 13, fontFamily: "var(--mono)", opacity: 0.8 }}>
+      <span className={inboundWaiting ? "softphone-inbound-dot" : undefined} style={{ width: 8, height: 8, borderRadius: "50%", background: inboundWaiting ? "#ff9800" : webrtc.isReady ? "var(--success)" : webrtc.error ? "var(--error)" : "#ff9800" }} />
       {inboundWaiting ? "Incoming call…" : webrtc.isReady ? "WebRTC Connected" : webrtc.error ? "Error: " + webrtc.error : "WebRTC Connecting..."}
       <span title={socketConnected ? "Live updates connected — call popups will arrive" : "Live updates OFFLINE — call popups may not arrive. Check connection, then refresh."} style={{ display: "inline-flex", alignItems: "center", gap: 4, marginLeft: 6, paddingLeft: 6, borderLeft: "1px solid var(--line)" }}>
-        <span style={{ width: 8, height: 8, borderRadius: "50%", background: socketConnected ? "var(--green)" : "var(--red)" }} />
+        <span style={{ width: 8, height: 8, borderRadius: "50%", background: socketConnected ? "var(--success)" : "var(--error)" }} />
         {socketConnected ? "Live" : "No signal"}
       </span>
       {webrtc.error && (
@@ -592,7 +637,7 @@ export default function Softphone({ membershipId, agentId }: SoftphoneProps) {
           type="button"
           onClick={() => { addDebug("Manual WebRTC retry requested"); webrtc.retry(); }}
           title="Drop the failed client and reconnect"
-          style={{ marginLeft: 6, fontSize: 9, borderRadius: 999, border: "1px solid var(--line)", background: "transparent", color: "var(--ink)", cursor: "pointer", padding: "1px 8px" }}
+          style={{ marginLeft: 6, fontSize: 13, borderRadius: 999, border: "1px solid var(--line)", background: "transparent", color: "var(--ink)", cursor: "pointer", padding: "3px 10px" }}
         >
           Retry
         </button>
@@ -614,12 +659,12 @@ export default function Softphone({ membershipId, agentId }: SoftphoneProps) {
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
               <strong style={{ fontSize: 14, color: "var(--acid)" }}>{script?.title ?? "Call Script"}</strong>
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <span className="badge" style={{ fontSize: 9 }}>{script?.category}</span>
+                <span className="badge" style={{ fontSize: 13 }}>{script?.category}</span>
                 <button className="btn btn-sm btn-ghost" onClick={() => setShowScriptModal(false)} style={{ padding: "2px 8px" }}>Close</button>
               </div>
             </div>
             <div style={{ fontSize: 14, lineHeight: 1.7, whiteSpace: "pre-wrap", fontFamily: "var(--mono)", background: "rgba(168,85,247,0.06)", border: "1px solid var(--line)", borderRadius: 8, padding: 16 }}>{renderedScript}</div>
-            <p style={{ fontSize: 10, color: "var(--muted)", marginTop: 10 }}>Call controls stay visible on the right while you read.</p>
+            <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 10 }}>Call controls stay visible on the right while you read.</p>
           </div>
         </div>
       )}
@@ -628,14 +673,14 @@ export default function Softphone({ membershipId, agentId }: SoftphoneProps) {
         <div className="softphone-script-dock">
           <div className="card" style={{ padding: "var(--space-4)" }}>
             {scriptError ? (
-              <p className="text-muted" style={{ fontSize: 11 }}>Script unavailable — no script found for this campaign.</p>
+              <p className="text-muted" style={{ fontSize: 13 }}>Script unavailable — no script found for this campaign.</p>
             ) : script ? (
               <>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 }}>
-                  <strong style={{ fontSize: 12, color: "var(--acid)" }}>{script.title}</strong>
+                  <strong style={{ fontSize: 13, color: "var(--acid)" }}>{script.title}</strong>
                   <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                    <span className="badge" style={{ fontSize: 9 }}>{script.category}</span>
-                    <button className="btn btn-sm btn-ghost" onClick={() => setShowScriptModal(true)} style={{ fontSize: 9, padding: "2px 6px" }}>Expand</button>
+                    <span className="badge" style={{ fontSize: 13 }}>{script.category}</span>
+                    <button className="btn btn-sm btn-ghost" onClick={() => setShowScriptModal(true)} style={{ fontSize: 13, padding: "4px 8px" }}>Expand</button>
                     <button className="softphone-min-btn" onClick={() => setScriptMinimized(true)} aria-label="Minimize script panel" title="Minimize"><Minus size={14} /></button>
                   </div>
                 </div>
@@ -649,28 +694,28 @@ export default function Softphone({ membershipId, agentId }: SoftphoneProps) {
         <button className="softphone-script-chip" onClick={() => setScriptMinimized(false)} aria-label="Restore script panel">
           <span className="softphone-script-chip-dot" />
           <span className="softphone-pill-text">{script?.title ?? "Script"}</span>
-          <span style={{ color: "var(--acid)", fontSize: 10 }}>Restore ↑</span>
+          <span style={{ color: "var(--acid)", fontSize: 13 }}>Restore ↑</span>
         </button>
       )}
       <div className={`softphone-dialog ${callState}`} style={callMinimized ? { display: "none" } : undefined}>
         {callState !== "ended" && (
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", padding: "4px 0" }}>
-            <span style={{ fontSize: 9, color: "var(--muted)", display: "flex", alignItems: "center", gap: 4 }}>
-              <span style={{ width: 6, height: 6, borderRadius: "50%", background: webrtc.isReady ? "var(--green)" : "var(--red)" }} />
+            <span style={{ fontSize: 13, color: "var(--muted)", display: "flex", alignItems: "center", gap: 4 }}>
+              <span style={{ width: 6, height: 6, borderRadius: "50%", background: webrtc.isReady ? "var(--success)" : "var(--error)" }} />
               {webrtc.isReady ? "WebRTC" : "Connecting..."}
             </span>
             <button
               onClick={() => setAutoAnswer((v) => !v)}
               title={autoAnswer ? "Auto-pickup is ON — calls answer immediately (click to turn off)" : "Auto-pickup is OFF — you must Accept each call manually (click to turn on)"}
               aria-pressed={autoAnswer}
-              style={{ fontSize: 9, padding: "2px 8px", borderRadius: 999, border: `1px solid ${autoAnswer ? "var(--green)" : "var(--line)"}`, background: "transparent", color: autoAnswer ? "var(--green)" : "var(--muted)", cursor: "pointer" }}
+              style={{ fontSize: 13, padding: "4px 10px", borderRadius: 999, border: `1px solid ${autoAnswer ? "var(--success)" : "var(--line)"}`, background: "transparent", color: autoAnswer ? "var(--success)" : "var(--muted)", cursor: "pointer" }}
             >
               Auto {autoAnswer ? "ON" : "OFF"}
             </button>
             <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
-              {isHeld && <span className="badge badge-warning" style={{ fontSize: 9 }}>ON HOLD</span>}
-              {webrtc.isMuted && <span className="badge badge-danger" style={{ fontSize: 9 }}>MUTED</span>}
-              {isRecording && callState === "connected" && <span className="badge" style={{ fontSize: 9, background: "rgba(239,68,68,0.15)", borderColor: "rgba(239,68,68,0.4)", color: "#ef4444" }}>● REC</span>}
+              {isHeld && <span className="badge badge-warning" style={{ fontSize: 13 }}>ON HOLD</span>}
+              {webrtc.isMuted && <span className="badge badge-danger" style={{ fontSize: 13 }}>MUTED</span>}
+              {isRecording && callState === "connected" && <span className="badge" style={{ fontSize: 13, background: "rgba(239,68,68,0.15)", borderColor: "rgba(239,68,68,0.4)", color: "#ef4444" }}>● REC</span>}
               <button className="softphone-min-btn" onClick={() => setCallMinimized(true)} aria-label="Minimize call panel" title="Minimize"><Minus size={14} /></button>
             </span>
           </div>
@@ -688,7 +733,7 @@ export default function Softphone({ membershipId, agentId }: SoftphoneProps) {
             </div>
             <div className="softphone-body">
               <p className="softphone-status">Incoming Call</p>
-              <p className="softphone-caller">{formatPhone(incoming?.fromHash ?? "")}</p>
+              <p className="softphone-caller">{callerDisplay(incoming)}</p>
               <p className="softphone-campaign">
                 Campaign: {incoming?.campaignId?.slice(0, 8) ?? "—"}
                 {incoming?.callerState ? ` · Caller State: ${incoming.callerState}` : ""}
@@ -708,8 +753,8 @@ export default function Softphone({ membershipId, agentId }: SoftphoneProps) {
                 Reject
               </button>
             </div>
-            {renderedScript && <button className="btn btn-sm btn-ghost" onClick={() => setShowScriptModal(true)} style={{ marginTop: 8, fontSize: 11 }}>View script</button>}
-            <p style={{ marginTop: 6, fontSize: 10, color: "var(--muted)" }}>Mute · Speaker · Dialer appear here after you accept.</p>
+            {renderedScript && <button className="btn btn-sm btn-ghost" onClick={() => setShowScriptModal(true)} style={{ marginTop: 8, fontSize: 13 }}>View script</button>}
+            <p style={{ marginTop: 6, fontSize: 13, color: "var(--muted)" }}>Mute · Speaker · Dialer appear here after you accept.</p>
           </>
         )}
 
@@ -732,9 +777,9 @@ export default function Softphone({ membershipId, agentId }: SoftphoneProps) {
                   ? "Answering…"
                   : "Bridging…"}
               </p>
-              <p className="softphone-caller">{formatPhone(incoming?.fromHash ?? "")}</p>
+              <p className="softphone-caller">{callerDisplay(incoming)}</p>
               {sdkError && (
-                <p style={{ marginTop: 6, fontSize: 11, color: "#fbbf24", lineHeight: 1.5 }}>{sdkError}</p>
+                <p style={{ marginTop: 6, fontSize: 13, color: "#fbbf24", lineHeight: 1.5 }}>{sdkError}</p>
               )}
               <button className="softphone-btn softphone-btn-hangup" onClick={hangup} style={{ marginTop: 10 }}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -754,7 +799,7 @@ export default function Softphone({ membershipId, agentId }: SoftphoneProps) {
             </div>
             <div className="softphone-body">
               <p className="softphone-status">Call Active {isHeld ? "(Held)" : ""}</p>
-              <p className="softphone-caller">{formatPhone(incoming?.fromHash ?? "")}</p>
+              <p className="softphone-caller">{callerDisplay(incoming)}</p>
               {incoming?.callerState && (
                 <p className="softphone-campaign">Caller State: {incoming.callerState}</p>
               )}
@@ -762,24 +807,24 @@ export default function Softphone({ membershipId, agentId }: SoftphoneProps) {
             </div>
             {/* Controls: mute / hold / dialer / recording */}
             <div style={{ display: "flex", gap: 8, width: "100%", flexWrap: "wrap" }}>
-              <button className={`btn btn-sm ${webrtc.isMuted ? "btn-danger" : "btn-secondary"}`} onClick={toggleMute} style={{ flex: 1, fontSize: 11 }}>
+              <button className={`btn btn-sm ${webrtc.isMuted ? "btn-danger" : "btn-secondary"}`} onClick={toggleMute} style={{ flex: 1, fontSize: 13 }}>
                 {webrtc.isMuted ? "Unmute" : "Mute"}
               </button>
-              <button className={`btn btn-sm ${isHeld ? "btn-warning" : "btn-secondary"}`} onClick={toggleHold} disabled={holding} style={{ flex: 1, fontSize: 11 }}>
+              <button className={`btn btn-sm ${isHeld ? "btn-warning" : "btn-secondary"}`} onClick={toggleHold} disabled={holding} style={{ flex: 1, fontSize: 13 }}>
                 {holding ? "..." : isHeld ? "Resume" : "Hold"}
               </button>
-              <button className={`btn btn-sm ${showDialer ? "btn-primary" : "btn-secondary"}`} onClick={() => setShowDialer((v) => !v)} style={{ flex: 1, fontSize: 11 }}>
+              <button className={`btn btn-sm ${showDialer ? "btn-primary" : "btn-secondary"}`} onClick={() => setShowDialer((v) => !v)} style={{ flex: 1, fontSize: 13 }}>
                 Dialer
               </button>
-              <button className={`btn btn-sm ${isRecording ? "btn-danger" : "btn-secondary"}`} onClick={() => setIsRecording((v) => !v)} style={{ flex: 1, fontSize: 10 }} title="Toggle recording indicator">
+              <button className={`btn btn-sm ${isRecording ? "btn-danger" : "btn-secondary"}`} onClick={() => setIsRecording((v) => !v)} style={{ flex: 1, fontSize: 13 }} title="Toggle recording indicator">
                 {isRecording ? "● REC" : "○ REC"}
               </button>
             </div>
             {/* Speaker: remote-audio output volume */}
             <div style={{ width: "100%", display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ fontSize: 10, color: "var(--muted)", whiteSpace: "nowrap" }}>Speaker</span>
+              <span style={{ fontSize: 13, color: "var(--muted)", whiteSpace: "nowrap" }}>Speaker</span>
               <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(e) => setVolume(Number(e.target.value))} style={{ flex: 1, accentColor: "var(--acid)" }} aria-label="Speaker volume" />
-              <span style={{ fontSize: 10, color: "var(--muted)", fontFamily: "var(--mono)", minWidth: 34, textAlign: "right" }}>{Math.round(volume * 100)}%</span>
+              <span style={{ fontSize: 13, color: "var(--muted)", fontFamily: "var(--mono)", minWidth: 34, textAlign: "right" }}>{Math.round(volume * 100)}%</span>
             </div>
             {showDialer && (
               <div style={{ width: "100%", background: "rgba(0,0,0,0.25)", border: "1px solid var(--line)", borderRadius: 8, padding: 10 }}>
@@ -792,16 +837,16 @@ export default function Softphone({ membershipId, agentId }: SoftphoneProps) {
               </div>
             )}
             <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 6, marginTop: 4 }}>
-              <textarea className="input textarea" placeholder="Notes for this call (visible to admin)..." value={noteBody} onChange={(e) => setNoteBody(e.target.value)} rows={2} style={{ fontSize: 12 }} maxLength={2000} />
+              <textarea className="input textarea" placeholder="Notes for this call (visible to admin)..." value={noteBody} onChange={(e) => setNoteBody(e.target.value)} rows={2} style={{ fontSize: 13 }} maxLength={2000} />
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <button className="btn btn-sm btn-primary" onClick={saveNote} disabled={savingNote || !noteBody.trim()} style={{ fontSize: 11 }}>{savingNote ? "Saving..." : "Save note"}</button>
-                {notes.length > 0 && <span style={{ fontSize: 10, color: "var(--muted)" }}>{notes.length} note(s) saved</span>}
-                {renderedScript && <button className="btn btn-sm btn-ghost" onClick={() => setShowScriptModal(true)} style={{ marginLeft: "auto", fontSize: 10 }}>Script</button>}
+                <button className="btn btn-sm btn-primary" onClick={saveNote} disabled={savingNote || !noteBody.trim()} style={{ fontSize: 13 }}>{savingNote ? "Saving..." : "Save note"}</button>
+                {notes.length > 0 && <span style={{ fontSize: 13, color: "var(--muted)" }}>{notes.length} note(s) saved</span>}
+                {renderedScript && <button className="btn btn-sm btn-ghost" onClick={() => setShowScriptModal(true)} style={{ marginLeft: "auto", fontSize: 13 }}>Script</button>}
               </div>
               {notes.length > 0 && (
                 <div style={{ maxHeight: 80, overflow: "auto", display: "flex", flexDirection: "column", gap: 4, borderTop: "1px solid var(--line)", paddingTop: 6 }}>
                   {notes.map((n) => (
-                    <div key={n.id} style={{ fontSize: 10, color: "var(--muted)", fontFamily: "var(--mono)", background: "rgba(168,85,247,0.06)", padding: "4px 6px", borderRadius: 4 }}>{new Date(n.created_at).toLocaleTimeString()} — {n.body}</div>
+                    <div key={n.id} style={{ fontSize: 13, color: "var(--muted)", fontFamily: "var(--mono)", background: "rgba(168,85,247,0.06)", padding: "4px 6px", borderRadius: 4 }}>{new Date(n.created_at).toLocaleTimeString()} — {n.body}</div>
                   ))}
                 </div>
               )}
@@ -824,11 +869,11 @@ export default function Softphone({ membershipId, agentId }: SoftphoneProps) {
             {notes.length > 0 ? (
               <div style={{ maxHeight: 120, overflow: "auto", display: "flex", flexDirection: "column", gap: 4, borderTop: "1px solid var(--line)", paddingTop: 6, marginTop: 6 }}>
                 {notes.map((n) => (
-                  <div key={n.id} style={{ fontSize: 10, color: "var(--muted)", fontFamily: "var(--mono)", background: "rgba(168,85,247,0.06)", padding: "4px 6px", borderRadius: 4 }}>{new Date(n.created_at).toLocaleTimeString()} — {n.body}</div>
+                  <div key={n.id} style={{ fontSize: 13, color: "var(--muted)", fontFamily: "var(--mono)", background: "rgba(168,85,247,0.06)", padding: "4px 6px", borderRadius: 4 }}>{new Date(n.created_at).toLocaleTimeString()} — {n.body}</div>
                 ))}
               </div>
             ) : (
-              <p style={{ fontSize: 11, color: "var(--muted)" }}>No notes saved for this call.</p>
+              <p style={{ fontSize: 13, color: "var(--muted)" }}>No notes saved for this call.</p>
             )}
           </div>
         )}
@@ -843,7 +888,7 @@ export default function Softphone({ membershipId, agentId }: SoftphoneProps) {
           aria-label={callState === "ringing" ? "Incoming call minimized" : "Active call minimized"}
           style={{
             background: "rgba(20,12,40,0.92)",
-            border: `1px solid ${callState === "ringing" ? "var(--amber)" : callState === "connected" ? "var(--green)" : "var(--line)"}`,
+            border: `1px solid ${callState === "ringing" ? "var(--amber)" : callState === "connected" ? "var(--success)" : "var(--line)"}`,
             boxShadow: "0 8px 28px rgba(0,0,0,0.45)",
           }}
         >
@@ -852,29 +897,29 @@ export default function Softphone({ membershipId, agentId }: SoftphoneProps) {
             aria-hidden
             style={{
               background:
-                callState === "connected" ? "var(--green)"
+                callState === "connected" ? "var(--success)"
                 : callState === "ringing" ? "var(--amber)"
                 : "var(--cyan)",
               boxShadow:
-                callState === "connected" ? "0 0 8px var(--green)"
+                callState === "connected" ? "0 0 8px var(--success)"
                 : callState === "ringing" ? "0 0 8px var(--amber)"
                 : "0 0 8px var(--cyan)",
             }}
           />
           <span className="softphone-pill-text">
             {callState === "ringing"
-              ? `Incoming · ${formatPhone(incoming?.fromHash ?? "")}`
+              ? `Incoming · ${callerDisplay(incoming)}`
               : callState === "connecting"
                 ? "Connecting…"
-                : `${formatTimer(elapsed)} · ${formatPhone(incoming?.fromHash ?? "")}`}
+                : `${formatTimer(elapsed)} · ${callerDisplay(incoming)}`}
           </span>
           {callState === "ringing" ? (
             <>
-              <button className="btn btn-sm btn-primary" onClick={accept} style={{ fontSize: 10, padding: "4px 10px" }}>Accept</button>
-              <button className="btn btn-sm btn-secondary" onClick={reject} style={{ fontSize: 10, padding: "4px 10px" }}>Reject</button>
+              <button className="btn btn-sm btn-primary" onClick={accept} style={{ fontSize: 13, padding: "4px 10px" }}>Accept</button>
+              <button className="btn btn-sm btn-secondary" onClick={reject} style={{ fontSize: 13, padding: "4px 10px" }}>Reject</button>
             </>
           ) : (
-            <button className="btn btn-sm btn-secondary" onClick={hangup} style={{ fontSize: 10, padding: "4px 10px" }}>Hang Up</button>
+            <button className="btn btn-sm btn-secondary" onClick={hangup} style={{ fontSize: 13, padding: "4px 10px" }}>Hang Up</button>
           )}
           <button className="softphone-min-btn" onClick={() => setCallMinimized(false)} aria-label="Expand call panel" title="Expand"><Expand size={14} /></button>
         </div>

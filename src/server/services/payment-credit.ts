@@ -1,8 +1,17 @@
 import { payments, type PaymentRow } from "@/server/repositories/payments";
-import { walletEntries, agencyWallets, agentSubscriptions } from "@/server/repositories";
+import { walletEntries, agentSubscriptions } from "@/server/repositories";
 import { transaction } from "@/server/db";
 
-export type TopupKind = "agent" | "agency-pool" | "agency";
+/**
+ * Where a Stripe top-up lands.
+ *
+ * "agent"  -> the agent's own wallet (agent_id set).
+ * "agency" -> the agency pot (agent_id NULL). Legacy `agency_wallet_topup`
+ *             sessions (the retired pool) resolve here too: the pool no
+ *             longer exists (migration 0079), so their money lands in the
+ *             agency ledger, exactly where the pool backfill put the rest.
+ */
+export type TopupKind = "agent" | "agency";
 
 export interface StripeTopupSession {
   id: string;
@@ -42,9 +51,7 @@ export async function findOrCreateTopupPayment(
     const kind: TopupKind =
       session.metadata?.type === "agent_wallet_topup" || existing.agent_id != null
         ? "agent"
-        : session.metadata?.type === "agency_wallet_topup"
-          ? "agency-pool"
-          : "agency";
+        : "agency";
     return { payment: existing, kind };
   }
   const meta = session.metadata ?? {};
@@ -81,13 +88,12 @@ export async function findOrCreateTopupPayment(
         fee_cents: feeCents,
         livemode: session.livemode ?? true,
       });
-      return { payment, kind: meta.type === "agency_wallet_topup" ? "agency-pool" : "agency" };
+      return { payment, kind: "agency" };
     } catch (e: any) {
       if (e?.code !== "23505") throw e;
       const winner = await payments.findBySessionId(session.id);
       if (!winner) return null;
-      const kind: TopupKind =
-        meta.type === "agency_wallet_topup" ? "agency-pool" : winner.agent_id != null ? "agent" : "agency";
+      const kind: TopupKind = winner.agent_id != null ? "agent" : "agency";
       return { payment: winner, kind };
     }
   }
@@ -96,15 +102,15 @@ export async function findOrCreateTopupPayment(
 
 /**
  * Credit a pending top-up payment exactly once. Everything lands in ONE
- * database transaction (ledger and/or pool + status flip), so a crash can
- * never strand a half-credited payment: redelivery either retries cleanly
- * (rolled back) or sees `completed` and skips. The UNIQUE ledger key is the
- * second line of defense for concurrent doubles. Returns true only when this
- * call performed the credit (receipts key off this — no double mail).
+ * database transaction (ledger + status flip), so a crash can never strand a
+ * half-credited payment: redelivery either retries cleanly (rolled back) or
+ * sees `completed` and skips. The UNIQUE ledger key is the second line of
+ * defense for concurrent doubles. Returns true only when this call performed
+ * the credit (receipts key off this — no double mail).
  *
- * Single-pot rule: an agency-pool top-up credits ONLY the pool balance (plus
- * the payments audit row). Writing an agency-ledger top_up for the same cents
- * would make one Stripe payment spendable twice (transfers + allocations).
+ * Single-pot rule (Phase D2): a top-up credits exactly ONE ledger row — the
+ * agent's wallet or the agency pot. Writing both would make one Stripe
+ * payment spendable twice.
  */
 export async function creditTopupPayment(
   payment: PaymentRow,
@@ -118,17 +124,14 @@ export async function creditTopupPayment(
   await transaction(async (client) => {
     // Re-check under a row lock: the pre-txn object above is stale under
     // concurrency (webhook + reconcile hitting together both saw pending).
-    // The pool path has no unique ledger key, so this lock is its ONLY
-    // double-credit defense — never remove it.
+    // This lock is the double-credit defense — never remove it.
     const fresh = await client.query(`SELECT status FROM app.payments WHERE id = $1 FOR UPDATE`, [payment.id]);
     if ((fresh.rows[0] as { status?: string } | undefined)?.status === "completed") {
       duplicate = true;
       return;
     }
     try {
-      if (kind === "agency-pool") {
-        await agencyWallets.creditPool(payment.agency_id, payment.amount_cents, client);
-      } else if (kind === "agent") {
+      if (kind === "agent") {
         await walletEntries.create({
           agency_id: payment.agency_id,
           agent_id: payment.agent_id ?? undefined,
@@ -180,13 +183,13 @@ export interface RefundReversal {
 
 /**
  * Reverse a credited top-up after a Stripe refund / dispute withdrawal.
- * Mirrors creditTopupPayment per kind (agent ledger, agency ledger, pool
- * debit, subscription cancel) inside ONE transaction with the same
- * agency-funds lock + locked status re-check, so redelivered refund events
- * converge instead of double-reversing. Partial refunds reverse only the
- * refunded slice and leave the payment completed; full refunds flip it to
- * `refunded`. A shortfall (already spent) still reverses — the negative
- * balance is the honest debt signal — and is logged loudly for the admin.
+ * Mirrors creditTopupPayment per kind (agent ledger, agency ledger,
+ * subscription cancel) inside ONE transaction with the same agency-funds lock
+ * + locked status re-check, so redelivered refund events converge instead of
+ * double-reversing. Partial refunds reverse only the refunded slice and leave
+ * the payment completed; full refunds flip it to `refunded`. A shortfall
+ * (already spent) still reverses — the negative balance is the honest debt
+ * signal — and is logged loudly for the admin.
  */
 export async function reversePaymentCredit(
   payment: PaymentRow,
@@ -232,25 +235,18 @@ export async function reversePaymentCredit(
         idempotency_key: key,
       }, client);
     } else {
-      // Agency-level: pool top-ups debit the pool, ledger top-ups reverse
-      // the agency ledger. Pool leaves no ledger row, so probe for the
-      // original stripe_* top_up entry to tell them apart.
-      const originals = await client.query(
-        `SELECT id, type FROM app.wallet_entries WHERE idempotency_key = $1`,
-        [`stripe_${payment.stripe_session_id}`],
-      );
-      if ((originals.rows as unknown[]).length > 0) {
-        await walletEntries.create({
-          agency_id: payment.agency_id,
-          type: "refund",
-          amount_cents: -amount,
-          currency: payment.currency,
-          provider_reference: reversal.reversalId,
-          idempotency_key: key,
-        }, client);
-      } else {
-        await agencyWallets.debitPool(payment.agency_id, amount, client);
-      }
+      // Agency-level: reverse the agency ledger. Legacy pool top-ups have no
+      // `stripe_*` ledger row (the pool left no ledger trail) — their money
+      // now sits in the agency pot (migration 0079), so the refund is taken
+      // back from there. A shortfall is the honest debt signal.
+      await walletEntries.create({
+        agency_id: payment.agency_id,
+        type: "refund",
+        amount_cents: -amount,
+        currency: payment.currency,
+        provider_reference: reversal.reversalId,
+        idempotency_key: key,
+      }, client);
     }
 
     if (reversal.amountCents >= payment.amount_cents) {

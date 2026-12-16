@@ -31,7 +31,7 @@ export default function InvoiceDetailPage() {
 
   if (loading) return (
     <div className="dashboard-page">
-      <div className="stack" style={{ gap: 12 }}>{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+      <div className="stack u-gap-var-space-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
     </div>
   );
 
@@ -55,11 +55,11 @@ export default function InvoiceDetailPage() {
         </div>
         <button className="btn btn-secondary" onClick={() => router.push("/dashboard/wallet/invoices")}>Back</button>
       </div>
-      <div className="card" style={{ maxWidth: 480 }}>
+      <div className="card u-max-width-480px">
         <dl className="data-list">
           <dt>Invoice ID</dt><dd className="text-mono-sm">{invoice.id}</dd>
           <dt>Status</dt><dd><span className={`badge${invoice.status === "paid" ? " badge-success" : ""}${invoice.status === "disputed" ? " badge-danger" : ""}`}>{invoice.status}</span></dd>
-          <dt>Amount</dt><dd className="text-mono-sm" style={{ fontSize: 24 }}>{formatCents(invoice.total_cents)} {invoice.currency}</dd>
+          <dt>Amount</dt><dd className="text-mono-sm u-font-size-24px">{formatCents(invoice.total_cents)} {invoice.currency}</dd>
           <dt>Call</dt><dd className="text-mono-sm">{invoice.call_id ?? "—"}</dd>
           <dt>Created</dt><dd className="text-mono-sm">{new Date(invoice.created_at).toLocaleString()}</dd>
         </dl>

@@ -63,14 +63,14 @@ export default function AdminRevenuePage() {
           <p className="eyebrow"><i /> ADMIN / FINANCE</p>
           <h1>Revenue</h1>
         </div>
-        <select className="input" value={days} onChange={(e) => setDays(Number(e.target.value))} style={{ maxWidth: 160 }}>
+        <select className="input u-max-width-160px" value={days} onChange={(e) => setDays(Number(e.target.value))}>
           <option value={7}>Last 7 days</option>
           <option value={30}>Last 30 days</option>
           <option value={90}>Last 90 days</option>
         </select>
       </div>
 
-      <div className="grid-4" style={{ marginBottom: "var(--space-6)" }}>
+      <div className="grid-4 u-margin-bottom-var-space-6">
         <div className="card stat-card">
           <p className="text-mono-sm">TOTAL REVENUE</p>
           <p className="stat-value">{formatCents(total)}</p>
@@ -78,24 +78,24 @@ export default function AdminRevenuePage() {
         <div className="card stat-card">
           <p className="text-mono-sm">INVOICE COUNT</p>
           <p className="stat-value">{totalInvoices}</p>
-          <span className="form-hint" style={{ fontSize: 11 }}>Paid invoices in period (was “Paid Invoices” — renamed for clarity)</span>
+          <span className="form-hint u-font-size-var-text-xs">Paid invoices in period (was “Paid Invoices” — renamed for clarity)</span>
         </div>
         <div className="card stat-card">
           <p className="text-mono-sm">AVG / DAY</p>
           <p className="stat-value">{formatCents(avgPerDay)}</p>
-          <span className="form-hint" style={{ fontSize: 11 }}>Total ÷ {days} days (zero-filled)</span>
+          <span className="form-hint u-font-size-var-text-xs">Total ÷ {days} days (zero-filled)</span>
         </div>
         <div className="card stat-card">
           <p className="text-mono-sm">PERIOD</p>
-          <p className="stat-value" style={{ fontSize: 22 }}>{days}d</p>
+          <p className="stat-value u-font-size-var-text-xl">{days}d</p>
         </div>
       </div>
 
       {chartRows.length > 1 && (
-        <section className="card" style={{ marginBottom: "var(--space-6)" }}>
+        <section className="card u-margin-bottom-var-space-6">
           <h2>Revenue Trend</h2>
-          <p className="text-muted" style={{ fontSize: 11, margin: "0 0 var(--space-3)" }}>Zero-filled to {days} days for correct averaging</p>
-          <div style={{ width: "100%", overflow: "hidden" }}>
+          <p className="text-muted u-font-size-var-text-xs u-margin-0-0-var-space-3">Zero-filled to {days} days for correct averaging</p>
+          <div className="u-width-100 u-overflow-hidden">
             <Sparkline data={chartRows.map((r) => Number(r.revenue_cents))} width={720} height={64} responsive />
           </div>
         </section>
@@ -104,9 +104,9 @@ export default function AdminRevenuePage() {
       <section className="card">
         <h2>Daily Breakdown</h2>
         {loading ? (
-          <div className="stack" style={{ gap: 12 }}>{Array.from({ length: 5 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+          <div className="stack u-gap-var-space-3">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
         ) : rows.length === 0 ? (
-          <p className="text-muted" style={{ fontSize: 12 }}>No paid invoices in this period.</p>
+          <p className="text-muted u-font-size-var-text-xs">No paid invoices in this period.</p>
         ) : (
           <table className="table">
             <thead><tr><th>Date</th><th>Invoices</th><th className="text-right">Revenue</th></tr></thead>

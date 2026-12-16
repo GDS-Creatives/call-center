@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 const agenciesCreateMock = vi.hoisted(() => vi.fn());
 const getBooleanMock = vi.hoisted(() => vi.fn(async () => true));
@@ -189,5 +191,73 @@ describe("POST /api/v1/agencies leave-and-create (Phase 3, point 6)", () => {
     const body = (await res.json()) as { data?: { invites?: { sent: number; failed: string[] } } };
     expect(body.data?.invites?.sent).toBe(1);
     expect(body.data?.invites?.failed).toEqual(["not-an-email"]);
+  });
+});
+
+/**
+ * D6 slice 1 — the per-agency plan default.
+ *
+ * New agencies default to PAY-AS-YOU-GO (`require_subscription_for_online =
+ * false`); existing agencies keep the setting they were created with. The
+ * default lives in the COLUMN, so the create path must not pass the flag
+ * (otherwise the code would be a second, driftable source of truth) and no
+ * writer may rewrite existing rows.
+ */
+describe("POST /api/v1/agencies — the D6 plan default", () => {
+  it("creates a new agency without an explicit plan default, so the column default decides", async () => {
+    agenciesCreateMock.mockResolvedValue({
+      id: "agency-2",
+      name: "New Co",
+      slug: "new-co",
+      // What the column default (false = pay-as-you-go) produces.
+      require_subscription_for_online: false,
+    });
+
+    const res = await route.POST(req({ name: "New Co", slug: "new-co", leaveAgency: true }), ctx);
+    const body = (await res.json()) as { data?: { require_subscription_for_online?: boolean } };
+
+    expect(res.status).toBe(201);
+    expect(body.data?.require_subscription_for_online).toBe(false);
+
+    const payload = agenciesCreateMock.mock.calls[0][0] as Record<string, unknown>;
+    expect(payload).not.toHaveProperty("require_subscription_for_online");
+  });
+
+  it("never rewrites an existing agency's plan default while creating a new one", async () => {
+    await route.POST(req({ name: "New Co", slug: "new-co", leaveAgency: true }), ctx);
+
+    const sqls = clientQueryMock.mock.calls.map((c) => String(c[0]));
+    for (const sql of sqls) {
+      expect(sql).not.toMatch(/update\s+app\.agencies\s+set\s+require_subscription_for_online/i);
+    }
+  });
+
+  it("changes only the column default in the D6 migration — no rewrite of existing agencies", () => {
+    const sql = readFileSync(
+      resolve("supabase/migrations/0093_d6_fee_consent_and_agency_default.sql"),
+      "utf8",
+    );
+
+    expect(sql).toMatch(/alter column require_subscription_for_online set default false/i);
+    // Comments may mention the rule; no STATEMENT may rewrite existing rows.
+    const executable = sql.replace(/--[^\n]*/g, "");
+    expect(executable).not.toMatch(/update\s+app\.agencies/i);
+  });
+
+  it("keeps the consent table on the money/PII RLS pattern, never allow_all", () => {
+    const sql = readFileSync(
+      resolve("supabase/migrations/0093_d6_fee_consent_and_agency_default.sql"),
+      "utf8",
+    );
+
+    // The table holds IP + device data and is legal evidence, so it follows
+    // the agency_isolation pattern (audit_logs / wallet_entries), not the
+    // public-CMS allow_all pattern.
+    expect(sql).toMatch(
+      /create policy agency_isolation on app\.fee_consent_events\s+using \(agency_id = app\.current_agency_id\(\)\)\s+with check \(agency_id = app\.current_agency_id\(\)\)/i,
+    );
+    expect(sql).not.toMatch(/create policy allow_all/i);
+    // A consent event always belongs to an agency (the column is NOT NULL).
+    expect(sql).toMatch(/agency_id uuid not null/i);
   });
 });

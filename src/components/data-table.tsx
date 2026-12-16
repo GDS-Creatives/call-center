@@ -95,11 +95,20 @@ export default function DataTable<T extends { id: string }>({
       </div>
       {totalPages > 1 && (
         <div className="pagination">
-          <button className="pagination-item" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>&lsaquo;</button>
+          <button type="button" className="pagination-item" aria-label="Previous page" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>&lsaquo;</button>
           {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-            <button key={p} className={`pagination-item${p === page ? " active" : ""}`} onClick={() => onPageChange(p)}>{p}</button>
+            <button
+              key={p}
+              type="button"
+              className={`pagination-item${p === page ? " active" : ""}`}
+              aria-label={`Page ${p}`}
+              aria-current={p === page ? "page" : undefined}
+              onClick={() => onPageChange(p)}
+            >
+              {p}
+            </button>
           ))}
-          <button className="pagination-item" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)}>&rsaquo;</button>
+          <button type="button" className="pagination-item" aria-label="Next page" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)}>&rsaquo;</button>
         </div>
       )}
       {total > 0 && (

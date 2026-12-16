@@ -21,6 +21,7 @@ interface UserRow {
   role: string | null;
   createdAt?: string;
   phone_number?: string | null;
+  phone_verified_at?: string | null;
 }
 
 interface AgencyRow {
@@ -282,11 +283,11 @@ export default function AdminUsersPage() {
         const email = u?.email || agentInfo?.email || null;
         if (name || email) {
           return (
-            <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              <span style={{ fontWeight: 500 }}>{name || email || m.user_id.slice(0, 8)}</span>
-              {email && name && <span className="text-mono-sm" style={{ color: "var(--muted)", fontSize: 11 }}>{email}</span>}
+            <div className="u-display-flex u-flex-direction-column u-gap-2px">
+              <span className="u-font-weight-500">{name || email || m.user_id.slice(0, 8)}</span>
+              {email && name && <span className="text-mono-sm u-color-var-muted u-font-size-var-text-xs">{email}</span>}
               {!name && email && null}
-              <span className="text-mono-sm" style={{ color: "var(--muted)", fontSize: 10 }}>{m.user_id.slice(0, 8)}…</span>
+              <span className="text-mono-sm u-color-var-muted u-font-size-var-text-xs">{m.user_id.slice(0, 8)}…</span>
             </div>
           );
         }
@@ -297,14 +298,14 @@ export default function AdminUsersPage() {
       key: "agency", header: "Agency", sortable: true,
       render: (m) => {
         const ag = agencyMap.get(m.agency_id);
-        if (ag) return <span style={{ fontWeight: 400 }}>{ag.name}</span>;
+        if (ag) return <span className="u-font-weight-400">{ag.name}</span>;
         return <span className="text-mono-sm" title={m.agency_id}>{m.agency_id.slice(0, 8)}</span>;
       },
     },
     {
       key: "role", header: "Role", sortable: true,
       render: (m) => (
-        <select className="input" value={m.role} onChange={(e) => updateRole(m.id, e.target.value)} style={{ maxWidth: 150, fontSize: 12 }}>
+        <select className="input u-max-width-150px u-font-size-var-text-xs" value={m.role} onChange={(e) => updateRole(m.id, e.target.value)}>
           {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{r}</option>)}
         </select>
       ),
@@ -318,7 +319,7 @@ export default function AdminUsersPage() {
       render: (m) => (
         <button
           className={`btn btn-sm ${m.status === "active" ? "btn-secondary" : "btn-primary"}`}
-          style={{ fontSize: 11, whiteSpace: "nowrap" }}
+          style={{ fontSize: 13, whiteSpace: "nowrap" }}
           onClick={() => toggleStatus(m.id, m.status)}
         >
           {m.status === "active" ? "Suspend" : "Activate"}
@@ -331,11 +332,11 @@ export default function AdminUsersPage() {
     {
       key: "user", header: "User",
       render: (u) => (
-        <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          <span style={{ fontWeight: 500 }}>{u.name || u.email || u.id.slice(0, 8)}</span>
-          {u.name && <span className="text-mono-sm" style={{ color: "var(--muted)", fontSize: 11 }}>{u.email}</span>}
-          {u.phone_number && <span className="text-mono-sm" style={{ color: "var(--muted)", fontSize: 11 }}>{u.phone_number}</span>}
-          <span className="text-mono-sm" style={{ color: "var(--muted)", fontSize: 10 }} title={u.id}>{u.id.slice(0, 8)}…</span>
+        <div className="u-display-flex u-flex-direction-column u-gap-2px">
+          <span className="u-font-weight-500">{u.name || u.email || u.id.slice(0, 8)}</span>
+          {u.name && <span className="text-mono-sm u-color-var-muted u-font-size-var-text-xs">{u.email}</span>}
+          {u.phone_number && <span className="text-mono-sm u-color-var-muted u-font-size-var-text-xs">{u.phone_number}</span>}
+          <span className="text-mono-sm u-color-var-muted u-font-size-var-text-xs" title={u.id}>{u.id.slice(0, 8)}…</span>
         </div>
       ),
     },
@@ -348,14 +349,25 @@ export default function AdminUsersPage() {
       ),
     },
     {
+      key: "phoneVerification", header: "Phone verification",
+      render: (u) => (
+        <span
+          className={`badge${u.phone_verified_at ? " badge-success" : " badge-danger"}`}
+          title={u.phone_verified_at ? `Verified ${u.phone_verified_at}` : "Not verified by SMS OTP"}
+        >
+          {u.phone_verified_at ? "Verified" : "Not verified"}
+        </span>
+      ),
+    },
+    {
       key: "agencies", header: "Agencies",
       render: (u) => {
         const list = membershipsByUser.get(u.id) ?? [];
-        if (list.length === 0) return <span className="text-muted" style={{ fontSize: 12 }}>No agency</span>;
+        if (list.length === 0) return <span className="text-muted u-font-size-var-text-xs">No agency</span>;
         return (
-          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          <div className="u-display-flex u-flex-direction-column u-gap-var-space-1">
             {list.map((ms) => (
-              <span key={ms.id} className="text-mono-sm" style={{ fontSize: 11 }}>
+              <span key={ms.id} className="text-mono-sm u-font-size-var-text-xs">
                 {agencyMap.get(ms.agency_id)?.name ?? ms.agency_id.slice(0, 8)} · {ms.role} · {ms.status}
               </span>
             ))}
@@ -366,11 +378,10 @@ export default function AdminUsersPage() {
     {
       key: "actions", header: "Actions", className: "actions-cell",
       render: (u) => (
-        <div style={{ display: "flex", gap: 6, justifyContent: "flex-end", flexWrap: "wrap" }}>
+        <div className="u-display-flex u-gap-6px u-justify-content-flex-end u-flex-wrap-wrap">
           {u.role === "agent" && !agentUserIds.has(u.id) && (
             <button
-              className="btn btn-sm btn-secondary"
-              style={{ fontSize: 11, whiteSpace: "nowrap" }}
+              className="btn btn-sm btn-secondary u-font-size-var-text-xs u-white-space-nowrap"
               disabled={ensuringUserId === u.id}
               onClick={() => ensureProfile(u.id, u.email || u.name || u.id.slice(0, 8))}
               title="Create the missing agent profile so this user appears on the Agents page and can be approved"
@@ -379,8 +390,7 @@ export default function AdminUsersPage() {
             </button>
           )}
           <button
-            className="btn btn-sm btn-danger"
-            style={{ fontSize: 11, whiteSpace: "nowrap" }}
+            className="btn btn-sm btn-danger u-font-size-var-text-xs u-white-space-nowrap"
             disabled={deletingUserId === u.id}
             onClick={() => deleteUser(u.id, u.email || u.name || u.id.slice(0, 8))}
             title="Permanently delete this user from the database"
@@ -394,7 +404,7 @@ export default function AdminUsersPage() {
 
   if (loading) return (
     <div className="dashboard-page">
-      <div className="stack" style={{ gap: 12 }}>{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+      <div className="stack u-gap-var-space-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
     </div>
   );
 
@@ -405,29 +415,29 @@ export default function AdminUsersPage() {
           <p className="eyebrow"><i /> ADMIN / USERS</p>
           <h1>User Management</h1>
         </div>
-        <div className="search-bar" style={{ flexWrap: "wrap", gap: 8 }}>
-          <input className="input" type="search" placeholder="Search name, email, role…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ minWidth: 220 }} />
-          <span className="text-mono-sm" style={{ whiteSpace: "nowrap" }}>{filteredUsers.length} of {users.length} users · {filtered.length} memberships</span>
+        <div className="search-bar u-flex-wrap-wrap u-gap-var-space-2">
+          <input className="input u-min-width-220px" type="search" placeholder="Search name, email, role…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <span className="text-mono-sm u-white-space-nowrap">{filteredUsers.length} of {users.length} users · {filtered.length} memberships</span>
         </div>
       </div>
 
       <div className="filter-bar">
-        <select className="input" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} style={{ maxWidth: 180 }}>
+        <select className="input u-max-width-180px" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
           <option value="">All roles</option>
           {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{r}</option>)}
         </select>
-        <select className="input" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} style={{ maxWidth: 180 }}>
+        <select className="input u-max-width-180px" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
           <option value="">All statuses</option>
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>
           <option value="pending">Pending</option>
         </select>
         {(roleFilter || statusFilter || search) && (
-          <button className="btn btn-sm btn-ghost" onClick={() => { setSearch(""); setRoleFilter(""); setStatusFilter(""); }} style={{ marginLeft: "auto" }}>Clear filters</button>
+          <button className="btn btn-sm btn-ghost u-margin-left-auto" onClick={() => { setSearch(""); setRoleFilter(""); setStatusFilter(""); }}>Clear filters</button>
         )}
       </div>
 
-      <div style={{ display: "flex", gap: 8, marginBottom: "var(--space-5)" }} role="tablist" aria-label="User management views">
+      <div className="u-display-flex u-gap-var-space-2 u-margin-bottom-var-space-5" role="tablist" aria-label="User management views">
         {(["users", "memberships"] as const).map((t) => (
           <button
             key={t}
@@ -442,15 +452,15 @@ export default function AdminUsersPage() {
             {t === "users" ? `All users (${filteredUsers.length})` : `Memberships (${filtered.length})`}
           </button>
         ))}
-        <span className="text-muted" style={{ fontSize: 11, marginLeft: "auto", alignSelf: "center" }}>Every role · Delete removes the user from the database permanently</span>
+        <span className="text-muted u-font-size-var-text-xs u-margin-left-auto u-align-self-center">Every role · Delete removes the user from the database permanently</span>
       </div>
 
       {tab === "users" ? (
-        <section className="card" style={{ padding: "var(--space-5)" }}>
+        <section className="card u-padding-var-space-5">
           {filteredUsers.length === 0 ? (
             <div className="empty-state"><p>No users found.</p></div>
           ) : (
-            <div style={{ overflowX: "auto" }}>
+            <div className="u-overflow-x-auto">
               <DataTable
                 columns={userColumns}
                 data={filteredUsers}
@@ -467,7 +477,7 @@ export default function AdminUsersPage() {
           )}
         </section>
       ) : filtered.length === 0 ? (
-        <div className="empty-state"><p>No users found.</p><p className="text-muted" style={{ fontSize: 12 }}>Try adjusting search or filters.</p></div>
+        <div className="empty-state"><p>No users found.</p><p className="text-muted u-font-size-var-text-xs">Try adjusting search or filters.</p></div>
       ) : (
         <DataTable
             columns={columns}

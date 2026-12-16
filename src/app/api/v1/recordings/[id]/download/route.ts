@@ -27,11 +27,39 @@ export const GET = apiHandler(async (req, context) => {
     return fail("Could not refresh recording URL", 502);
   }
 
-  const response = await fetch(url);
-  if (!response.ok) return fail("Failed to fetch recording", 502);
+  // `?inline=1` serves the bytes for an <audio>/<video> element. Without it we
+  // send `Content-Disposition: attachment`, which browsers REFUSE to render
+  // inline — the media element would download the file or fail silently.
+  const inline = new URL(req.url).searchParams.get("inline") === "1";
 
-  const headers = new Headers(response.headers);
-  headers.set("Content-Disposition", `attachment; filename="recording-${id}.${ext}"`);
+  // Forward the client's Range header so the media element can seek and only
+  // pull the bytes it needs. Without this the whole recording is proxied on
+  // every play and seeking is impossible.
+  const range = req.headers.get("range");
+  let upstream: Response;
+  try {
+    upstream = await fetch(url, {
+      headers: range ? { Range: range } : undefined,
+    });
+  } catch {
+    // A storage/provider connection failure is an upstream problem, not a
+    // bug in this route. Report it as 502 instead of letting it bubble up
+    // as an opaque 500.
+    return fail("Failed to fetch recording", 502);
+  }
+  if (!upstream.ok && upstream.status !== 206) return fail("Failed to fetch recording", 502);
 
-  return new NextResponse(response.body, { status: 200, headers });
+  const headers = new Headers(upstream.headers);
+  // Never let the upstream S3 disposition win — we decide it.
+  headers.delete("content-disposition");
+  headers.set(
+    "Content-Disposition",
+    `${inline ? "inline" : "attachment"}; filename="recording-${id}.${ext}"`,
+  );
+  headers.set("Accept-Ranges", "bytes");
+  if (upstream.status === 206) {
+    headers.set("Content-Range", upstream.headers.get("content-range") ?? "");
+  }
+
+  return new NextResponse(upstream.body, { status: upstream.status, headers });
 }, { resource: "calls", action: "view" });

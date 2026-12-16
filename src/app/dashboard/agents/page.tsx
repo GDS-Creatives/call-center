@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COLORS } from "@/lib/ui-colors";
 import { Suspense, useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -21,6 +22,11 @@ interface Agent {
   user_name: string;
   user_email: string;
   display_code: string | null;
+  /** D8: the derived funding state (absent until migration 0092 is applied). */
+  funding_balance_cents?: number;
+  funding_locked?: boolean;
+  funding_warning?: boolean;
+  days_since_funding?: number | null;
 }
 
 const PAGE_SIZE = 10;
@@ -160,12 +166,45 @@ function AgentsInner() {
     },
     {
       key: "user_name", header: "Name",
-      render: (a) => <span><Link href={`/dashboard/agents/${a.id}`} className="clickable" style={{ fontWeight: 500 }}>{a.user_name || a.display_code || a.id.slice(0, 8)}</Link>{a.display_code && a.user_name && <span className="text-mono-sm" style={{ marginLeft: 8, color: "var(--muted)", fontSize: 11 }}>{a.display_code}</span>}</span>,
+      render: (a) => <span><Link href={`/dashboard/agents/${a.id}`} className="clickable u-font-weight-500">{a.user_name || a.display_code || a.id.slice(0, 8)}</Link>{a.display_code && a.user_name && <span className="text-mono-sm u-margin-left-var-space-2 u-color-var-muted u-font-size-var-text-xs">{a.display_code}</span>}</span>,
     },
     { key: "user_email", header: "Email", render: (a) => <span className="text-mono-sm">{a.user_email}</span> },
     {
       key: "approval_status", header: "Approval",
       render: (a) => <span className={badgeClass(a.approval_status)}>{a.approval_status}</span>,
+    },
+    {
+      key: "funding", header: "Funding",
+      render: (a) => {
+        // The funding state is DERIVED from the ledger. It is absent until
+        // migration 0092 is applied, and the column says so rather than
+        // showing a misleading zero.
+        if (a.funding_balance_cents == null) {
+          return <span className="text-mono-sm u-color-var-muted">—</span>;
+        }
+        const balance = new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency: "USD",
+        }).format(a.funding_balance_cents / 100);
+        const days = a.days_since_funding == null
+          ? null
+          : Math.floor(a.days_since_funding);
+        if (a.funding_locked) {
+          return (
+            <span className="badge badge-danger" title="No funding for 14 days — locked out of routing until funds arrive">
+              Locked
+            </span>
+          );
+        }
+        if (a.funding_warning) {
+          return (
+            <span className="badge badge-warning" title={`No funding for ${days ?? "?"} days — the agent locks out on day 14`}>
+              Warning · {days ?? "?"}d
+            </span>
+          );
+        }
+        return <span className="text-mono-sm">{balance}</span>;
+      },
     },
     {
       key: "skills", header: "Skills",
@@ -174,17 +213,17 @@ function AgentsInner() {
     {
       key: "actions", header: "Actions", className: "actions-cell",
       render: (a) => (
-        <div className="stack-h" style={{ gap: 6, justifyContent: "flex-end" }}>
+        <div className="stack-h u-gap-6px u-justify-content-flex-end">
           {a.approval_status !== "approved" && (
-            <button className="btn btn-sm" style={{ background: "var(--accent)", color: "#0a0a0a", border: "none", whiteSpace: "nowrap" }} onClick={() => updateApproval(a.id, "approved")}>Approve</button>
+            <button className="btn btn-sm" style={{ background: "var(--accent)", color: UI_COLORS.value_ualwzu, border: "none", whiteSpace: "nowrap" }} onClick={() => updateApproval(a.id, "approved")}>Approve</button>
           )}
           {a.approval_status !== "rejected" && (
-            <button className="btn btn-sm btn-secondary" style={{ whiteSpace: "nowrap" }} onClick={() => updateApproval(a.id, "rejected")}>Decline</button>
+            <button className="btn btn-sm btn-secondary u-white-space-nowrap" onClick={() => updateApproval(a.id, "rejected")}>Decline</button>
           )}
           {a.approval_status === "approved" && (
-            <button className="btn btn-sm btn-secondary" style={{ whiteSpace: "nowrap" }} onClick={() => updateApproval(a.id, "suspended")}>Suspend</button>
+            <button className="btn btn-sm btn-secondary u-white-space-nowrap" onClick={() => updateApproval(a.id, "suspended")}>Suspend</button>
           )}
-          <button className="btn btn-sm btn-danger" style={{ whiteSpace: "nowrap" }} onClick={() => deleteAgent(a.id, a.user_name || a.display_code || a.id.slice(0, 8))} title="Remove this agent profile from all lists">Delete</button>
+          <button className="btn btn-sm btn-danger u-white-space-nowrap" onClick={() => deleteAgent(a.id, a.user_name || a.display_code || a.id.slice(0, 8))} title="Remove this agent profile from all lists">Delete</button>
         </div>
       ),
     },
@@ -198,25 +237,25 @@ function AgentsInner() {
           <h1>Agents</h1>
         </div>
         <div className="search-bar">
-          <input className="input" type="search" placeholder="Search by name or email..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} style={{ minWidth: 220 }} />
+          <input className="input u-min-width-220px" type="search" placeholder="Search by name or email..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
           <Link href="/dashboard/agents/new" className="btn btn-primary">+ Invite</Link>
         </div>
       </div>
 
-      <div className="filter-bar" style={{ marginBottom: "var(--space-1)" }}>
+      <div className="filter-bar u-margin-bottom-var-space-1">
         {["", "pending", "approved", "rejected", "suspended"].map((s) => (
           <button key={s} className={`btn btn-sm${statusFilter === s ? " btn-primary" : " btn-secondary"}`} onClick={() => { setStatusFilter(s); setPage(1); }} style={{ textTransform: "capitalize" }}>
             {s || "All"}
             {s === "pending" && pendingCount != null && pendingCount > 0 && (
-              <span className="badge badge-danger" style={{ marginLeft: 6, fontSize: 10 }}>{pendingCount}</span>
+              <span className="badge badge-danger u-margin-left-6px u-font-size-var-text-xs">{pendingCount}</span>
             )}
           </button>
         ))}
-        <span className="text-mono-sm" style={{ marginLeft: "auto", whiteSpace: "nowrap", color: "var(--muted)" }}>{total} total</span>
+        <span className="text-mono-sm u-margin-left-auto u-white-space-nowrap u-color-var-muted">{total} total</span>
       </div>
 
       {selected.size > 0 && (
-        <div className="card" style={{ padding: "var(--space-3) var(--space-4)", marginBottom: "var(--space-2)", display: "flex", gap: 8, alignItems: "center", background: "var(--panel)" }}>
+        <div className="card u-padding-var-space-3-var-space-4 u-margin-bottom-var-space-2 u-display-flex u-gap-var-space-2 u-align-items-center u-background-var-panel">
           <span className="text-mono-sm">{selected.size} selected</span>
           <button className="btn btn-sm btn-ghost" onClick={() => setSelected(new Set())}>Clear</button>
         </div>
@@ -241,7 +280,7 @@ function AgentsInner() {
 
 export default function AgentsPage() {
   return (
-    <Suspense fallback={<div className="dashboard-page"><div className="skeleton skeleton-text" style={{ width: 200 }} /></div>}>
+    <Suspense fallback={<div className="dashboard-page"><div className="skeleton skeleton-text u-width-200px" /></div>}>
       <AgentsInner />
     </Suspense>
   );

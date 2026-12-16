@@ -251,9 +251,9 @@ export default function DeviceTest({ compact = false, onReadyChange, agentId }: 
           className="pulse-dot"
           style={{ width: 8, height: 8, borderRadius: 999, background: dotColor, boxShadow: deviceReady ? "0 0 10px rgba(34,197,94,0.45)" : "none", display: "inline-block" }}
         />
-        <span className="text-mono-sm" style={{ fontSize: 11, letterSpacing: 0.4, fontWeight: deviceReady ? 600 : 400 }}>{statusLabel}</span>
-        {deviceReady && <span className="badge badge-success" style={{ marginLeft: "auto", fontSize: 9, padding: "2px 6px" }}>READY</span>}
-        {!deviceReady && devicesDetected && <span className="text-mono-sm" style={{ marginLeft: "auto", fontSize: 10, color: "var(--muted)" }}>{hasTestedMic ? "✓ mic" : "○ mic"} · {hasTestedSpeaker ? "✓ speaker" : "○ speaker"}</span>}
+        <span className="text-mono-sm" style={{ fontSize: 13, letterSpacing: 0.4, fontWeight: deviceReady ? 600 : 400 }}>{statusLabel}</span>
+        {deviceReady && <span className="badge badge-success" style={{ marginLeft: "auto", fontSize: 13, padding: "3px 8px" }}>READY</span>}
+        {!deviceReady && devicesDetected && <span className="text-mono-sm" style={{ marginLeft: "auto", fontSize: 13, color: "var(--muted)" }}>{hasTestedMic ? "✓ mic" : "○ mic"} · {hasTestedSpeaker ? "✓ speaker" : "○ speaker"}</span>}
       </div>
       <div className="stack" style={{ gap: "var(--space-3)" }}>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -275,21 +275,21 @@ export default function DeviceTest({ compact = false, onReadyChange, agentId }: 
             {checking ? "Starting..." : micActive ? "Restart mic" : hasTestedMic ? "Retest mic" : "Start mic check"}
           </button>
           {micActive && (
-            <button className="quiet-button" onClick={stopMic} style={{ fontSize: 12 }}>
+            <button className="quiet-button" onClick={stopMic} style={{ fontSize: 13 }}>
               Stop
             </button>
           )}
-          {hasTestedMic && <span className="badge badge-success" style={{ fontSize: 9 }}>✓ TESTED</span>}
+          {hasTestedMic && <span className="badge badge-success" style={{ fontSize: 13 }}>✓ TESTED</span>}
         </div>
 
         {micActive && (
           <div className="stack" style={{ gap: 6 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-              <span className="text-mono-sm" style={{ fontSize: 11 }}>
+              <span className="text-mono-sm" style={{ fontSize: 13 }}>
                 <span className="pulse-dot" style={{ marginRight: 6, width: 6, height: 6, borderRadius: 999, background: "var(--acid)", display: "inline-block" }} />
                 Listening: {micLabel}
               </span>
-              <span className="text-mono-sm" style={{ fontSize: 11 }}>{micLevel}%</span>
+              <span className="text-mono-sm" style={{ fontSize: 13 }}>{micLevel}%</span>
             </div>
             <div
               style={{
@@ -308,7 +308,7 @@ export default function DeviceTest({ compact = false, onReadyChange, agentId }: 
                 }}
               />
             </div>
-            <p className="text-muted" style={{ fontSize: 11, margin: 0 }}>
+            <p className="text-muted" style={{ fontSize: 13, margin: 0 }}>
               Speak now — the bar should move. Say something for 3–5 seconds.
             </p>
           </div>
@@ -338,17 +338,17 @@ export default function DeviceTest({ compact = false, onReadyChange, agentId }: 
               Stop sound
             </button>
           )}
-          {hasTestedSpeaker && <span className="badge badge-success" style={{ fontSize: 9 }}>✓ TESTED</span>}
+          {hasTestedSpeaker && <span className="badge badge-success" style={{ fontSize: 13 }}>✓ TESTED</span>}
         </div>
 
         {playing && (
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span className="pulse-dot" style={{ width: 6, height: 6, borderRadius: 999, background: "var(--acid)", display: "inline-block" }} />
-            <span className="text-mono-sm" style={{ fontSize: 11 }}>
+            <span className="text-mono-sm" style={{ fontSize: 13 }}>
               Playing on: {speakerLabel}
             </span>
             {!sinkSupported && (
-              <span className="text-muted text-mono-sm" style={{ fontSize: 10 }}>
+              <span className="text-muted text-mono-sm" style={{ fontSize: 13 }}>
                 (browser does not support choosing a speaker — sound goes to system default)
               </span>
             )}
@@ -356,14 +356,14 @@ export default function DeviceTest({ compact = false, onReadyChange, agentId }: 
         )}
 
         {!compact && !micActive && mics.length > 0 && !playing && (
-          <p className="text-muted text-mono-sm" style={{ fontSize: 10, margin: 0 }}>
+          <p className="text-muted text-mono-sm" style={{ fontSize: 13, margin: 0 }}>
             Devices: {mics.map((m) => m.label).join(" · ") || "—"} (mic) ·{" "}
             {speakers.map((s) => s.label).join(" · ") || "—"} (speaker)
           </p>
         )}
 
         {error && (
-          <p className="text-mono-sm" style={{ fontSize: 11, color: "var(--error, #ef4444)", margin: 0, padding: "8px 10px", background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.22)", borderRadius: 8 }}>
+          <p className="text-mono-sm" style={{ fontSize: 13, color: "var(--error, #ef4444)", margin: 0, padding: "8px 10px", background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.22)", borderRadius: 8 }}>
             {error}
           </p>
         )}

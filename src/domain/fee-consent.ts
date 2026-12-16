@@ -1,0 +1,36 @@
+/**
+ * D6 — fee auto-charge consent.
+ *
+ * Consent is LEGAL EVIDENCE, not a derived fact: it cannot be recomputed
+ * from a balance, a plan or an invoice, so it is captured as an append-only
+ * event that carries the policy version which was on screen when the agent
+ * ticked the box.
+ *
+ * The version below is a PLACEHOLDER until the client approves the revised
+ * privacy policy (client ask B1). Until then the machinery FAILS CLOSED:
+ * `FEE_CONSENT_POLICY_APPROVED` is false, so no consent can be recorded and
+ * no fee can ever be auto-charged. A "coming soon" privacy page is not
+ * consent evidence.
+ */
+
+/**
+ * Whether the client has approved the revised privacy policy (ask B1).
+ * While this is false the consent endpoints refuse to record anything.
+ */
+export const FEE_CONSENT_POLICY_APPROVED = false;
+
+/**
+ * The policy version the server expects the CMS privacy page to publish.
+ * A consent event is only valid at the version that was shown to the agent,
+ * so this constant and the CMS-published version must match exactly.
+ */
+export const FEE_CONSENT_POLICY_VERSION = "2026-12-15-draft";
+
+/** Where the agent reads the policy the consent refers to. */
+export const FEE_CONSENT_POLICY_URL = "/privacy";
+
+/**
+ * The exact sentence the agent ticks. It is stored verbatim on every consent
+ * event, so the evidence shows the words that were on screen at the time.
+ */
+export const FEE_CONSENT_TEXT = `I agree that Coverage Calls may automatically charge my subscription and other fees when they become due. I have read and agree to the Privacy Policy (version ${FEE_CONSENT_POLICY_VERSION}).`;

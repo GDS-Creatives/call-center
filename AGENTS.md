@@ -139,11 +139,11 @@ After major structural changes:
 ## LIVING MEMORY & SESSION AWARENESS
 
 * Hermes/OpenCode agents are **isolated by default** — they do NOT see other sessions unless you make them.
-* **At session START (mandatory):** Read `docs/PROGRESS.md` last 30 lines + `ROADMAP.md` first incomplete PHASE/task. This is cheaper and more reliable than `session_search`.
+* **At session START (mandatory):** Read `docs/PROGRESS.md` last 30 lines + `docs/WORKPLAN.md` first incomplete PHASE/task. This is cheaper and more reliable than `session_search`.
 * **At session END (mandatory):** Append 5-7 lines to `docs/PROGRESS.md`: Date, Agent, Phase/Task ID, What shipped, Decisions, What broke/TODO, Next + `typecheck`/`test` result. Never delete old entries.
 * **If you need older sessions:** Call `session_search("GDS call-center")` — past Hermes sessions are searchable (e.g., 20260827_002001 deep scan + 20260827_145648 design-worker).
-* **For PM/orchestrator:** Read `ROADMAP.md` queue, pick ONE `[ ]`, delegate to ONE worker with `context: "Read docs/PROGRESS.md last entry + ROADMAP.md PHASE X.Y + docs/<needed>.md"`. Never spawn 3 workers on same file.
-* **Source of truth:** `ROADMAP.md` is the queue, `docs/PROGRESS.md` is the log, `docs/plans/PHASE_PLAN.md` is client 16-req detail. Keep them in sync.
+* **For PM/orchestrator:** Read `docs/WORKPLAN.md` queue, pick ONE `[ ]`, delegate to ONE worker with `context: "Read docs/PROGRESS.md last entry + docs/WORKPLAN.md PHASE X.Y + docs/<needed>.md"`. Never spawn 3 workers on same file.
+* **Source of truth:** `docs/WORKPLAN.md` is the queue, `docs/PROGRESS.md` is the log, `docs/plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md` is the master spec (client decisions). Keep them in sync. The repo-root `ROADMAP.md` is the older Aug–Sep 2026 lifecycle roadmap (Phases 6/7 deferred) — history, not the active queue.
 
 ---
 

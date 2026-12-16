@@ -101,14 +101,14 @@ function EarningsInner() {
   const totalCalls = filtered.reduce((s, r) => s + r.call_count, 0);
 
   const columns: Column<EarningsRow>[] = [
-    { key: "agent_id", header: "Agent", render: (r) => <Link href={`/dashboard/agents/${r.agent_id}`} className="clickable" style={{ fontWeight: 500 }}>{agentMap[r.agent_id] ?? r.agent_id.slice(0, 8)}</Link> },
+    { key: "agent_id", header: "Agent", render: (r) => <Link href={`/dashboard/agents/${r.agent_id}`} className="clickable u-font-weight-500">{agentMap[r.agent_id] ?? r.agent_id.slice(0, 8)}</Link> },
     { key: "call_count", header: "Calls", render: (r) => <span className="badge badge-info">{r.call_count}</span> },
     { key: "total_seconds", header: "Duration", render: (r) => <span className="text-mono-sm">{formatDuration(r.total_seconds)}</span> },
-    { key: "total_cents", header: "Total", render: (r) => <span className="text-mono-sm" style={{ color: "var(--accent)", fontWeight: 600 }}>{formatCents(r.total_cents)}</span> },
+    { key: "total_cents", header: "Total", render: (r) => <span className="text-mono-sm u-color-var-accent u-font-weight-600">{formatCents(r.total_cents)}</span> },
     { key: "avg_cents", header: "Avg / Call", render: (r) => <span className="text-mono-sm">{formatCents(r.avg_cents)}</span> },
   ];
 
-  if (loading) return <div className="dashboard-page"><div className="stack" style={{ gap: 12 }}>{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div></div>;
+  if (loading) return <div className="dashboard-page"><div className="stack u-gap-var-space-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div></div>;
 
   return (
     <div className="dashboard-page">
@@ -118,14 +118,14 @@ function EarningsInner() {
           <h1>Agent Earnings</h1>
         </div>
         <div className="search-bar">
-          <input className="input" type="search" placeholder="Search agent..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} style={{ minWidth: 180 }} />
-          <span className="text-mono-sm" style={{ whiteSpace: "nowrap" }}>{formatCents(totalCents)} total · {totalCalls} calls</span>
+          <input className="input u-min-width-180px" type="search" placeholder="Search agent..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+          <span className="text-mono-sm u-white-space-nowrap">{formatCents(totalCents)} total · {totalCalls} calls</span>
         </div>
       </div>
       <div className="filter-bar">
-        <input className="input" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} style={{ maxWidth: 160 }} />
-        <input className="input" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} style={{ maxWidth: 160 }} />
-        <span className="text-mono-sm" style={{ marginLeft: "auto", color: "var(--muted)", fontSize: 11 }}>{filtered.length} agents shown</span>
+        <input className="input u-max-width-160px" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+        <input className="input u-max-width-160px" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+        <span className="text-mono-sm u-margin-left-auto u-color-var-muted u-font-size-var-text-xs">{filtered.length} agents shown</span>
         {(startDate || endDate) && <button className="btn btn-ghost btn-sm" onClick={() => { setStartDate(""); setEndDate(""); }}>Clear dates</button>}
       </div>
       {rows.length === 0 ? (

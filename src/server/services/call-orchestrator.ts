@@ -1,5 +1,5 @@
 import { calls, agents, campaigns, phoneNumbers, dispositions, dispositionPayouts, agentSubscriptions, walletEntries, campaignAssignments, bidOverrides, agentCampaignSelections } from "@/server/repositories";
-import { effectiveBalanceSql } from "@/server/repositories/agency-wallets";
+import { effectiveBalanceSql } from "@/server/repositories/wallet-entries";
 import { transaction, query } from "@/server/db";
 import { getTelephonyProvider } from "@/server/telephony-registry";
 import { selectAgent } from "@/domain/routing";
@@ -11,6 +11,9 @@ import { encryptSecret } from "@/server/crypto";
 import { callerStateFromNumber, resolveNpaState } from "@/server/services/ping-evaluator";
 import { enqueueRouteCall, isAsyncRoutingEnabled } from "@/server/services/route-queue";
 import { enqueueFinalizeCall } from "@/server/services/finalize-queue";
+import { enqueueBufferCharge } from "@/server/services/buffer-queue";
+import { ensureBufferCharge, walletPriceCents } from "@/server/services/buffer-charge";
+import { fundingLockSql, isFundingLockEnforced } from "@/server/services/agent-funding-lock";
 import { enqueueRecordingStore } from "@/server/services/recording-store";
 import type { LedgerType } from "@/domain/ledger";
 import type { NormalizedProviderEvent } from "@/domain/telephony";
@@ -261,6 +264,13 @@ export async function processProviderEvent(event: NormalizedProviderEvent) {
         call = await calls.updateState(call.id, "connected", call.agency_id, {
           connected_at: event.occurredAt,
         }, client);
+        // Phase C7: the buffer-crossing reveal+deduction event. Scheduled at
+        // connected_at + the campaign's buffer_seconds. Best effort — the
+        // worker's sweep is the safety net if the queue is unreachable, and
+        // the charge itself is idempotent.
+        await enqueueBufferCharge(call.id, { client }).catch((e: any) => {
+          console.error(`[processProviderEvent] buffer-charge enqueue failed: ${e?.message ?? e}`);
+        });
       } else if (
         (call.state === "ringing" || call.state === "accepted" || call.state === "connecting") &&
         call.provider_agent_call_id &&
@@ -363,6 +373,53 @@ export async function processProviderEvent(event: NormalizedProviderEvent) {
   });
 }
 
+/**
+ * The per-candidate eligibility read: the wallet balance, the subscription /
+ * postpaid legs and the D8 funding lock.
+ *
+ * MIGRATION SKEW: the lock expression calls `app.agent_last_funding_at()`
+ * (migration 0092). When the migration has not been applied yet the query is
+ * retried WITHOUT the lock — a missing migration must never take routing
+ * down. The retry is logged, so the skew is visible.
+ */
+async function readCandidateEligibility(
+  agentIds: string[],
+  client?: PoolClient,
+): Promise<Array<{
+  id: string;
+  wallet_cents: string;
+  has_sub: boolean;
+  agency_postpaid: boolean;
+  funding_locked: boolean;
+}>> {
+  const sql = (withLock: boolean) => `
+    SELECT a.id,
+           (${effectiveBalanceSql("a")})::text AS wallet_cents,
+           EXISTS (
+             SELECT 1 FROM app.agent_subscriptions s
+             JOIN app.agent_plans p ON p.id = s.plan_id
+             WHERE s.agent_id = a.id AND s.status = 'active'
+               AND (s.end_date IS NULL OR s.end_date > now())
+               AND s.calls_used < p.call_allowance
+           ) AS has_sub,
+           COALESCE((
+             SELECT ag.postpaid_bypass FROM app.agencies ag WHERE ag.id = a.agency_id
+           ), false) AS agency_postpaid,
+           ${withLock ? fundingLockSql("a") : "false"} AS funding_locked
+    FROM app.agents a
+    WHERE a.id = ANY($1::uuid[])`;
+  try {
+    return await query(sql(true), [agentIds], client);
+  } catch (e) {
+    const code = (e as { code?: string })?.code;
+    if (code !== "42883" && code !== "42P01") throw e;
+    console.warn(
+      "[routeCall] funding lock unavailable (migration 0092 not applied) — routing without the lock",
+    );
+    return await query(sql(false), [agentIds], client);
+  }
+}
+
 export async function routeCall(callId: string, options: { client?: PoolClient; excludeAgentIds?: string[] } = {}) {
   const { client, excludeAgentIds } = options;
   const call = await calls.findById(callId, undefined, client);
@@ -455,31 +512,25 @@ export async function routeCall(callId: string, options: { client?: PoolClient; 
   const agentById = new Map(availableAgents.map((a) => [a.id, a]));
 
   // Call-readiness gate (client Q2): skip agents whose EFFECTIVE balance
-  // (personal ledger + agency-pool allocation, P1.4) can't cover the campaign
-  // price; prepaid (wallet-funded) agents are tier 1 and get calls FIRST,
-  // subscription-funded agents are tier 2.
-  const priceCents = bidOverride?.price_cents ?? campaign?.price_cents ?? 10;
+  // (single pot since Phase D2 — the agency pool is retired) can't cover the
+  // campaign price; prepaid (wallet-funded) agents are tier 1 and get calls
+  // FIRST, subscription-funded agents are tier 2.
+  //
+  // The price is the SAME price the charge will take (Phase C7): the
+  // `walletPriceCents` rule from `buffer-charge.ts`. Routing used to fall
+  // back to 10 cents for an unpriced campaign while the charge fell back to
+  // 100 cents — so an agent with 10 cents was routed to a call that then
+  // cost them $1, and the reveal was blocked after they had already handled
+  // it. Routing and charging can never disagree about the price.
+  const priceCents = walletPriceCents(bidOverride?.price_cents ?? campaign?.price_cents ?? null);
   const eligibilityRows = availableAgents.length > 0
-    ? await query<{ id: string; wallet_cents: string; has_sub: boolean; agency_postpaid: boolean }>(
-        `SELECT a.id,
-                (${effectiveBalanceSql("a")})::text AS wallet_cents,
-                EXISTS (
-                  SELECT 1 FROM app.agent_subscriptions s
-                  JOIN app.agent_plans p ON p.id = s.plan_id
-                  WHERE s.agent_id = a.id AND s.status = 'active'
-                    AND (s.end_date IS NULL OR s.end_date > now())
-                    AND s.calls_used < p.call_allowance
-                ) AS has_sub,
-                COALESCE((
-                  SELECT ag.postpaid_bypass FROM app.agencies ag WHERE ag.id = a.agency_id
-                ), false) AS agency_postpaid
-         FROM app.agents a
-         WHERE a.id = ANY($1::uuid[])`,
-        [availableAgents.map((a) => a.id)],
-        client,
-      )
+    ? await readCandidateEligibility(availableAgents.map((a) => a.id), client)
     : [];
   const eligibility = new Map(eligibilityRows.map((r) => [r.id, r]));
+  // D8: the computed lock is only APPLIED while the enforcement flag is on.
+  // While it is off the lock is still computed and reported, but no agent is
+  // taken out of routing.
+  const lockEnforced = isFundingLockEnforced();
 
   // P1.2 live-for-campaign: only agents live for THIS campaign may ring.
   // Legacy: if nobody ever selected this campaign, treat as open (all pass).
@@ -504,12 +555,18 @@ export async function routeCall(callId: string, options: { client?: PoolClient; 
       // Agency postpaid bypass (admin-set): members ring without prepay.
       // They ride tier 2 like subscribers — prepaid wallets keep priority.
       const agencyPostpaid = Boolean(elig?.agency_postpaid);
+      // D8: the funding lock is an INDEPENDENT hard exclusion, so it is NOT
+      // folded into `walletEligible`: a locked agent is dropped before
+      // selection and dialling even with an active subscription or a postpaid
+      // agency. It is only applied while the enforcement flag is on.
+      const fundingLocked = lockEnforced && Boolean(elig?.funding_locked);
       candidates.push({
         id: a.id,
         approved: a.approval_status === "approved",
         available: a.availability === "available",
         busy: a.is_busy ?? false,
-        walletEligible: priceCents <= 0 || walletFunded || hasSub || agencyPostpaid,
+        walletEligible: walletFunded || hasSub || agencyPostpaid,
+        fundingLocked,
         // Phase 3.2 verdict: no schedule data model exists (no working hours
         // or timezone on agents/campaigns), so there is nothing real to check
         // here. The gate itself IS wired in domain/routing (scheduleOpen=false
@@ -655,7 +712,11 @@ export async function routeCall(callId: string, options: { client?: PoolClient; 
       publishCallEvent(selectedAgent.membership_id, "call:ringing", {
         callId: call.id,
         campaignId: call.campaign_id,
-        fromHash: call.from_hash,
+        // The caller number unlocks only after the campaign buffer crosses
+        // (and the agent's wallet covers it). `from_hash` is an unkeyed
+        // SHA-256 of the number — publishing it here would hand the agent a
+        // reversible copy before they paid, bypassing the reveal gate.
+        callerNumber: null,
         callerState: call.caller_state ?? null,
       });
     }
@@ -778,9 +839,66 @@ export interface FinalizeMarketplace {
   reason: string | null;
 }
 
+/**
+ * Settle the C7 verdict for a call through the ONE writer
+ * (`ensureBufferCharge`).
+ *
+ * `finalizeCall` used to decide the verdict ITSELF: it rounded the
+ * connected duration to whole seconds and wrote the terminal `not_crossed`
+ * when the rounded value was `<= buffer_seconds`. That disagreed with the
+ * charge, which compares the EXACT elapsed time (`elapsed >= buffer_seconds`),
+ * so a call that ran 30.1s against a 30-second buffer was marked
+ * `not_crossed` — never charged, never revealed, and the number stayed
+ * masked for good. At exactly 30.000s the `<=` was wrong in the other
+ * direction.
+ *
+ * The verdict now belongs to `ensureBufferCharge`, which measures the
+ * elapsed time with the DATABASE's clock and uses the same expression the
+ * sweep and the calls list use.
+ *
+ * A failure here must never fail the call: the verdict stays `pending`, the
+ * sweep picks it up, and the agency is still billed. That is why the error
+ * is logged and swallowed.
+ */
+async function settleBufferVerdict(callId: string, client?: PoolClient): Promise<void> {
+  try {
+    if (client) {
+      // The caller's transaction may still hold the call row lock (the
+      // inline finalize runs inside the webhook transaction that claimed
+      // "ended"), so the settle MUST join that transaction — a separate one
+      // would block on the row lock and deadlock. The SAVEPOINT keeps a
+      // failed settle from aborting the caller's transaction.
+      await client.query("SAVEPOINT c7_buffer_settle");
+      try {
+        await ensureBufferCharge(callId, { client });
+        await client.query("RELEASE SAVEPOINT c7_buffer_settle");
+      } catch (e) {
+        await client.query("ROLLBACK TO SAVEPOINT c7_buffer_settle").catch(() => {});
+        throw e;
+      }
+    } else {
+      await ensureBufferCharge(callId);
+    }
+  } catch (e: any) {
+    console.error(JSON.stringify({
+      event: "buffer_charge_finalize_failed",
+      callId: callId.slice(0, 8),
+      error: String(e?.message ?? e),
+    }));
+  }
+}
+
 export async function finalizeCall(callId: string, client?: PoolClient) {
   const call = await calls.findById(callId, undefined, client);
   if (!call || call.state !== "ended") return null;
+
+  // PHASE C7: the call is in the `ended` state with `ended_at` set, so the
+  // buffer verdict is settled HERE — before the agency's billing transaction
+  // — and it is settled by `ensureBufferCharge`, the only writer of the
+  // verdict. The elapsed time it measures is deterministic for an ended call
+  // (`ended_at - connected_at`), so a settle that failed earlier reaches the
+  // same verdict when it is retried.
+  await settleBufferVerdict(call.id, client);
 
   const campaign = await campaigns.findById(call.campaign_id).catch(() => null);
   const bidOverride = await bidOverrides.findLatest(call.campaign_id).catch(() => null);
@@ -832,10 +950,30 @@ export async function finalizeCall(callId: string, client?: PoolClient) {
   }
 
   return transaction(async (client) => {
-    // Serialize agency-money writers (this charge vs pool spend vs transfers):
-    // without it, simultaneous finalizes all pass the balance gate below and
-    // drive the wallet negative.
+    // Serialize agency-money writers (this charge vs transfers): without it,
+    // simultaneous finalizes all pass the balance gate below and drive the
+    // wallet negative.
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`agency-funds:${call.agency_id}`]);
+
+    // LOCK ORDER (global, every money path follows it):
+    //
+    //     agency-funds:<agency>  ->  AGENCY pot  ->  AGENT pot
+    //
+    // The AGENCY pot lock is taken HERE, before anything else in this
+    // transaction. Phase C7 removed the AGENT pot lock from this path: the
+    // agent's payment is the buffer-crossing reveal (`buffer-charge.ts`),
+    // which touches only the agent's pot and therefore cannot form a cycle
+    // with this path. `wallet-transfers` writes the agency debit first and
+    // the agent credit second, so it takes the agency pot lock before the
+    // agent pot lock too. With both paths in the same order, two transactions
+    // that touch the same pair of pots can never deadlock (a cycle would need
+    // one path to take agent-then-agency and the other agency-then-agent).
+    //
+    // The lock is the one every writer of that pot shares — the ledger
+    // triggers take it too — so the balance read further down and the
+    // charge that follows it are one atomic unit.
+    await walletEntries.lockPot(call.agency_id, null, client);
+
     // IDEMPOTENCY ANCHOR: only the first finalize per call creates the invoice.
     // Every money movement below runs exclusively inside this winner branch, so
     // duplicate/redelivered finalize jobs can never double-bill.
@@ -851,6 +989,12 @@ export async function finalizeCall(callId: string, client?: PoolClient) {
       return { skipped: true, reason: "already_finalized", totalCents, connectedSeconds, marketplace };
     }
     const invoice = invoiceResult.rows[0];
+
+    // PHASE C7: the C7 verdict is NOT written here. `ensureBufferCharge` is
+    // the only writer of it (it ran above, before this transaction), because
+    // this path used to decide the verdict from a ROUNDED duration and could
+    // permanently mark a crossed call as `not_crossed` — no charge, no
+    // allowance consumed, and the caller ID masked forever.
 
     // Marketplace margin record (P1.5): jsonb merge inside the winner branch
     // only — redelivery skips above and never double-records.
@@ -871,19 +1015,18 @@ export async function finalizeCall(callId: string, client?: PoolClient) {
       reason: marketplace.reason,
     }));
 
-    // Agent pays per call: subscription allowance counting always applies,
-    // and QUALIFIED calls additionally debit the campaign price from the
-    // agent's effective wallet (personal ledger first, then pool allocation).
-    // Shorts/unpriced calls keep the legacy behavior (allowance or $1).
-    if (call.agent_id) {
-      await deductAgentForCall(call.agent_id, call.agency_id, call.id, {
-        priceCents: marketplace.qualified ? marketplace.revenue_cents : null,
-      }, client);
-    }
+    // The AGENT is not charged here (Phase C7). Their per-call payment is
+    // the buffer-crossing reveal — one atomic event, one payment, and the
+    // reveal is impossible without it. See `buffer-charge.ts`.
 
     // Balance gate only for per-second charges. Never throws: an underfunded
     // agency gets a failed invoice and a terminal call — no rollback, no retry loop.
     if (!dispositionBased && totalCents > 0) {
+      // The agency POT's lock is ALREADY held (taken at the top of this
+      // transaction, before the agent pot lock — see LOCK ORDER above), so
+      // this read and the charge below are atomic: no concurrent writer (an
+      // admin debit, a transfer) can change the balance in between and
+      // leave the agency pot overdrawn.
       const balanceResult = await client.query(
         "SELECT COALESCE(SUM(amount_cents), 0) as balance FROM app.wallet_entries WHERE agency_id = $1 AND agent_id IS NULL",
         [call.agency_id],
@@ -925,90 +1068,21 @@ export async function finalizeCall(callId: string, client?: PoolClient) {
   });
 }
 
-async function deductAgentForCall(
-  agentId: string,
-  agencyId: string,
-  callId: string,
-  opts?: { priceCents?: number | null },
-  client?: PoolClient,
-) {
-  const sub = await agentSubscriptions.findActiveByAgent(agentId);
-  if (sub) {
-    await agentSubscriptions.incrementCallsUsed(sub.id, callId, client);
-  }
-  // Qualified calls debit the campaign price ON TOP of allowance counting:
-  // personal ledger first, then the agency-pool allocation. Pool spend
-  // decrements BOTH the allocation and the pool balance — otherwise pool
-  // money would route unlimited calls (credit without debit). Runs inside
-  // finalize's transaction via client.
-  // Funding agency = the AGENT's own agency (not the call's): cross-agency
-  // rings must move the agent's money, never the buyer's pool.
-  // Unqualified/unpriced calls keep the legacy path (allowance or flat $1).
-  const priceCents = opts?.priceCents ?? null;
-  if (priceCents != null && priceCents > 0) {
-    const ownerAgency = (await agents.findById(agentId).catch(() => null))?.agency_id ?? agencyId;
-    const personal = await walletEntries.sumByAgent(agentId, client);
-    const fromPersonal = personal > 0 ? Math.min(personal, priceCents) : 0;
-    const fromPool = priceCents - fromPersonal;
-    if (fromPersonal > 0) {
-      await walletEntries.create({
-        agency_id: ownerAgency,
-        agent_id: agentId,
-        type: "charge",
-        amount_cents: -fromPersonal,
-        call_id: callId,
-        idempotency_key: `agent_charge_${callId}`,
-      }, client);
-    }
-    if (fromPool > 0) {
-      const { agencyWallets } = await import("@/server/repositories/agency-wallets");
-      const spent = await agencyWallets.spendAllocation(ownerAgency, agentId, fromPool, client);
-      if (spent > 0) {
-        await walletEntries.create({
-          agency_id: ownerAgency,
-          agent_id: agentId,
-          type: "charge",
-          amount_cents: -spent,
-          call_id: callId,
-          idempotency_key: `agent_charge_pool_${callId}`,
-        }, client);
-      }
-    }
-    return;
-  }
-  if (!sub) {
-    // Legacy short-call path (flat $1 charge).
-    const ownerAgency = (await agents.findById(agentId).catch(() => null))?.agency_id ?? agencyId;
-    const amount = 100;
-    const personal = await walletEntries.sumByAgent(agentId, client);
-    const fromPersonal = personal > 0 ? Math.min(personal, amount) : 0;
-    const fromPool = amount - fromPersonal;
-    if (fromPersonal > 0) {
-      await walletEntries.create({
-        agency_id: ownerAgency,
-        agent_id: agentId,
-        type: "charge",
-        amount_cents: -fromPersonal,
-        call_id: callId,
-        idempotency_key: `agent_charge_${callId}`,
-      }, client);
-    }
-    if (fromPool > 0) {
-      const { agencyWallets } = await import("@/server/repositories/agency-wallets");
-      const spent = await agencyWallets.spendAllocation(ownerAgency, agentId, fromPool, client);
-      if (spent > 0) {
-        await walletEntries.create({
-          agency_id: ownerAgency,
-          agent_id: agentId,
-          type: "charge",
-          amount_cents: -spent,
-          call_id: callId,
-          idempotency_key: `agent_charge_pool_${callId}`,
-        }, client);
-      }
-    }
-  }
-}
+/**
+ * PHASE C7 — the agent is NO LONGER charged here.
+ *
+ * The agent's per-call payment is the BUFFER-CROSSING reveal (the atomic
+ * event in `buffer-charge.ts`): the wallet pays and the caller ID is
+ * revealed in ONE transaction, at the moment the call crosses the campaign's
+ * buffer. A second, end-of-call charge would mean paying twice for one
+ * call, and it would charge an agent for a reveal they may never have seen.
+ *
+ * The subscription's allowance counting moved with it: it is now consumed by
+ * the same atomic event, in the same transaction (plan decision D1/D6).
+ *
+ * The agency's per-second billing, the invoice and the disposition payout
+ * are UNTOUCHED — they are the buyer's money, not the agent's.
+ */
 
 export async function acceptCall(callId: string) {
   const startedAt = Date.now();
@@ -1152,6 +1226,13 @@ export async function acceptCall(callId: string) {
       publishCallEvent(agent.membership_id, "call:connected", { callId: call.id });
     }
   }
+  // Phase C7: the buffer-crossing reveal+deduction event. Scheduled at
+  // connected_at + the campaign's buffer_seconds. Best effort — the worker's
+  // sweep is the safety net if the queue is unreachable, and the charge
+  // itself is idempotent (a duplicate job is a no-op).
+  await enqueueBufferCharge(call.id).catch((e: any) => {
+    console.error(`[acceptCall] buffer-charge enqueue failed: ${e?.message ?? e}`);
+  });
   // Programmatic recording: the Telnyx-portal "record all calls" toggle is
   // off (zero recording webhooks ever received), so start dual-channel mp3
   // here when the campaign wants it — otherwise Recordings stays empty

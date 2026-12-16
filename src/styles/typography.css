@@ -16,27 +16,27 @@
 }
 .text-body {
 	font: 400 15px/1.65 var(--sans);
-	color: #d8d2e8;
+	color: var(--muted);
 }
 .text-body-sm {
 	font: 400 13px/1.55 var(--sans);
-	color: #9a90b5;
+	color: var(--muted);
 }
 .text-caption {
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 	letter-spacing: 1px;
 	color: var(--muted);
 }
 .text-label {
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 	letter-spacing: 1.4px;
 	color: var(--cyan);
 }
 .text-mono {
-	font: 12px var(--mono);
+	font: var(--text-xs) var(--mono);
 }
 .text-mono-sm {
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 }
 .text-accent {
 	color: var(--cyan);

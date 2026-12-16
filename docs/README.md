@@ -1,26 +1,108 @@
 # Docs Index
 
-## Active (root)
-- `../ROADMAP.md` — canonical execution plan (phases, DoD, queue)
+Single index of every document in this repo. If a file is not listed here, it does not exist —
+this index is the authority, and it is kept free of dangling links.
+
+**Folder layout**
+
+```
+docs/
+├── README.md                          ← you are here (index)
+├── WORKPLAN.md                        ← the live queue (Phases 0→F + G)
+├── PROGRESS.md                        ← the append-only log
+├── client/                            ← client-facing documents
+├── plans/                             ← specs & design records
+├── reports/                           ← technical progress reports
+└── research/                          ← reference research
+```
+
+---
+
+## Active (repo root)
+
+- `../ROADMAP.md` — **older lifecycle roadmap** (Phases 0–7, Aug–Sep 2026). Phases 6 (RTB marketplace) and 7 (CMS) are deferred behind the Phase 0→F cleanup. Kept for history — **not** the active queue.
 - `../AGENTS.md` — agent instructions (do not move)
 
-## Testing
-- `MANUAL_TEST_FLOW.md` — the current manual test bible (all 3 dashboards, India calling, production flow)
+## Active (this folder)
 
-## Logs
-- `PROGRESS.md` — session log (append-only, newest at bottom)
+| File | What it is |
+|---|---|
+| `WORKPLAN.md` | **THE LIVE QUEUE.** Phases 0→F + G, task tables, dependencies, test gates, open questions. Every task carries a ✅ or a pending marker. |
+| `PROGRESS.md` | **THE LOG.** Append-only session history — newest entry at the bottom. Never rewritten. |
+| `README.md` | This index. |
 
-## Plans (`docs/plans/`) — specs & acceptance records
-- `RTB_MARKETPLACE_AND_CMS_PLAN.md` — marketplace + CMS build spec
-- `P1_5_ACCEPTANCE.md` — marketplace acceptance checklist
-- `StateWiseRouting.md` — caller-state routing & billing decisions
-- `PLAN_AUTH_NAV_MODERN_2026-09-09.md`, `PLAN_CLIENT_FEEDBACK_PLUS_2026-09-09.md` — completed-phase plans (history)
-- `script-framework-extracted.txt` — client Final Expense framework (script variables source)
+## `client/` — client-facing
 
-## Research (`docs/research/`) — reference only
-- `ringelo-research.md` — Ringelo platform design reference
-- `retreaver-research.md` — Retreaver integration research (full)
-- `retreaver-research-simple.md` — Retreaver integration research (summary)
+| File | What it is |
+|---|---|
+| `client/DRAFT_CLIENT_ASK_2026-12-15.md` | **Ready-to-send message asking the client for everything we need from their side** — the 10DLC business paperwork (EIN, legal name, address, 3 sample SMS) + Telnyx access, the five one-line confirmations, the `TRUSTED_PROXY_HEADER` setting, and the four Phase G credentials |
+| `client/CLIENT_GUIDE_2026-12-15.md` | **How Coverage Calls works now — the diagram guide.** The whole app in plain language: the call journey end to end, the buffer-crossing reveal-and-charge, the money model (one append-only ledger, one pot per agent/agency), and a walkthrough of all three dashboards (Admin, Agent, Publisher) with ASCII diagrams |
+| `client/CLIENT_PHASE_REPORT_2026-12-15.md` | **Phase-by-phase delivery report** — for every phase (0 → G), exactly what is done, what is left and what it is waiting on; the 72% progress table, the quality-check table, the bugs the verification caught, and the full client ask list |
+| `client/CLIENT_UPDATE_2026-12-12.md` | **Current client update** (Phase D1/D2/D3/D7 shipped — single wallet per agent, running balance, pool retired; audited admin credits incl. bulk CSV import; the ledger reconciliation view; **Phase C7 — the atomic caller-ID reveal-and-charge**; what is still needed) |
+| `client/CLIENT_UPDATE_2026-12-11.md` | Previous client update (Phase C Calls Hub shipped + what is next: Money, and what we still need) |
+| `client/CLIENT_UPDATE_2026-12-10.md` | Previous client update (Phases 0–B) — kept as the record of what was sent on 10 December |
+| `client/CLIENT_DECISIONS_2026-12-10.md` | **The client's 2026-12-10 answers turned into exact implementation contracts** (caller-ID reveal + wallet, auto-lock, Closed Sale, fees/consent/PandaDoc) + the short list of what is still needed |
+| `client/CLIENT_REPLIES_REPORT_2026-12-07.md` | What the client approved, what ships now vs Phase G |
+| `client/CLIENT_HANDOVER_GUIDE.md` | Platform handover guide (all three dashboards, every page, test scripts, money rules, FAQ, glossary) |
+| `client/US_OTP_VERIFICATION_CLIENT_NOTE.md` | 10DLC / SMS OTP context — the client input needed to unblock B0 |
 
-## Logs (`logs/`)
-- Transient command output / dev logs (`out*.txt`, `dev-*.log`). Not source material.
+## `plans/` — specs & design records
+
+| File | What it is |
+|---|---|
+| `plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md` | **The master spec.** Decisions, flows, Phases 0–F + G, §10 decisions register. This is what `WORKPLAN.md` implements. |
+| `plans/PLAN_C7_BUFFER_CHARGE_2026-12-14.md` | **The Phase C7 plan** — the atomic buffer-crossing caller-ID charge: the client's contract, decisions D1–D9 (D6 = a subscription covers the call), the slices, and the risks. |
+| `plans/script-framework-extracted.txt` | Raw text extraction of the client's Final Expense sales-script framework (source material, not a spec) |
+
+## `reports/` — technical progress reports
+
+| File | What it is |
+|---|---|
+| `reports/PHASE_B_PROGRESS_REPORT.md` | **Technical progress report** (Phases 0→B: every file, every test, every bug fixed) |
+
+## `research/` — reference only, no code was built from these
+
+| File | What it is |
+|---|---|
+| `research/retreaver-research.md` | Retreaver integration research (full; feeds G5 publisher provisioning) |
+| `research/ringelo-research.md` | Ringelo platform reference (closest comparable implementation) |
+
+---
+
+## How the three sources of truth relate
+
+```
+docs/plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md   ← WHAT to build (the spec)
+                    ↓ implements
+docs/WORKPLAN.md                                    ← WHAT is done / next (the queue)
+                    ↓ records
+docs/PROGRESS.md                                    ← WHEN it shipped (the log)
+```
+
+Read the spec when you need the "why" or a client decision; read `WORKPLAN.md` when you need to know
+what is next; read `PROGRESS.md` when you need the history or a verification result.
+
+---
+
+## Removed 2026-12-10 (superseded)
+
+Deleted during the Phase B close-out, to avoid two competing sources of truth. Recover any tracked file with `git checkout <sha> -- <path>`.
+
+- `CLIENT_MESSAGE_2026-12-07.md` → superseded by `client/CLIENT_UPDATE_2026-12-10.md`, then by `client/CLIENT_UPDATE_2026-12-11.md`, then by `client/CLIENT_UPDATE_2026-12-12.md`
+- `DEVELOPMENT_PLAN_2026-12-03.md` → superseded by `WORKPLAN.md` (same phase/task/gate structure, kept live)
+- `research/retreaver-research-simple.md` → duplicate of `research/retreaver-research.md`; also pointed at a non-existent `docs/build-plan.md`
+
+## Removed 2026-12-07 (superseded)
+
+- `CLIENT_RESPONSE_2026-12-04.md` → replaced by `client/CLIENT_REPLIES_REPORT_2026-12-07.md`
+- `CLIENT_WHATSAPP_MESSAGE_2026-12-04.md` → replaced by `CLIENT_MESSAGE_2026-12-07.md` (since removed 2026-12-10)
+- `START_NOW_PLAN_2026-12-05.md` → obsolete, no blockers remain
+- `CLIENT_CHANGES_BRIEF_2026-12-02.md` → superseded by report + message
+- `plans/P1_5_ACCEPTANCE.md` → marketplace acceptance complete, summarised in `PROGRESS.md`
+- `plans/PLAN_AUTH_NAV_MODERN_2026-09-09.md` → completed, superseded by Phase 0/A
+- `plans/PLAN_CLIENT_FEEDBACK_PLUS_2026-09-09.md` → completed, superseded by PLAN_V2
+- `plans/RTB_MARKETPLACE_AND_CMS_PLAN.md` → marketplace track superseded by Phase 0–G cleanup
+- `plans/StateWiseRouting.md` → old routing decisions superseded by PLAN_V2 §10
+
+> **Note:** `docs/PROGRESS.md` is append-only. It still mentions files deleted later on — those entries
+> are a historical record of what was true on that date, not a broken link to fix.

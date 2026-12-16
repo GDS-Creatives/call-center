@@ -7,7 +7,6 @@ import {
   createCreativeSchema,
   updateCreativeSchema,
   reserveRtbSchema,
-  agencyAllocationSchema,
   createCampaignSchema,
   updateCampaignSchema,
   createPublisherSchema,
@@ -118,11 +117,6 @@ describe("marketplace + publisher schemas (P1.3/P1.4 + campaigns)", () => {
       idempotency_key: "ping-1",
     });
     expect(out.publisher_payout_max_cents).toBe(1800);
-  });
-
-  it("agency allocation accepts zero, rejects negatives", () => {
-    expect(validate(agencyAllocationSchema, { agent_id: "a", allocated_cents: 0 }).allocated_cents).toBe(0);
-    expect(() => validate(agencyAllocationSchema, { agent_id: "a", allocated_cents: -5 })).toThrow();
   });
 
   it("campaign schemas carry multi-publisher ids (array + null-clear)", () => {

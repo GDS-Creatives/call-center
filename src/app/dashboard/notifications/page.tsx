@@ -119,13 +119,13 @@ function NotificationsInner() {
   // message); search still matches payload internals invisibly.
   const columns: Column<Notification>[] = useMemo(() => [
     { key: "topic", header: "Topic", render: (n) => <span className={`badge ${TOPIC_COLORS[n.topic] ?? TOPIC_COLORS.default}`}>{n.topic}</span> },
-    { key: "message", header: "Message", render: (n) => <span style={{ fontSize: 12, maxWidth: 420, overflow: "hidden", textOverflow: "ellipsis", display: "inline-block", whiteSpace: "nowrap" }} title={typeof n.payload?.message === "string" ? n.payload.message as string : n.topic}>{typeof n.payload?.message === "string" && (n.payload.message as string) ? n.payload.message as string : n.topic}</span> },
-    { key: "occurred_at", header: "When", render: (n) => <time className="text-mono-sm" style={{ fontSize: 11, color: "var(--muted)", whiteSpace: "nowrap" }}>{new Date(n.occurred_at).toLocaleString()}</time> },
-    { key: "dispatched_at", header: "Status", render: (n) => !n.dispatched_at ? <span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--cyan)", display: "inline-block" }} title="Unread" /> : <span className="badge">read</span> },
-    { key: "actions", header: "", className: "actions-cell", render: (n) => !n.dispatched_at ? <button className="btn btn-sm btn-secondary" style={{ whiteSpace: "nowrap" }} onClick={() => markRead(n.id)}>Mark read</button> : null },
+    { key: "message", header: "Message", render: (n) => <span className="u-font-size-var-text-xs u-max-width-420px u-overflow-hidden u-text-overflow-ellipsis u-display-inline-block u-white-space-nowrap" title={typeof n.payload?.message === "string" ? n.payload.message as string : n.topic}>{typeof n.payload?.message === "string" && (n.payload.message as string) ? n.payload.message as string : n.topic}</span> },
+    { key: "occurred_at", header: "When", render: (n) => <time className="text-mono-sm u-font-size-var-text-xs u-color-var-muted u-white-space-nowrap">{new Date(n.occurred_at).toLocaleString()}</time> },
+    { key: "dispatched_at", header: "Status", render: (n) => !n.dispatched_at ? <span className="u-width-8px u-height-8px u-border-radius-50 u-background-var-cyan u-display-inline-block" title="Unread" /> : <span className="badge">read</span> },
+    { key: "actions", header: "", className: "actions-cell", render: (n) => !n.dispatched_at ? <button className="btn btn-sm btn-secondary u-white-space-nowrap" onClick={() => markRead(n.id)}>Mark read</button> : null },
   ], [markRead]);
 
-  if (loading) return <div className="dashboard-page"><div className="stack" style={{ gap: 12 }}>{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div></div>;
+  if (loading) return <div className="dashboard-page"><div className="stack u-gap-var-space-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div></div>;
 
   return (
     <div className="dashboard-page">
@@ -135,9 +135,9 @@ function NotificationsInner() {
           <h1>Notifications</h1>
         </div>
         <div className="search-bar">
-          <input className="input" type="search" placeholder="Search notifications..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} style={{ minWidth: 200 }} />
-          <span className="text-mono-sm" style={{ whiteSpace: "nowrap" }}>{unread} unread · {filtered.length} total</span>
-          {unread > 0 && <button className="btn btn-secondary btn-sm" style={{ whiteSpace: "nowrap" }} onClick={markAllRead}>Mark all read</button>}
+          <input className="input u-min-width-200px" type="search" placeholder="Search notifications..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+          <span className="text-mono-sm u-white-space-nowrap">{unread} unread · {filtered.length} total</span>
+          {unread > 0 && <button className="btn btn-secondary btn-sm u-white-space-nowrap" onClick={markAllRead}>Mark all read</button>}
         </div>
       </div>
       {notifications.length === 0 ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect, Suspense } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { showToast } from "@/lib/use-toast";
@@ -83,9 +84,8 @@ function PriceDollarsInput({ cents, onCommit }: {
 	}
 	return (
 		<>
-			<span className='text-mono-sm' style={{ marginRight: 4 }}>$</span>
+			<span className='text-mono-sm mr-1'>$</span>
 			<input
-				className='input'
 				type='number'
 				min='0.01'
 				step='0.01'
@@ -96,7 +96,7 @@ function PriceDollarsInput({ cents, onCommit }: {
 				onKeyDown={(e) => {
 					if (e.key === "Enter") (e.target as HTMLInputElement).blur();
 				}}
-				style={{ maxWidth: 110 }}
+				className='input max-w-110'
 			/>
 		</>
 	);
@@ -502,20 +502,12 @@ function CampaignDetailInner() {
 	if (loading)
 		return (
 			<div className='dashboard-page'>
-				<div className='stack' style={{ gap: 16 }}>
-					<div className='skeleton skeleton-text' style={{ width: 200 }} />
-					<div className='skeleton skeleton-text' style={{ width: 320 }} />
-					<div
-						className='split'
-						style={{ "--gap": "var(--space-5)" } as React.CSSProperties}>
-						<div
-							className='skeleton skeleton-text'
-							style={{ height: 200, flex: 2 }}
-						/>
-						<div
-							className='skeleton skeleton-text'
-							style={{ height: 200, flex: 1 }}
-						/>
+				<div className='stack gap-4'>
+					<div className='skeleton skeleton-text w-200' />
+					<div className='skeleton skeleton-text w-320' />
+					<div className='split' style={{ "--gap": "var(--space-5)" } as React.CSSProperties}>
+						<div className='skeleton skeleton-text height-200 flex-2' />
+						<div className='skeleton skeleton-text height-200 flex-1' />
 					</div>
 				</div>
 			</div>
@@ -524,16 +516,10 @@ function CampaignDetailInner() {
 	if (!campaign)
 		return (
 			<div className='dashboard-page'>
-				<div
-					className='card'
-					style={{ padding: "var(--space-8)", textAlign: "center" }}>
-					<p
-						style={{
-							font: "500 24px var(--serif)",
-							margin: "0 0 var(--space-4)",
-						}}>
+				<div className='card p-8 text-center'>
+					<h2 className="font-serif font-semibold u-font-size-24px u-margin-0-0-var-space-4">
 						Campaign not found
-					</p>
+					</h2>
 					<button
 						className='btn btn-secondary'
 						onClick={() => router.push("/dashboard/campaigns")}>
@@ -546,30 +532,22 @@ function CampaignDetailInner() {
 	return (
 		<div className='dashboard-page'>
 			<div className='dashboard-page-header'>
-				<div style={{ minWidth: 0 }}>
+				<div className="u-min-width-0">
 					<p className='eyebrow'>
 						<i /> OPERATIONS / CAMPAIGN{" "}
-						<span style={{ color: "var(--muted)", marginLeft: 8 }}>
+						<span className="u-color-var-muted u-margin-left-var-space-2">
 							• {TABS.find((t) => t.key === activeTab)?.label.toUpperCase()}
 						</span>
 					</p>
 					{editingName ? (
-						<div
-							style={{
-								display: "flex",
-								alignItems: "center",
-								gap: 8,
-								marginTop: 8,
-								flexWrap: "wrap",
-							}}>
+						<div className="flex items-center gap-2 mt-2 flex-wrap">
 							<input
-								className='input'
+								className='input font-sans font-semibold text-lg max-w-400'
 								type='text'
 								value={editName}
 								onChange={(e) => setEditName(e.target.value)}
 								onKeyDown={(e) => e.key === "Enter" && handleRename()}
 								autoFocus
-								style={{ fontSize: 24, fontWeight: 500, maxWidth: 400 }}
 							/>
 							<button
 								className='btn btn-primary'
@@ -584,36 +562,22 @@ function CampaignDetailInner() {
 							</button>
 						</div>
 					) : (
-						<h1
-							style={{
-								display: "flex",
-								alignItems: "center",
-								gap: 12,
-								flexWrap: "wrap",
-							}}>
-							<span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+						<h1 className="flex items-center gap-3 flex-wrap">
+							<span className="text-ellipsis">
 								{campaign.name}
 							</span>
 							<button
-								className='quiet-button'
+								className='quiet-button text-sm'
 								onClick={() => {
 									setEditName(campaign.name);
 									setEditingName(true);
-								}}
-								style={{ fontSize: 14 }}>
-								&#9998;
+								}}>
+								✎
 							</button>
 						</h1>
 					)}
 				</div>
-				<div
-					className='stack-h'
-					style={{
-						gap: 8,
-						alignItems: "center",
-						flexWrap: "wrap",
-						justifyContent: "end",
-					}}>
+				<div className='stack-h gap-2 items-center flex-wrap justify-end'>
 					{campaign.retreaver_cid ? (
 						<span className='badge badge-success'>
 							Deployed on Retreaver · cid {campaign.retreaver_cid}
@@ -639,15 +603,7 @@ function CampaignDetailInner() {
 			<div
 				role='tablist'
 				aria-label='Campaign sections'
-				style={{
-					display: "flex",
-					gap: 6,
-					borderBottom: "1px solid var(--line)",
-					paddingBottom: 0,
-					overflowX: "auto",
-					scrollbarWidth: "none",
-					marginTop: 4,
-				}}>
+				className="flex gap-1 border-b-line pb-0 overflow-x-auto mt-2 no-scrollbar">
 				{TABS.map((t) => {
 					const isActive = activeTab === t.key;
 					return (
@@ -656,31 +612,18 @@ function CampaignDetailInner() {
 							role='tab'
 							aria-selected={isActive}
 							onClick={() => setTab(t.key as TabKey)}
-							style={{
-								padding: "10px 14px 11px",
-								font: "600 11px var(--mono)",
-								letterSpacing: "0.7px",
-								textTransform: "uppercase",
-								whiteSpace: "nowrap",
-								border: 0,
-								borderBottom: isActive
-									? "2px solid var(--acid)"
-									: "2px solid transparent",
-								background: isActive ? "rgba(168,85,247,.12)" : "transparent",
-								color: isActive ? "var(--ink)" : "var(--muted)",
-								borderRadius: "8px 8px 0 0",
-								cursor: "pointer",
-								marginBottom: -1,
-								transition: "all 140ms ease",
-							}}>
+							className={[
+								"tab-btn px-3 font-mono text-xs tracking-wider uppercase whitespace-nowrap border-0 border-b-2 border-b-transparent bg-transparent border-radius-top cursor-pointer mb-n1 transition-all",
+								isActive ? "bg-accent-12 text-ink border-b-acid" : "text-muted",
+							].join(" ")}
+						>
 							{t.label}
 						</button>
 					);
 				})}
 			</div>
 			<p
-				className='text-muted text-mono-sm'
-				style={{ fontSize: 10, margin: "6px 2px 0", letterSpacing: "0.4px" }}>
+				className="text-muted text-mono-sm text-xs u-margin-6px-2px-0 u-letter-spacing-0-4px">
 				{activeTab === "general" &&
 					"Routing, price, status, and recording — the campaign core."}
 				{activeTab === "publishers" &&
@@ -694,42 +637,32 @@ function CampaignDetailInner() {
 			</p>
 
 			{/* Tab contents */}
-			<div style={{ marginTop: "var(--space-5)" }}>
+			<div className="u-margin-top-var-space-5">
 				{activeTab === "general" && (
 					<div className='camp-grid'>
 						<div>
-							<section className='card' style={{ padding: "var(--space-6)" }}>
+							<section className="card u-padding-var-space-6">
 								<div
-									style={{
-										display: "flex",
-										justifyContent: "space-between",
-										alignItems: "center",
-										marginBottom: "var(--space-4)",
-									}}>
+									className="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-var-space-4">
 									<h2
-										style={{
-											font: "500 18px var(--serif)",
-											margin: 0,
-											letterSpacing: "-0.03em",
-										}}>
+										className="u-font-500-18px-var-serif u-margin-0 u-letter-spacing-0-03em">
 										General
 									</h2>
 									<span
 										className={`badge ${STATUS_COLORS[campaign.status]}`}
-										style={{ textTransform: "uppercase", fontSize: 10 }}>
+										style={{ textTransform: "uppercase", fontSize: 13 }}>
 										{campaign.status}
 									</span>
 								</div>
 								<dl className='data-list'>
 									<dt>Routing</dt>
-									<dd style={{ margin: "10px 0px" }}>
+									<dd className='my-2'>
 										<select
-											className='input'
+											className='input max-w-160'
 											value={campaign.routing_strategy}
 											onChange={(e) =>
 												update("routing_strategy", e.target.value)
-											}
-											style={{ maxWidth: 160 }}>
+											}>
 											{Object.entries(STRATEGY_LABELS).map(([v, l]) => (
 												<option key={v} value={v}>
 													{l}
@@ -738,39 +671,36 @@ function CampaignDetailInner() {
 										</select>
 									</dd>
 									<dt>Price</dt>
-									<dd style={{ margin: "10px 0px" }}>
+									<dd className='my-2'>
 										<PriceDollarsInput
 											cents={campaign.price_cents}
 											onCommit={(cents) => update("price_cents", cents)}
 										/>
 										<span
-											className='text-muted text-mono-sm'
-											style={{ marginLeft: 6, fontSize: 10 }}>
+											className='text-muted text-mono-sm ml-1 text-xs'>
 											/ qualified call{campaign.price_cents == null ? " (unset — effective bid applies)" : ""}
 										</span>
 									</dd>
 									<dt>Retreaver CID</dt>
-									<dd style={{ margin: "10px 0px" }}>
+									<dd className='my-2'>
 										<input
-											className='input'
+											className='input max-w-160'
 											type='text'
 											placeholder='e.g. 9872'
 											value={campaign.retreaver_cid ?? ""}
 											onChange={(e) =>
 												update("retreaver_cid", e.target.value || null)
-											}
-											style={{ maxWidth: 160 }}
-										/>
+											}>
+										</input>
 										<span
-											className='text-muted text-mono-sm'
-											style={{ marginLeft: 6, fontSize: 10 }}>
+											className='text-muted text-mono-sm ml-1 text-xs'>
 											Retreaver campaign id (auto-linked)
 										</span>
 									</dd>
 									<dt>Min connect</dt>
-									<dd style={{ margin: "10px 0px" }}>
+									<dd className='my-2'>
 										<input
-											className='input'
+											className='input max-w-100'
 											type='number'
 											min='0'
 											value={campaign.min_connected_seconds}
@@ -779,35 +709,31 @@ function CampaignDetailInner() {
 													"min_connected_seconds",
 													parseInt(e.target.value) || 0,
 												)
-											}
-											style={{ maxWidth: 100 }}
-										/>
+											}>
+										</input>
 										<span
-											className='text-muted text-mono-sm'
-											style={{ marginLeft: 6, fontSize: 10 }}>
+											className='text-muted text-mono-sm ml-1 text-xs'>
 											seconds
 										</span>
 									</dd>
 									<dt>Buffer</dt>
-									<dd style={{ margin: "10px 0px" }}>
+									<dd className="u-margin-10px-0px">
 										<input
-											className='input'
+											className="input u-max-width-100px"
 											type='number'
 											min='0'
 											value={campaign.buffer_seconds}
 											onChange={(e) =>
 												update("buffer_seconds", parseInt(e.target.value) || 0)
 											}
-											style={{ maxWidth: 100 }}
 										/>
 										<span
-											className='text-muted text-mono-sm'
-											style={{ marginLeft: 6, fontSize: 10 }}>
+											className="text-muted text-mono-sm u-margin-left-6px u-font-size-var-text-xs">
 											seconds
 										</span>
 									</dd>
 									<dt>Record calls</dt>
-									<dd style={{ margin: "10px 0px" }}>
+									<dd className="u-margin-10px-0px">
 										<label className='toggle'>
 											<input
 												type='checkbox'
@@ -820,12 +746,11 @@ function CampaignDetailInner() {
 										</label>
 									</dd>
 									<dt>Status</dt>
-									<dd style={{ margin: "10px 0px" }}>
+									<dd className="u-margin-10px-0px">
 										<select
-											className='input'
+											className="input u-max-width-120px"
 											value={campaign.status}
-											onChange={(e) => update("status", e.target.value)}
-											style={{ maxWidth: 120 }}>
+											onChange={(e) => update("status", e.target.value)}>
 											<option value='draft'>Draft</option>
 											<option value='active'>Active</option>
 											<option value='paused'>Paused</option>
@@ -833,7 +758,7 @@ function CampaignDetailInner() {
 										</select>
 									</dd>
 									<dt>Created</dt>
-									<dd className='text-mono-sm' style={{ margin: "10px 0px" }}>
+									<dd className="text-mono-sm u-margin-10px-0px">
 										{new Date(campaign.created_at).toLocaleDateString("en-US", {
 											year: "numeric",
 											month: "long",
@@ -843,47 +768,33 @@ function CampaignDetailInner() {
 								</dl>
 								{saving && (
 									<p
-										className='text-muted text-mono-sm'
-										style={{ fontSize: 10, margin: "var(--space-3) 0 0" }}>
+										className="text-muted text-mono-sm u-font-size-var-text-xs u-margin-var-space-3-0-0">
 										Saving {saving}...
 									</p>
 								)}
 							</section>
 						</div>
-						<div className='stack' style={{ gap: "var(--space-5)" }}>
-							<section className='card' style={{ padding: "var(--space-6)" }}>
+						<div className="stack u-gap-var-space-5">
+							<section className="card u-padding-var-space-6">
 								<h2
-									style={{
-										font: "500 18px var(--serif)",
-										margin: "0 0 var(--space-4)",
-										letterSpacing: "-0.03em",
-									}}>
+									className="u-font-500-18px-var-serif u-margin-0-0-var-space-4 u-letter-spacing-0-03em">
 									Endpoints
 								</h2>
-								<div className='stack' style={{ gap: 8 }}>
+								<div className="stack u-gap-var-space-2">
 									{["webrtc", "pstn"].map((ep) => (
 										<label
 											key={ep}
-											className='toggle'
-											style={{
-												display: "flex",
-												alignItems: "center",
-												gap: 10,
-												cursor: "pointer",
-											}}>
+											className="toggle u-display-flex u-align-items-center u-gap-10px u-cursor-pointer">
 											<input
 												type='checkbox'
 												checked={campaign.allowed_endpoints.includes(ep)}
 												onChange={() => toggleArray("allowed_endpoints", ep)}
 											/>
 											<span
-												style={{
-													font: "500 13px var(--mono)",
-													textTransform: "uppercase",
-												}}>
+												className="u-font-500-13px-var-mono u-text-transform-uppercase">
 												{ep}
 											</span>
-											<span className='text-muted' style={{ fontSize: 10 }}>
+											<span className="text-muted u-font-size-var-text-xs">
 												{ep === "webrtc"
 													? "Browser-based calls"
 													: "Phone network"}
@@ -893,18 +804,13 @@ function CampaignDetailInner() {
 								</div>
 							</section>
 
-							<section className='card' style={{ padding: "var(--space-6)" }}>
+							<section className="card u-padding-var-space-6">
 								<h2
-									style={{
-										font: "500 18px var(--serif)",
-										margin: "0 0 var(--space-4)",
-										letterSpacing: "-0.03em",
-									}}>
+									className="u-font-500-18px-var-serif u-margin-0-0-var-space-4 u-letter-spacing-0-03em">
 									Danger Zone
 								</h2>
 								<p
-									className='text-muted text-mono-sm'
-									style={{ fontSize: 11, marginBottom: "var(--space-3)" }}>
+									className="text-muted text-mono-sm u-font-size-var-text-xs u-margin-bottom-var-space-3">
 									Archiving hides the campaign from active views.
 								</p>
 								<button
@@ -913,8 +819,8 @@ function CampaignDetailInner() {
 									style={{
 										width: "100%",
 										justifyContent: "center",
-										borderColor: "#704536",
-										color: "#e89b79",
+										borderColor: UI_COLORS.dangerBorder,
+										color: UI_COLORS.dangerText,
 									}}>
 									{saving === "status" ? (
 										<span className='spinner' />
@@ -929,42 +835,26 @@ function CampaignDetailInner() {
 
 				{activeTab === "publishers" && (
 					<section
-						className='card'
-						style={{ padding: "var(--space-6)", maxWidth: 560 }}>
+						className="card u-padding-var-space-6 u-max-width-560px">
 						<div
-							style={{
-								display: "flex",
-								alignItems: "center",
-								gap: 10,
-								marginBottom: "var(--space-4)",
-							}}>
+							className="u-display-flex u-align-items-center u-gap-10px u-margin-bottom-var-space-4">
 							<h2
-								style={{
-									font: "500 18px var(--serif)",
-									margin: 0,
-									letterSpacing: "-0.03em",
-								}}>
+								className="u-font-500-18px-var-serif u-margin-0 u-letter-spacing-0-03em">
 								Publishers
 							</h2>
-							<span className='badge' style={{ fontSize: 10 }}>
+							<span className="badge u-font-size-var-text-xs">
 								{campaignPublishers.length} selected
 							</span>
 							<span
-								className='text-muted text-mono-sm'
-								style={{ marginLeft: "auto", fontSize: 10 }}>
+								className="text-muted text-mono-sm u-margin-left-auto u-font-size-var-text-xs">
 								campaign_publishers join • multi
 							</span>
 						</div>
 						<p
-							className='text-muted'
-							style={{
-								fontSize: 11,
-								margin: "0 0 var(--space-4)",
-								lineHeight: 1.6,
-							}}>
+							className="text-muted u-font-size-var-text-xs u-margin-0-0-var-space-4 u-line-height-1-6">
 							Select all publishers that can send traffic for this campaign.
 							Stored in{" "}
-							<span style={{ color: "var(--ink)", fontWeight: 600 }}>
+							<span className="u-color-var-ink u-font-weight-600">
 								campaign_publishers
 							</span>{" "}
 							(legacy <span className='text-mono-sm'>publisher_id</span> stays
@@ -980,12 +870,11 @@ function CampaignDetailInner() {
 								border: "1px solid var(--line)",
 								borderRadius: 10,
 								padding: 12,
-								background: "rgba(22,12,42,.35)",
+								background: UI_COLORS.value_16huk4,
 							}}>
 							{publishers.length === 0 ? (
 								<span
-									className='text-muted text-mono-sm'
-									style={{ fontSize: 11 }}>
+									className="text-muted text-mono-sm u-font-size-var-text-xs">
 									No publishers yet — create one in Admin → Publishers.
 								</span>
 							) : (
@@ -1004,9 +893,9 @@ function CampaignDetailInner() {
 												borderRadius: 8,
 												border:
 													"1px solid " +
-													(checked ? "rgba(168,85,247,.28)" : "transparent"),
+													(checked ? UI_COLORS.value_ns084u : "transparent"),
 												background: checked
-													? "rgba(168,85,247,.13)"
+													? UI_COLORS.value_ns079u
 													: "transparent",
 											}}>
 											<input
@@ -1025,8 +914,7 @@ function CampaignDetailInner() {
 											</span>
 											{checked && (
 												<span
-													className='badge badge-success'
-													style={{ marginLeft: "auto", fontSize: 9 }}>
+													className="badge badge-success u-margin-left-auto u-font-size-var-text-xs">
 													selected
 												</span>
 											)}
@@ -1036,17 +924,11 @@ function CampaignDetailInner() {
 							)}
 						</div>
 						<div
-							style={{
-								display: "flex",
-								gap: 8,
-								marginTop: 14,
-								alignItems: "center",
-							}}>
+							className="u-display-flex u-gap-var-space-2 u-margin-top-14px u-align-items-center">
 							<button
-								className='btn btn-primary'
+								className="btn btn-primary u-min-width-136px u-justify-content-center"
 								onClick={savePublishers}
-								disabled={publishersSaving}
-								style={{ minWidth: 136, justifyContent: "center" }}>
+								disabled={publishersSaving}>
 								{publishersSaving ? (
 									<span className='spinner' />
 								) : (
@@ -1054,8 +936,7 @@ function CampaignDetailInner() {
 								)}
 							</button>
 							<span
-								className='text-muted text-mono-sm'
-								style={{ fontSize: 10 }}>
+								className="text-muted text-mono-sm u-font-size-var-text-xs">
 								Join table persists immediately; legacy publisher_id syncs to
 								first.
 							</span>
@@ -1065,49 +946,28 @@ function CampaignDetailInner() {
 
 				{activeTab === "bidding" && (
 					<section
-						className='card'
-						style={{ padding: "var(--space-6)", maxWidth: 640 }}>
+						className="card u-padding-var-space-6 u-max-width-640px">
 						<h2
-							style={{
-								font: "500 18px var(--serif)",
-								margin: "0 0 var(--space-4)",
-								letterSpacing: "-0.03em",
-							}}>
+							className="u-font-500-18px-var-serif u-margin-0-0-var-space-4 u-letter-spacing-0-03em">
 							Bidding
 						</h2>
 						<p
-							className='text-muted'
-							style={{ fontSize: 11, margin: "0 0 var(--space-4)" }}>
+							className="text-muted u-font-size-var-text-xs u-margin-0-0-var-space-4">
 							Manual bid — applies immediately to billing and publisher payout.
 							No schedule. Leave empty to use campaign price. Max payout caps
 							what the platform can pay the publisher for this offer.
 						</p>
 						<p
-							className='text-mono-sm'
-							style={{
-								fontSize: 11,
-								fontWeight: 700,
-								margin: "0 0 8px",
-								color: "var(--ink)",
-								textTransform: "uppercase",
-								letterSpacing: "0.06em",
-							}}>
+							className="text-mono-sm u-font-size-var-text-xs u-font-weight-700 u-margin-0-0-8px u-color-var-ink u-text-transform-uppercase u-letter-spacing-0-06em">
 							Offer economics
 						</p>
 						<div
-							style={{
-								display: "flex",
-								flexWrap: "wrap",
-								gap: 10,
-								alignItems: "center",
-								marginBottom: 16,
-							}}>
+							className="u-display-flex u-flex-wrap-wrap u-gap-10px u-align-items-center u-margin-bottom-var-space-4">
 							<label
-								className='text-mono-sm'
-								style={{ fontSize: 11, color: "var(--muted)" }}>
+								className="text-mono-sm u-font-size-var-text-xs u-color-var-muted">
 								Max publisher payout ($)
 								<input
-									className='input'
+									className="input u-max-width-120px u-margin-left-6px u-margin-top-var-space-1 u-display-block"
 									type='number'
 									min='0'
 									step='0.01'
@@ -1125,99 +985,54 @@ function CampaignDetailInner() {
 												: Math.round(parseFloat(e.target.value) * 100),
 										)
 									}
-									style={{
-										maxWidth: 120,
-										marginLeft: 6,
-										marginTop: 4,
-										display: "block",
-									}}
 								/>
 							</label>
 							<label
-								className='text-mono-sm'
-								style={{ fontSize: 11, color: "var(--muted)" }}>
+								className="text-mono-sm u-font-size-var-text-xs u-color-var-muted">
 								Visibility
 								<select
-									className='input'
+									className="input u-max-width-140px u-margin-left-6px u-margin-top-var-space-1 u-display-block"
 									value={campaign.visibility ?? "default"}
-									onChange={(e) => update("visibility", e.target.value)}
-									style={{
-										maxWidth: 140,
-										marginLeft: 6,
-										marginTop: 4,
-										display: "block",
-									}}>
+									onChange={(e) => update("visibility", e.target.value)}>
 									<option value='default'>Default (open)</option>
 									<option value='exclusive'>Exclusive</option>
 								</select>
 							</label>
 						</div>
 						<p
-							className='text-mono-sm'
-							style={{
-								fontSize: 11,
-								fontWeight: 700,
-								margin: "4px 0 8px",
-								color: "var(--ink)",
-								textTransform: "uppercase",
-								letterSpacing: "0.06em",
-							}}>
+							className="text-mono-sm u-font-size-var-text-xs u-font-weight-700 u-margin-4px-0-8px u-color-var-ink u-text-transform-uppercase u-letter-spacing-0-06em">
 							Manual bid override
 						</p>
 						<div
-							style={{
-								display: "flex",
-								flexWrap: "wrap",
-								gap: 10,
-								alignItems: "center",
-							}}>
+							className="u-display-flex u-flex-wrap-wrap u-gap-10px u-align-items-center">
 							<label
-								className='text-mono-sm'
-								style={{ fontSize: 11, color: "var(--muted)" }}>
+								className="text-mono-sm u-font-size-var-text-xs u-color-var-muted">
 								$ / call
 								<input
-									className='input'
+									className="input u-max-width-120px u-margin-left-6px u-margin-top-var-space-1 u-display-block"
 									type='number'
 									min='0'
 									step='0.01'
 									placeholder='agent price'
 									value={bidPrice}
 									onChange={(e) => setBidPrice(e.target.value)}
-									style={{
-										maxWidth: 120,
-										marginLeft: 6,
-										marginTop: 4,
-										display: "block",
-									}}
 								/>
 							</label>
 							<label
-								className='text-mono-sm'
-								style={{ fontSize: 11, color: "var(--muted)" }}>
+								className="text-mono-sm u-font-size-var-text-xs u-color-var-muted">
 								$ / payout
 								<input
-									className='input'
+									className="input u-max-width-120px u-margin-left-6px u-margin-top-var-space-1 u-display-block"
 									type='number'
 									min='0'
 									step='0.01'
 									placeholder='publisher'
 									value={bidPayout}
 									onChange={(e) => setBidPayout(e.target.value)}
-									style={{
-										maxWidth: 120,
-										marginLeft: 6,
-										marginTop: 4,
-										display: "block",
-									}}
 								/>
 							</label>
 							<div
-								style={{
-									display: "flex",
-									gap: 8,
-									alignSelf: "flex-end",
-									marginBottom: 2,
-								}}>
+								className="u-display-flex u-gap-var-space-2 u-align-self-flex-end u-margin-bottom-2px">
 								<button
 									className='btn btn-sm btn-primary'
 									onClick={saveBid}
@@ -1235,12 +1050,11 @@ function CampaignDetailInner() {
 							</div>
 						</div>
 						<input
-							className='input'
+							className="input u-max-width-420px u-margin-top-var-space-3 u-display-block"
 							type='text'
 							placeholder='Bid note (e.g. low call volume — boost)'
 							value={bidNote}
 							onChange={(e) => setBidNote(e.target.value)}
-							style={{ maxWidth: 420, marginTop: 12, display: "block" }}
 						/>
 						{bidOverride && (
 							<div
@@ -1248,20 +1062,19 @@ function CampaignDetailInner() {
 									marginTop: 14,
 									padding: "10px 12px",
 									borderRadius: 8,
-									border: "1px solid rgba(168,85,247,.18)",
-									background: "rgba(168,85,247,.08)",
+									border: UI_COLORS.value_sdev1z,
+									background: UI_COLORS.value_ns06ng,
 								}}>
 								<p
-									className='text-mono-sm'
-									style={{ fontSize: 11, margin: 0, color: "var(--muted)" }}>
+									className="text-mono-sm u-font-size-var-text-xs u-margin-0 u-color-var-muted">
 									Active override:{" "}
-									<span style={{ color: "var(--ink)" }}>
+									<span className="u-color-var-ink">
 										{bidOverride.price_cents != null
 											? `$${(bidOverride.price_cents / 100).toFixed(2)}/call`
 											: "—"}
 									</span>{" "}
 									• payout{" "}
-									<span style={{ color: "var(--ink)" }}>
+									<span className="u-color-var-ink">
 										{bidOverride.payout_cents != null
 											? `$${(bidOverride.payout_cents / 100).toFixed(2)}`
 											: "—"}
@@ -1276,44 +1089,32 @@ function CampaignDetailInner() {
 									marginTop: 16,
 									padding: 14,
 									borderRadius: 12,
-									border: "1px solid rgba(245,158,11,.35)",
-									background: "rgba(245,158,11,.06)",
+									border: UI_COLORS.value_ci7u9o,
+									background: UI_COLORS.value_6dh7gk,
 								}}>
 								<p
-									className='text-mono-sm'
-									style={{
-										fontSize: 12,
-										fontWeight: 700,
-										margin: "0 0 4px",
-										color: "var(--ink)",
-									}}>
+									className="text-mono-sm u-font-size-var-text-xs u-font-weight-700 u-margin-0-0-4px u-color-var-ink">
 									Exclusive access — only selected agencies/agents see and
 									receive this campaign
 								</p>
 								<p
-									className='text-muted'
-									style={{ fontSize: 11, margin: "0 0 12px" }}>
+									className="text-muted u-font-size-var-text-xs u-margin-0-0-12px">
 									Everyone else is hidden from browse, portal offers, ping and
 									routing. Save below to apply.
 								</p>
 								{assignmentLoading || !assignments ? (
-									<div className='stack' style={{ gap: 8 }}>
+									<div className="stack u-gap-var-space-2">
 										<div className='skeleton skeleton-text' />
 									</div>
 								) : (
 									<>
 										<div
-											style={{
-												display: "grid",
-												gridTemplateColumns: "1fr 1fr",
-												gap: 10,
-											}}>
+											className="u-display-grid u-grid-template-columns-1fr-1fr u-gap-10px">
 											<label
-												className='text-mono-sm'
-												style={{ fontSize: 11, color: "var(--muted)" }}>
+												className="text-mono-sm u-font-size-var-text-xs u-color-var-muted">
 												Agencies
 												<select
-													className='input'
+													className="input u-margin-top-var-space-1 u-display-block u-min-height-84px"
 													multiple
 													size={Math.min(
 														5,
@@ -1332,11 +1133,6 @@ function CampaignDetailInner() {
 															if (!selected.includes(v))
 																toggleAssignment("agency", v);
 														});
-													}}
-													style={{
-														marginTop: 4,
-														display: "block",
-														minHeight: 84,
 													}}>
 													{assignments.agencies.map((a) => (
 														<option key={a.id} value={a.id}>
@@ -1346,11 +1142,10 @@ function CampaignDetailInner() {
 												</select>
 											</label>
 											<label
-												className='text-mono-sm'
-												style={{ fontSize: 11, color: "var(--muted)" }}>
+												className="text-mono-sm u-font-size-var-text-xs u-color-var-muted">
 												Agents
 												<select
-													className='input'
+													className="input u-margin-top-var-space-1 u-display-block u-min-height-84px"
 													multiple
 													size={Math.min(
 														5,
@@ -1369,11 +1164,6 @@ function CampaignDetailInner() {
 															if (!selected.includes(v))
 																toggleAssignment("agent", v);
 														});
-													}}
-													style={{
-														marginTop: 4,
-														display: "block",
-														minHeight: 84,
 													}}>
 													{assignments.agents.map((a) => (
 														<option key={a.id} value={a.id}>
@@ -1384,19 +1174,14 @@ function CampaignDetailInner() {
 											</label>
 										</div>
 										<div
-											style={{
-												display: "flex",
-												gap: 8,
-												alignItems: "center",
-												marginTop: 12,
-											}}>
+											className="u-display-flex u-gap-var-space-2 u-align-items-center u-margin-top-var-space-3">
 											<button
 												className='btn btn-sm btn-primary'
 												onClick={saveAssignments}
 												disabled={assignmentSaving}>
 												{assignmentSaving ? "Saving…" : "Save exclusive access"}
 											</button>
-											<span className='text-muted' style={{ fontSize: 11 }}>
+											<span className="text-muted u-font-size-var-text-xs">
 												{assignments.assigned_agency_ids.length} agencies ·{" "}
 												{assignments.assigned_agent_ids.length} agents selected
 											</span>
@@ -1411,18 +1196,14 @@ function CampaignDetailInner() {
 				{activeTab === "rtb" && (
 					<div className='camp-grid'>
 						<div>
-							<section className='card' style={{ padding: "var(--space-6)" }}>
+							<section className="card u-padding-var-space-6">
 								<h2
-									style={{
-										font: "500 18px var(--serif)",
-										margin: "0 0 var(--space-4)",
-										letterSpacing: "-0.03em",
-									}}>
+									className="u-font-500-18px-var-serif u-margin-0-0-var-space-4 u-letter-spacing-0-03em">
 									RTB Bidding
 								</h2>
 								<dl className='data-list'>
 									<dt>RTB enabled</dt>
-									<dd style={{ margin: "10px 0px" }}>
+									<dd className="u-margin-10px-0px">
 										<label className='toggle'>
 											<input
 												type='checkbox'
@@ -1434,42 +1215,33 @@ function CampaignDetailInner() {
 											<span>{campaign.rtb_enabled ? "Yes" : "No"}</span>
 										</label>
 										<p
-											className='text-muted'
-											style={{ fontSize: 11, margin: "8px 0 0" }}>
+											className="text-muted u-font-size-var-text-xs u-margin-8px-0-0">
 											Routes Retreaver bid requests to this campaign&apos;s
 											Telnyx number.
 										</p>
 									</dd>
 									<dt>Postback key</dt>
-									<dd style={{ margin: "10px 0px" }}>
+									<dd className="u-margin-10px-0px">
 										{campaign.rtb_postback_key_encrypted ? (
 											<div
-												className='stack-h'
-												style={{
-													gap: 8,
-													alignItems: "center",
-													flexWrap: "wrap",
-												}}>
+												className="stack-h u-gap-var-space-2 u-align-items-center u-flex-wrap-wrap">
 												<span
-													className='badge badge-success'
-													style={{ fontSize: 10 }}>
+													className="badge badge-success u-font-size-var-text-xs">
 													Configured (encrypted)
 												</span>
 												<button
-													className='quiet-button'
-													onClick={() => setShowRtbKey(!showRtbKey)}
-													style={{ fontSize: 12 }}>
+													className="quiet-button u-font-size-var-text-xs"
+													onClick={() => setShowRtbKey(!showRtbKey)}>
 													{showRtbKey ? "Hide" : "Replace"}
 												</button>
 												{showRtbKey && (
 													<>
 														<input
-															className='input'
+															className="input u-max-width-200px"
 															type='text'
 															value={rtbKey}
 															onChange={(e) => setRtbKey(e.target.value)}
 															placeholder='New Retreaver postback key'
-															style={{ maxWidth: 200 }}
 														/>
 														<button
 															className='btn btn-primary btn-sm'
@@ -1491,15 +1263,13 @@ function CampaignDetailInner() {
 											</div>
 										) : (
 											<div
-												className='stack-h'
-												style={{ gap: 8, flexWrap: "wrap" }}>
+												className="stack-h u-gap-var-space-2 u-flex-wrap-wrap">
 												<input
-													className='input'
+													className="input u-max-width-200px"
 													type='text'
 													value={rtbKey}
 													onChange={(e) => setRtbKey(e.target.value)}
 													placeholder='Retreaver postback key'
-													style={{ maxWidth: 200 }}
 												/>
 												<button
 													className='btn btn-primary btn-sm'
@@ -1518,8 +1288,7 @@ function CampaignDetailInner() {
 											</div>
 										)}
 										<p
-											className='text-muted'
-											style={{ fontSize: 11, margin: "8px 0 0" }}>
+											className="text-muted u-font-size-var-text-xs u-margin-8px-0-0">
 											Paste the key from Retreaver (campaign → Postback Keys →
 											Real Time Bidding). Stored encrypted with ENCRYPTION_KEY.
 											Never shown again after saving.
@@ -1528,21 +1297,12 @@ function CampaignDetailInner() {
 								</dl>
 							</section>
 						</div>
-						<div className='stack' style={{ gap: "var(--space-5)" }}>
-							<section className='card' style={{ padding: "var(--space-6)" }}>
+						<div className="stack u-gap-var-space-5">
+							<section className="card u-padding-var-space-6">
 								<div
-									style={{
-										display: "flex",
-										justifyContent: "space-between",
-										alignItems: "center",
-										marginBottom: "var(--space-4)",
-									}}>
+									className="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-var-space-4">
 									<h2
-										style={{
-											font: "500 18px var(--serif)",
-											margin: 0,
-											letterSpacing: "-0.03em",
-										}}>
+										className="u-font-500-18px-var-serif u-margin-0 u-letter-spacing-0-03em">
 										Retreaver numbers
 									</h2>
 									{campaign.retreaver_cid && (
@@ -1563,8 +1323,7 @@ function CampaignDetailInner() {
 								{campaign.retreaver_cid ? (
 									retreaverNumbers.length === 0 ? (
 										<p
-											className='text-muted'
-											style={{ fontSize: 12, margin: 0 }}>
+											className="text-muted u-font-size-var-text-xs u-margin-0">
 											{numbersLoading
 												? "Fetching from Retreaver..."
 												: "No numbers fetched yet. Click Load to see the intake numbers attached to this campaign in Retreaver."}
@@ -1586,8 +1345,7 @@ function CampaignDetailInner() {
 																{n.number ?? "—"}
 																{n.toll_free && (
 																	<span
-																		className='badge'
-																		style={{ marginLeft: 6 }}>
+																		className="badge u-margin-left-6px">
 																		toll-free
 																	</span>
 																)}
@@ -1601,34 +1359,29 @@ function CampaignDetailInner() {
 										</div>
 									)
 								) : (
-									<p className='text-muted' style={{ fontSize: 12, margin: 0 }}>
+									<p className="text-muted u-font-size-var-text-xs u-margin-0">
 										Deploy to Retreaver or run the campaign sync to link this
 										campaign first.
 									</p>
 								)}
 							</section>
-							<section className='card' style={{ padding: "var(--space-6)" }}>
+							<section className="card u-padding-var-space-6">
 								<h2
-									style={{
-										font: "500 18px var(--serif)",
-										margin: "0 0 6px",
-										letterSpacing: "-0.03em",
-									}}>
+									className="u-font-500-18px-var-serif u-margin-0-0-6px u-letter-spacing-0-03em">
 									Tracking numbers
 								</h2>
 								<p
-									className='text-muted'
-									style={{ fontSize: 12, margin: "0 0 var(--space-4)" }}>
+									className="text-muted u-font-size-var-text-xs u-margin-0-0-var-space-4">
 									Telnyx DIDs that route inbound calls to this campaign. Inbound
 									only matches active numbers.
 								</p>
 								{trackingLoading ? (
-									<div className='stack' style={{ gap: 8 }}>
+									<div className="stack u-gap-var-space-2">
 										<div className='skeleton skeleton-text' />
 										<div className='skeleton skeleton-text' />
 									</div>
 								) : trackingNumbers.length === 0 ? (
-									<p className='text-muted' style={{ fontSize: 12, margin: 0 }}>
+									<p className="text-muted u-font-size-var-text-xs u-margin-0">
 										No tracking numbers on this campaign yet
 										{isAdmin ? " — add the first one below." : "."}
 									</p>
@@ -1647,27 +1400,21 @@ function CampaignDetailInner() {
 												{trackingNumbers.map((n) => (
 													<tr key={n.id}>
 														<td
-															className='text-mono-sm'
-															style={{ fontWeight: 500 }}>
+															className="text-mono-sm u-font-weight-500">
 															{n.e164}
 														</td>
 														<td className='text-mono-sm'>{n.provider}</td>
 														<td>
 															<span
-																className='badge badge-success'
-																style={{ fontSize: 10 }}>
+																className="badge badge-success u-font-size-var-text-xs">
 																{n.status}
 															</span>
 														</td>
 														{isAdmin && (
 															<td
-																style={{
-																	textAlign: "right",
-																	whiteSpace: "nowrap",
-																}}>
+																className="u-text-align-right u-white-space-nowrap">
 																<button
-																	className='quiet-button'
-																	style={{ fontSize: 12 }}
+																	className="quiet-button u-font-size-var-text-xs"
 																	disabled={unassigningId === n.id}
 																	onClick={() => unassignTrackingNumber(n.id)}>
 																	{unassigningId === n.id ? "…" : "Unassign"}
@@ -1682,18 +1429,12 @@ function CampaignDetailInner() {
 								)}
 								{isAdmin && (
 									<div
-										className='stack-h'
-										style={{
-											gap: 8,
-											marginTop: "var(--space-4)",
-											flexWrap: "wrap",
-										}}>
+										className="stack-h u-gap-var-space-2 u-margin-top-var-space-4 u-flex-wrap-wrap">
 										<input
-											className='input'
+											className="input u-max-width-200px"
 											value={newNumber}
 											onChange={(e) => setNewNumber(e.target.value)}
 											placeholder='+15551234567'
-											style={{ maxWidth: 200 }}
 											aria-label='New tracking number'
 										/>
 										<button
@@ -1716,48 +1457,29 @@ function CampaignDetailInner() {
 				{activeTab === "assignments" && (
 					<div className='camp-grid'>
 						<div>
-							<section className='card' style={{ padding: "var(--space-6)" }}>
+							<section className="card u-padding-var-space-6">
 								<h2
-									style={{
-										font: "500 18px var(--serif)",
-										margin: "0 0 var(--space-4)",
-										letterSpacing: "-0.03em",
-									}}>
+									className="u-font-500-18px-var-serif u-margin-0-0-var-space-4 u-letter-spacing-0-03em">
 									Assignments
 								</h2>
 								{assignmentLoading ? (
-									<div className='stack' style={{ gap: 8 }}>
+									<div className="stack u-gap-var-space-2">
 										<div className='skeleton skeleton-text' />
 										<div className='skeleton skeleton-text' />
 									</div>
 								) : assignments ? (
-									<div className='stack' style={{ gap: "var(--space-4)" }}>
+									<div className="stack u-gap-var-space-4">
 										<div>
 											<p
-												style={{
-													fontSize: 13,
-													fontWeight: 700,
-													letterSpacing: "0.08em",
-													textTransform: "uppercase",
-													color: "var(--ink)",
-													marginBottom: 10,
-													fontFamily: "var(--mono)",
-												}}>
+												className="u-font-size-var-text-xs u-font-weight-700 u-letter-spacing-0-08em u-text-transform-uppercase u-color-var-ink u-margin-bottom-10px u-font-family-var-mono">
 												Agencies{" "}
 												<span
-													style={{
-														fontWeight: 400,
-														color: "var(--muted)",
-														textTransform: "none",
-														letterSpacing: 0,
-														fontSize: 11,
-													}}>
+													className="u-font-weight-400 u-color-var-muted u-text-transform-none u-letter-spacing-0 u-font-size-var-text-xs">
 													— all their agents get calls
 												</span>
 											</p>
 											<div
-												className='stack-h'
-												style={{ gap: 8, flexWrap: "wrap" }}>
+												className="stack-h u-gap-var-space-2 u-flex-wrap-wrap">
 												{assignments.agencies.map((a) => (
 													<button
 														key={a.id}
@@ -1772,7 +1494,7 @@ function CampaignDetailInner() {
 															cursor: "pointer",
 															border: 0,
 															fontFamily: "var(--mono)",
-															fontSize: 12,
+															fontSize: 13,
 															padding: "7px 12px",
 															fontWeight:
 																assignments.assigned_agency_ids.includes(a.id)
@@ -1783,7 +1505,7 @@ function CampaignDetailInner() {
 													</button>
 												))}
 												{assignments.agencies.length === 0 && (
-													<span className='text-muted' style={{ fontSize: 12 }}>
+													<span className="text-muted u-font-size-var-text-xs">
 														No agencies yet
 													</span>
 												)}
@@ -1791,30 +1513,15 @@ function CampaignDetailInner() {
 										</div>
 										<div>
 											<p
-												style={{
-													fontSize: 13,
-													fontWeight: 700,
-													letterSpacing: "0.08em",
-													textTransform: "uppercase",
-													color: "var(--ink)",
-													marginBottom: 10,
-													fontFamily: "var(--mono)",
-												}}>
+												className="u-font-size-var-text-xs u-font-weight-700 u-letter-spacing-0-08em u-text-transform-uppercase u-color-var-ink u-margin-bottom-10px u-font-family-var-mono">
 												Individual Agents{" "}
 												<span
-													style={{
-														fontWeight: 400,
-														color: "var(--muted)",
-														textTransform: "none",
-														letterSpacing: 0,
-														fontSize: 11,
-													}}>
+													className="u-font-weight-400 u-color-var-muted u-text-transform-none u-letter-spacing-0 u-font-size-var-text-xs">
 													— direct assignment
 												</span>
 											</p>
 											<div
-												className='stack-h'
-												style={{ gap: 8, flexWrap: "wrap" }}>
+												className="stack-h u-gap-var-space-2 u-flex-wrap-wrap">
 												{assignments.agents.map((a) => (
 													<button
 														key={a.id}
@@ -1829,7 +1536,7 @@ function CampaignDetailInner() {
 															cursor: "pointer",
 															border: 0,
 															fontFamily: "var(--mono)",
-															fontSize: 12,
+															fontSize: 13,
 															padding: "7px 12px",
 															fontWeight:
 																assignments.assigned_agent_ids.includes(a.id)
@@ -1840,7 +1547,7 @@ function CampaignDetailInner() {
 													</button>
 												))}
 												{assignments.agents.length === 0 && (
-													<span className='text-muted' style={{ fontSize: 12 }}>
+													<span className="text-muted u-font-size-var-text-xs">
 														No agents yet
 													</span>
 												)}
@@ -1848,33 +1555,18 @@ function CampaignDetailInner() {
 										</div>
 										<div>
 											<p
-												style={{
-													fontSize: 13,
-													fontWeight: 700,
-													letterSpacing: "0.08em",
-													textTransform: "uppercase",
-													color: "var(--ink)",
-													marginBottom: 10,
-													fontFamily: "var(--mono)",
-												}}>
+												className="u-font-size-var-text-xs u-font-weight-700 u-letter-spacing-0-08em u-text-transform-uppercase u-color-var-ink u-margin-bottom-10px u-font-family-var-mono">
 												Required Skills{" "}
 												<span
-													style={{
-														fontWeight: 400,
-														color: "var(--muted)",
-														textTransform: "none",
-														letterSpacing: 0,
-														fontSize: 11,
-													}}>
+													className="u-font-weight-400 u-color-var-muted u-text-transform-none u-letter-spacing-0 u-font-size-var-text-xs">
 													— agents missing any ticked skill are skipped
 													(skill_missing); empty = no skill filter
 												</span>
 											</p>
 											<div
-												className='stack-h'
-												style={{ gap: 8, flexWrap: "wrap" }}>
+												className="stack-h u-gap-var-space-2 u-flex-wrap-wrap">
 												{skillOptions.length === 0 && (
-													<span className='text-muted' style={{ fontSize: 12 }}>
+													<span className="text-muted u-font-size-var-text-xs">
 														No verticals yet — create one from Agents → Invite →
 														+ New vertical.
 													</span>
@@ -1894,7 +1586,7 @@ function CampaignDetailInner() {
 																cursor: "pointer",
 																border: 0,
 																fontFamily: "var(--mono)",
-																fontSize: 12,
+																fontSize: 13,
 																padding: "7px 12px",
 																fontWeight: on ? 700 : 500,
 															}}>
@@ -1905,8 +1597,7 @@ function CampaignDetailInner() {
 											</div>
 										</div>
 										<div
-											className='split'
-											style={{ gap: 8, alignItems: "center" }}>
+											className="split u-gap-var-space-2 u-align-items-center">
 											<button
 												className='btn btn-primary btn-sm'
 												onClick={saveAssignments}
@@ -1917,53 +1608,40 @@ function CampaignDetailInner() {
 													"Save assignments"
 												)}
 											</button>
-											<span className='text-muted' style={{ fontSize: 10 }}>
+											<span className="text-muted u-font-size-var-text-xs">
 												No selections = all agencies/agents eligible (open
 												campaign).
 											</span>
 										</div>
 									</div>
 								) : (
-									<p className='text-muted' style={{ fontSize: 11 }}>
+									<p className="text-muted u-font-size-var-text-xs">
 										Could not load assignments.
 									</p>
 								)}
 							</section>
 						</div>
-						<div className='stack' style={{ gap: "var(--space-5)" }}>
-							<section className='card' style={{ padding: "var(--space-6)" }}>
+						<div className="stack u-gap-var-space-5">
+							<section className="card u-padding-var-space-6">
 								<h2
-									style={{
-										font: "500 18px var(--serif)",
-										margin: 0,
-										letterSpacing: "-0.03em",
-									}}>
+									className="u-font-500-18px-var-serif u-margin-0 u-letter-spacing-0-03em">
 									Endpoints
 								</h2>
-								<div className='stack' style={{ gap: 8 }}>
+								<div className="stack u-gap-var-space-2">
 									{["webrtc", "pstn"].map((ep) => (
 										<label
 											key={ep}
-											className='toggle'
-											style={{
-												display: "flex",
-												alignItems: "center",
-												gap: 10,
-												cursor: "pointer",
-											}}>
+											className="toggle u-display-flex u-align-items-center u-gap-10px u-cursor-pointer">
 											<input
 												type='checkbox'
 												checked={campaign.allowed_endpoints.includes(ep)}
 												onChange={() => toggleArray("allowed_endpoints", ep)}
 											/>
 											<span
-												style={{
-													font: "500 13px var(--mono)",
-													textTransform: "uppercase",
-												}}>
+												className="u-font-500-13px-var-mono u-text-transform-uppercase">
 												{ep}
 											</span>
-											<span className='text-muted' style={{ fontSize: 10 }}>
+											<span className="text-muted u-font-size-var-text-xs">
 												{ep === "webrtc"
 													? "Browser-based calls"
 													: "Phone network"}
@@ -1973,23 +1651,13 @@ function CampaignDetailInner() {
 								</div>
 							</section>
 
-							<section className='card' style={{ padding: "var(--space-6)" }}>
+							<section className="card u-padding-var-space-6">
 								<h2
-									style={{
-										font: "500 18px var(--serif)",
-										margin: "0 0 var(--space-4)",
-										letterSpacing: "-0.03em",
-									}}>
+									className="u-font-500-18px-var-serif u-margin-0-0-var-space-4 u-letter-spacing-0-03em">
 									Consent Policy
 								</h2>
 								<pre
-									className='text-mono-sm'
-									style={{
-										fontSize: 11,
-										color: "var(--muted)",
-										overflow: "auto",
-										maxHeight: 200,
-									}}>
+									className="text-mono-sm u-font-size-var-text-xs u-color-var-muted u-overflow-auto u-max-height-200px">
 									{JSON.stringify(campaign.consent_policy, null, 2)}
 								</pre>
 							</section>

@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { showToast } from "@/lib/use-toast";
@@ -137,27 +138,27 @@ export default function BlogManager() {
 
   if (loading) {
     return (
-      <div className="stack" style={{ gap: 12 }}>
+      <div className="stack u-gap-var-space-3">
         {Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}
       </div>
     );
   }
 
   return (
-    <div className="stack" style={{ gap: 16 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <p className="text-muted" style={{ fontSize: 12, margin: 0 }}>
+    <div className="stack u-gap-var-space-4">
+      <div className="u-display-flex u-justify-content-space-between u-align-items-center u-gap-var-space-3 u-flex-wrap-wrap">
+        <p className="text-muted u-font-size-var-text-xs u-margin-0">
           {posts.length} post(s) · published posts are live at <Link href="/blog" className="clickable">/blog</Link> immediately.
         </p>
         <button className="btn btn-primary btn-sm" onClick={openNew}>+ New post</button>
       </div>
 
       {posts.length === 0 ? (
-        <div className="card" style={{ padding: 24 }}>
-          <p className="text-muted" style={{ fontSize: 13, margin: 0 }}>No posts yet. Create the first one above.</p>
+        <div className="card u-padding-var-space-6">
+          <p className="text-muted u-font-size-var-text-xs u-margin-0">No posts yet. Create the first one above.</p>
         </div>
       ) : (
-        <div className="card" style={{ padding: 0, overflow: "hidden" }}>
+        <div className="card u-padding-0 u-overflow-hidden">
           <table className="table">
             <thead>
               <tr>
@@ -165,16 +166,16 @@ export default function BlogManager() {
                 <th>Category</th>
                 <th>Status</th>
                 <th>Updated</th>
-                <th style={{ textAlign: "right" }}>Actions</th>
+                <th className="u-text-align-right">Actions</th>
               </tr>
             </thead>
             <tbody>
               {posts.map((p) => (
                 <tr key={p.id}>
-                  <td style={{ fontWeight: 500 }}>
+                  <td className="u-font-weight-500">
                     {p.title}
-                    {p.featured && <span className="badge" style={{ marginLeft: 8, fontSize: 9 }}>FEATURED</span>}
-                    <div className="text-mono-sm" style={{ color: "var(--muted)", fontSize: 10 }}>/blog/{p.slug}</div>
+                    {p.featured && <span className="badge u-margin-left-var-space-2 u-font-size-var-text-xs">FEATURED</span>}
+                    <div className="text-mono-sm u-color-var-muted u-font-size-var-text-xs">/blog/{p.slug}</div>
                   </td>
                   <td><span className="badge">{p.category}</span></td>
                   <td>
@@ -182,17 +183,17 @@ export default function BlogManager() {
                       {p.published ? "Published" : "Draft"}
                     </span>
                   </td>
-                  <td className="text-mono-sm" style={{ fontSize: 11 }}>
+                  <td className="text-mono-sm u-font-size-var-text-xs">
                     {p.updated_at ? new Date(p.updated_at).toLocaleDateString() : "—"}
                   </td>
-                  <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                  <td className="u-text-align-right u-white-space-nowrap">
                     {p.published && (
-                      <Link href={`/blog/${p.slug}`} className="btn btn-ghost btn-sm" style={{ marginRight: 6 }}>View</Link>
+                      <Link href={`/blog/${p.slug}`} className="btn btn-ghost btn-sm u-margin-right-6px">View</Link>
                     )}
-                    <button className="btn btn-secondary btn-sm" style={{ marginRight: 6 }} onClick={() => openEdit(p)}>Edit</button>
+                    <button className="btn btn-secondary btn-sm u-margin-right-6px" onClick={() => openEdit(p)}>Edit</button>
                     <button
                       className="btn btn-sm"
-                      style={{ color: "var(--danger, #f87171)" }}
+                      style={{ color: UI_COLORS.value_zau5ko }}
                       disabled={deletingId === p.id}
                       onClick={() => remove(p.id)}
                     >
@@ -208,15 +209,15 @@ export default function BlogManager() {
 
       {editing && (
         <div className="modal-backdrop" onClick={() => setEditing(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 860 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-              <h3 style={{ margin: 0 }}>{editing.id ? "Edit post" : "New post"}</h3>
+          <div className="modal u-max-width-860px" onClick={(e) => e.stopPropagation()}>
+            <div className="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-var-space-4">
+              <h3 className="u-margin-0">{editing.id ? "Edit post" : "New post"}</h3>
               <button className="btn btn-ghost btn-sm" onClick={() => setEditing(null)}>✕</button>
             </div>
 
-            <div className="stack" style={{ gap: 12 }}>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                <label style={{ display: "block" }}>
+            <div className="stack u-gap-var-space-3">
+              <div className="u-display-grid u-grid-template-columns-1fr-1fr u-gap-var-space-3">
+                <label className="u-display-block">
                   <span className="settings-label">Title *</span>
                   <input
                     className="input"
@@ -231,7 +232,7 @@ export default function BlogManager() {
                     }}
                   />
                 </label>
-                <label style={{ display: "block" }}>
+                <label className="u-display-block">
                   <span className="settings-label">Slug *</span>
                   <input
                     className="input"
@@ -243,17 +244,17 @@ export default function BlogManager() {
                 </label>
               </div>
 
-              <label style={{ display: "block" }}>
+              <label className="u-display-block">
                 <span className="settings-label">Excerpt</span>
                 <textarea className="input" rows={2} value={editing.excerpt} onChange={(e) => set("excerpt", e.target.value)} maxLength={500} />
               </label>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                <label style={{ display: "block" }}>
+              <div className="u-display-grid u-grid-template-columns-1fr-1fr u-gap-var-space-3">
+                <label className="u-display-block">
                   <span className="settings-label">Category</span>
                   <input className="input" value={editing.category} onChange={(e) => set("category", e.target.value)} />
                 </label>
-                <label style={{ display: "block" }}>
+                <label className="u-display-block">
                   <span className="settings-label">Tags (comma separated)</span>
                   <input
                     className="input"
@@ -263,75 +264,73 @@ export default function BlogManager() {
                 </label>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                <label style={{ display: "block" }}>
+              <div className="u-display-grid u-grid-template-columns-1fr-1fr u-gap-var-space-3">
+                <label className="u-display-block">
                   <span className="settings-label">Author name</span>
                   <input className="input" value={editing.author_name} onChange={(e) => set("author_name", e.target.value)} />
                 </label>
-                <label style={{ display: "block" }}>
+                <label className="u-display-block">
                   <span className="settings-label">Author role</span>
                   <input className="input" value={editing.author_role} onChange={(e) => set("author_role", e.target.value)} />
                 </label>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                <label style={{ display: "block" }}>
+              <div className="u-display-grid u-grid-template-columns-1fr-1fr u-gap-var-space-3">
+                <label className="u-display-block">
                   <span className="settings-label">Cover image URL</span>
                   <input className="input" value={editing.cover_image ?? ""} onChange={(e) => set("cover_image", e.target.value)} placeholder="https://…" />
                 </label>
-                <label style={{ display: "block" }}>
+                <label className="u-display-block">
                   <span className="settings-label">Author avatar URL</span>
                   <input className="input" value={editing.author_avatar ?? ""} onChange={(e) => set("author_avatar", e.target.value)} placeholder="https://…" />
                 </label>
               </div>
 
-              <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
-                <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12 }}>
+              <div className="u-display-flex u-gap-var-space-4 u-flex-wrap-wrap u-align-items-center">
+                <label className="u-display-flex u-gap-6px u-align-items-center u-font-size-var-text-xs">
                   <input type="checkbox" checked={editing.published} onChange={(e) => set("published", e.target.checked)} />
                   Published (live at /blog)
                 </label>
-                <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12 }}>
+                <label className="u-display-flex u-gap-6px u-align-items-center u-font-size-var-text-xs">
                   <input type="checkbox" checked={editing.featured} onChange={(e) => set("featured", e.target.checked)} />
                   Featured hero
                 </label>
-                <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12 }}>
+                <label className="u-display-flex u-gap-6px u-align-items-center u-font-size-var-text-xs">
                   Read time (min)
                   <input
-                    className="input"
+                    className="input u-width-70px"
                     type="number"
                     min={1}
                     max={120}
                     value={editing.read_minutes}
                     onChange={(e) => set("read_minutes", Math.max(1, Number(e.target.value) || 1))}
-                    style={{ width: 70 }}
                   />
                 </label>
               </div>
 
               <div>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-                  <span className="settings-label" style={{ margin: 0 }}>Body (markdown — ## headings build the table of contents)</span>
+                <div className="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-6px">
+                  <span className="settings-label u-margin-0">Body (markdown — ## headings build the table of contents)</span>
                   <button className="btn btn-ghost btn-sm" onClick={() => setPreview((v) => !v)}>
                     {preview ? "Edit" : "Preview"}
                   </button>
                 </div>
                 {preview ? (
-                  <div className="card" style={{ padding: 16, maxHeight: 380, overflow: "auto", background: "#0d0818" }}>
+                  <div className="card" style={{ padding: 16, maxHeight: 380, overflow: "auto", background: UI_COLORS.value_u8zdmi }}>
                     <div dangerouslySetInnerHTML={{ __html: renderMarkdown(editing.body_markdown || "_Nothing yet_") }} />
                   </div>
                 ) : (
                   <textarea
-                    className="input"
+                    className="input u-font-family-var-mono u-font-size-var-text-xs u-line-height-1-6"
                     rows={14}
                     value={editing.body_markdown}
                     onChange={(e) => set("body_markdown", e.target.value)}
-                    style={{ fontFamily: "var(--mono)", fontSize: 13, lineHeight: 1.6 }}
                     placeholder={"## Section heading\n\nBody text with **bold** and *italic*.\n\n- bullet one\n- bullet two\n\n> a pull-quote"}
                   />
                 )}
               </div>
 
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+              <div className="u-display-flex u-justify-content-flex-end u-gap-var-space-2">
                 <button className="btn btn-secondary" onClick={() => setEditing(null)}>Cancel</button>
                 <button className="btn btn-primary" onClick={save} disabled={saving}>
                   {saving ? "Saving…" : editing.id ? "Save changes" : "Create post"}

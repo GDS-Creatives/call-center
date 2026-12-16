@@ -160,7 +160,7 @@ export default function AdminCreatives() {
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
-        <p className="text-muted" style={{ margin: 0, fontSize: 12 }}>
+        <p className="text-muted" style={{ margin: 0, fontSize: 13 }}>
           {rows.length} creative{rows.length === 1 ? "" : "s"} · hero shows top-3 carousel, feed lists the rest
         </p>
         <button className="btn btn-primary btn-sm" onClick={() => openModal(null)}>+ Add creative</button>
@@ -170,7 +170,7 @@ export default function AdminCreatives() {
       ) : rows.length === 0 ? (
         <div className="empty-state" style={{ padding: "28px 20px" }}>
           <p style={{ margin: 0, font: "600 14px var(--serif)" }}>No creatives yet</p>
-          <p style={{ margin: "6px 0 0", fontSize: 12 }}>Add campaign ads — agents see them on their dashboard.</p>
+          <p style={{ margin: "6px 0 0", fontSize: 13 }}>Add campaign ads — agents see them on their dashboard.</p>
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -184,14 +184,14 @@ export default function AdminCreatives() {
               )}
               <div style={{ flex: "1 1 160px", minWidth: 0 }}>
                 <strong style={{ fontSize: 13, display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.title}</strong>
-                <span className="text-mono-sm" style={{ fontSize: 11, color: "var(--muted)" }}>
+                <span className="text-mono-sm" style={{ fontSize: 13, color: "var(--muted)" }}>
                   {campaignName(c.campaign_id)} · {c.placement === "agent_hero" ? "hero" : "feed"} · prio {c.priority}
                 </span>
               </div>
-              <span className={`badge ${c.active ? "badge-success" : ""}`} style={{ fontSize: 10 }}>{c.active ? "live" : "off"}</span>
+              <span className={`badge ${c.active ? "badge-success" : ""}`} style={{ fontSize: 13 }}>{c.active ? "live" : "off"}</span>
               <div style={{ display: "flex", gap: 6 }}>
                 <button className="btn btn-sm btn-ghost" onClick={() => openModal(c)}>Edit</button>
-                <button className="btn btn-sm btn-ghost" onClick={() => handleDelete(c.id)} style={{ color: "var(--danger, #ef4444)" }}>Delete</button>
+                <button className="btn btn-sm btn-ghost" onClick={() => handleDelete(c.id)} style={{ color: "var(--danger-text)" }}>Delete</button>
               </div>
             </div>
           ))}
@@ -203,15 +203,15 @@ export default function AdminCreatives() {
           <div className="card card--spacious" style={{ width: "min(560px, 100%)", maxHeight: "90vh", overflowY: "auto" }}>
             <h2 style={{ margin: "0 0 12px", font: "600 16px var(--serif)" }}>{modal.editing ? "Edit creative" : "Add creative"}</h2>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <label style={{ fontSize: 12 }}>Title<input className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
+              <label style={{ fontSize: 13 }}>Title<input className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                <label style={{ fontSize: 12 }}>Campaign
+                <label style={{ fontSize: 13 }}>Campaign
                   <select className="select" value={form.campaign_id} onChange={(e) => setForm({ ...form, campaign_id: e.target.value })}>
                     <option value="">All campaigns (global)</option>
                     {campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
                 </label>
-                <label style={{ fontSize: 12 }}>Type
+                <label style={{ fontSize: 13 }}>Type
                   <select className="select" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as "image" | "video" })}>
                     <option value="image">Image</option>
                     <option value="video">Video</option>
@@ -223,33 +223,33 @@ export default function AdminCreatives() {
                 <button type="button" className={`btn btn-sm ${useUpload ? "btn-secondary" : "btn-ghost"}`} onClick={() => setUseUpload(true)}>Upload file</button>
               </div>
               {useUpload ? (
-                <label style={{ fontSize: 12 }}>File ({form.type === "image" ? "≤5MB" : "≤50MB mp4/webm"})
+                <label style={{ fontSize: 13 }}>File ({form.type === "image" ? "≤5MB" : "≤50MB mp4/webm"})
                   <input className="input" type="file" accept={form.type === "image" ? "image/*" : "video/mp4,video/webm"}
                     onChange={(e) => { const f = e.target.files?.[0]; if (f) handleUploadFile(f); }} disabled={uploading} />
-                  {uploading && <span className="text-mono-sm" style={{ fontSize: 11 }}>Uploading…</span>}
+                  {uploading && <span className="text-mono-sm" style={{ fontSize: 13 }}>Uploading…</span>}
                 </label>
               ) : null}
-              <label style={{ fontSize: 12 }}>Media URL<input className="input" value={form.media_url} onChange={(e) => setForm({ ...form, media_url: e.target.value })} placeholder="https://…" /></label>
-              <label style={{ fontSize: 12 }}>Thumbnail URL (optional)<input className="input" value={form.thumbnail_url} onChange={(e) => setForm({ ...form, thumbnail_url: e.target.value })} placeholder="https://…" /></label>
+              <label style={{ fontSize: 13 }}>Media URL<input className="input" value={form.media_url} onChange={(e) => setForm({ ...form, media_url: e.target.value })} placeholder="https://…" /></label>
+              <label style={{ fontSize: 13 }}>Thumbnail URL (optional)<input className="input" value={form.thumbnail_url} onChange={(e) => setForm({ ...form, thumbnail_url: e.target.value })} placeholder="https://…" /></label>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                <label style={{ fontSize: 12 }}>CTA label<input className="input" value={form.cta_label} onChange={(e) => setForm({ ...form, cta_label: e.target.value })} placeholder="Learn more" /></label>
-                <label style={{ fontSize: 12 }}>CTA link<input className="input" value={form.cta_href} onChange={(e) => setForm({ ...form, cta_href: e.target.value })} placeholder="https://…" /></label>
+                <label style={{ fontSize: 13 }}>CTA label<input className="input" value={form.cta_label} onChange={(e) => setForm({ ...form, cta_label: e.target.value })} placeholder="Learn more" /></label>
+                <label style={{ fontSize: 13 }}>CTA link<input className="input" value={form.cta_href} onChange={(e) => setForm({ ...form, cta_href: e.target.value })} placeholder="https://…" /></label>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
-                <label style={{ fontSize: 12 }}>Placement
+                <label style={{ fontSize: 13 }}>Placement
                   <select className="select" value={form.placement} onChange={(e) => setForm({ ...form, placement: e.target.value as "agent_hero" | "agent_feed" })}>
                     <option value="agent_feed">Feed</option>
                     <option value="agent_hero">Hero</option>
                   </select>
                 </label>
-                <label style={{ fontSize: 12 }}>Priority<input className="input" type="number" min={0} value={form.priority} onChange={(e) => setForm({ ...form, priority: Number(e.target.value) })} /></label>
-                <label style={{ fontSize: 12, display: "flex", alignItems: "flex-end", gap: 6, paddingBottom: 8 }}>
+                <label style={{ fontSize: 13 }}>Priority<input className="input" type="number" min={0} value={form.priority} onChange={(e) => setForm({ ...form, priority: Number(e.target.value) })} /></label>
+                <label style={{ fontSize: 13, display: "flex", alignItems: "flex-end", gap: 6, paddingBottom: 8 }}>
                   <input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} /> Active
                 </label>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                <label style={{ fontSize: 12 }}>Starts at (optional)<input className="input" type="datetime-local" value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} /></label>
-                <label style={{ fontSize: 12 }}>Ends at (optional)<input className="input" type="datetime-local" value={form.ends_at} onChange={(e) => setForm({ ...form, ends_at: e.target.value })} /></label>
+                <label style={{ fontSize: 13 }}>Starts at (optional)<input className="input" type="datetime-local" value={form.starts_at} onChange={(e) => setForm({ ...form, starts_at: e.target.value })} /></label>
+                <label style={{ fontSize: 13 }}>Ends at (optional)<input className="input" type="datetime-local" value={form.ends_at} onChange={(e) => setForm({ ...form, ends_at: e.target.value })} /></label>
               </div>
               <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 4 }}>
                 <button className="btn btn-ghost btn-sm" onClick={() => setModal(null)}>Cancel</button>
@@ -259,7 +259,7 @@ export default function AdminCreatives() {
           </div>
         </Modal>
       )}
-      <p className="text-mono-sm" style={{ fontSize: 10, color: "var(--muted)", marginTop: 8 }}>Uploads need Supabase storage keys — otherwise paste a URL.</p>
+      <p className="text-mono-sm" style={{ fontSize: 13, color: "var(--muted)", marginTop: 8 }}>Uploads need Supabase storage keys — otherwise paste a URL.</p>
     </div>
   );
 }

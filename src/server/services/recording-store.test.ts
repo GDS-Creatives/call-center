@@ -22,6 +22,9 @@ vi.mock("pg-boss", () => ({
     async send(name: string, data: unknown, options: unknown) {
       sendMock(name, data, options);
     }
+    on() {
+      /* the real pg-boss is an EventEmitter; the error guard attaches here */
+    }
   },
 }));
 

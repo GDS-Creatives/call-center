@@ -125,7 +125,7 @@ function AdminAgenciesInner() {
 
   if (loading) return (
     <div className="dashboard-page">
-      <div className="stack" style={{ gap: 12 }}>{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+      <div className="stack u-gap-var-space-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
     </div>
   );
 
@@ -138,18 +138,18 @@ function AdminAgenciesInner() {
         </div>
         <div className="search-bar">
           <span className="text-mono-sm">{filtered.length} agencies{debouncedQ ? ` (filtered)` : ""}</span>
-          <Link href="/dashboard/admin/agencies/new" className="btn btn-primary" style={{ fontSize: 11 }}>+ New Agency</Link>
+          <Link href="/dashboard/admin/agencies/new" className="btn btn-primary u-font-size-var-text-xs">+ New Agency</Link>
         </div>
       </div>
       <div className="filter-bar">
-        <select className="input" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} style={{ maxWidth: 180 }}>
+        <select className="input u-max-width-180px" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
           <option value="">All statuses</option>
           <option value="active">Active</option>
           <option value="pending">Pending</option>
           <option value="suspended">Suspended</option>
           <option value="closed">Closed</option>
         </select>
-        <div style={{ position: "relative", flex: "1 1 220px", maxWidth: 340 }}>
+        <div className="u-position-relative u-flex-1-1-220px u-max-width-340px">
           <input
             className="input"
             placeholder="Search name or slug…"
@@ -161,7 +161,7 @@ function AdminAgenciesInner() {
             <button
               onClick={() => setSearchInput("")}
               aria-label="Clear search"
-              style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "var(--muted)", fontSize: 14 }}
+              className="u-position-absolute u-right-8px u-top-50 u-transform-translatey-50 u-background-none u-border-none u-cursor-pointer u-color-var-muted u-font-size-var-text-sm"
             >×</button>
           )}
         </div>
@@ -181,7 +181,7 @@ function AdminAgenciesInner() {
                 <th>Currency</th>
                 <th>Recording Retention</th>
                 <th>Created</th>
-                <th style={{ textAlign: "right" }}>Actions</th>
+                <th className="u-text-align-right">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -190,7 +190,7 @@ function AdminAgenciesInner() {
                   key={a.id}
                   onClick={() => router.push(`/dashboard/admin/agencies/${a.id}`)}
                   title="View agency"
-                  style={{ cursor: "pointer" }}
+                  className="u-cursor-pointer"
                 >
                   <td><strong>{a.name}</strong></td>
                   <td className="text-mono-sm">{a.display_code ?? "—"}</td>
@@ -199,7 +199,7 @@ function AdminAgenciesInner() {
                   <td className="text-mono-sm">{a.currency}</td>
                   <td className="text-mono-sm">{a.recording_retention_days} days</td>
                   <td className="text-mono-sm">{new Date(a.created_at).toLocaleDateString()}</td>
-                  <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                  <td className="u-text-align-right u-white-space-nowrap">
                     <button
                       className="btn btn-sm btn-danger"
                       disabled={deletingId === a.id}
@@ -215,7 +215,7 @@ function AdminAgenciesInner() {
           </table>
           </div>
           {totalPages > 1 && (
-            <div className="pagination" style={{ marginTop: "var(--space-4)" }}>
+            <div className="pagination u-margin-top-var-space-4">
               <button className="pagination-item" disabled={safePage <= 1} onClick={() => handlePageChange(safePage - 1)}>&lsaquo;</button>
               {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
                 <button key={p} className={`pagination-item${p === safePage ? " active" : ""}`} onClick={() => handlePageChange(p)}>{p}</button>
@@ -223,7 +223,7 @@ function AdminAgenciesInner() {
               <button className="pagination-item" disabled={safePage >= totalPages} onClick={() => handlePageChange(safePage + 1)}>&rsaquo;</button>
             </div>
           )}
-          <p className="text-mono-sm" style={{ marginTop: "var(--space-3)", textAlign: "center" }}>{filtered.length} total{totalPages > 1 ? ` — page ${safePage}/${totalPages}` : ""}</p>
+          <p className="text-mono-sm u-margin-top-var-space-3 u-text-align-center">{filtered.length} total{totalPages > 1 ? ` — page ${safePage}/${totalPages}` : ""}</p>
         </>
       )}
     </div>
@@ -232,7 +232,7 @@ function AdminAgenciesInner() {
 
 export default function AdminAgenciesPage() {
   return (
-    <Suspense fallback={<div className="dashboard-page"><div className="skeleton skeleton-text" style={{ height: 18, width: 200 }} /></div>}>
+    <Suspense fallback={<div className="dashboard-page"><div className="skeleton skeleton-text u-height-18px u-width-200px" /></div>}>
       <AdminAgenciesInner />
     </Suspense>
   );

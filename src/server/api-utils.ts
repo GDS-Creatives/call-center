@@ -154,7 +154,11 @@ interface ApiHandlerOptions {
   allowHead?: boolean;
 }
 
-async function resolveAuth(headers: Headers): Promise<AuthContext | null> {
+/** Resolves the caller's auth context (session + membership + effective role).
+ * Exported so Server Components can make role-aware routing decisions BEFORE
+ * the first paint (no client-side redirect flash). Returns null when there is
+ * no valid session. */
+export async function resolveAuth(headers: Headers): Promise<AuthContext | null> {
   const sessionHeader = headers.get("cookie") ?? headers.get("authorization") ?? "";
   const cacheKey = sessionHeader.slice(0, 120);
   const cached = authCache.get(cacheKey);

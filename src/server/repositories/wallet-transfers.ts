@@ -47,6 +47,13 @@ export class WalletTransferRepository extends BaseRepository<WalletTransferRow> 
       // raceable (double-click / retry / two heads) into overdrafts and
       // duplicate transfers. Lock is xact-scoped — auto-released on commit.
       await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`agency-funds:${fromAgencyId}`]);
+      // ALSO take the agency POT's own lock, and take it BEFORE the balance
+      // read. The pot lock is the one every writer of that pot shares (the
+      // ledger triggers take it too), so it is what makes this read-then-write
+      // atomic. `agency-funds` alone is not enough: a writer that does not
+      // take it (an admin credit/debit) could otherwise slip a debit in
+      // between our read and our write and leave the pot overdrawn.
+      await walletEntries.lockPot(fromAgencyId, null, client);
       const agent = await queryOne<{ id: string; agency_id: string }>(
         "SELECT id, agency_id FROM app.agents WHERE id = $1",
         [toAgentId],

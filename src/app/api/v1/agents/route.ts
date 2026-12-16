@@ -3,6 +3,7 @@ import { agents, memberships } from "@/server/repositories";
 import { validate, createAgentSchema, paginationSchema, searchSchema, sortSchema } from "@/server/validate";
 import { assertValidSkills } from "@/server/services/skills.service";
 import { sendAgentWelcome } from "@/server/services/action-emails";
+import { listFundingStates } from "@/server/services/agent-funding-lock";
 
 export const GET = apiHandler(async (req, context) => {
   const url = new URL(req.url);
@@ -27,7 +28,26 @@ export const GET = apiHandler(async (req, context) => {
     status,
   });
 
-  return paginated(rows, pagination);
+  // D8: the funding state rides along with the roster so an admin can see
+  // who is running out without opening every agent. It is ONE extra query
+  // over the read-only view, and it is DERIVED from the append-only ledger —
+  // never a stored flag. When migration 0092 has not been applied the read
+  // fails soft and the roster simply has no funding column data.
+  const funding = await listFundingStates(rows.map((r) => r.id));
+  const enriched = rows.map((r) => {
+    const state = funding.get(r.id);
+    if (!state) return r;
+    return {
+      ...r,
+      funding_balance_cents: Number(state.balance_cents ?? 0),
+      funding_locked: state.funding_locked === true,
+      funding_warning: state.funding_warning === true,
+      days_since_funding:
+        state.days_since_funding == null ? null : Number(state.days_since_funding),
+    };
+  });
+
+  return paginated(enriched, pagination);
 }, { resource: "agents", action: "view" });
 
 export const POST = apiHandler(async (req, context) => {

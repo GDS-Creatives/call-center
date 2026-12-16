@@ -1,9 +1,11 @@
 "use client";
 
+import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { showToast } from "@/lib/use-toast";
+import { AGENCY_BILLING_MODE_LABELS } from "@/domain/agency-billing";
 
 interface Agency {
   id: string;
@@ -129,7 +131,7 @@ export default function AgencyDetailPage() {
     setDeleting(false);
   }
 
-  if (loading) return <div className="dashboard-page"><div className="stack" style={{gap:12}}>{Array.from({length:4}).map((_,i)=><div key={i} className="skeleton skeleton-text"/>)}</div></div>;
+  if (loading) return <div className="dashboard-page"><div className="stack gap-3">{Array.from({length:4}).map((_,i)=><div key={i} className="skeleton skeleton-text"/>)}</div></div>;
   if (!agency) return <div className="dashboard-page"><div className="dashboard-page-header"><div><p className="eyebrow"><i/> ADMIN / AGENCIES</p><h1>Agency not found</h1></div><Link href="/dashboard/admin/agencies" className="btn btn-secondary">Back to agencies</Link></div></div>;
 
   return (
@@ -138,9 +140,9 @@ export default function AgencyDetailPage() {
         <div>
           <p className="eyebrow"><i/> ADMIN / AGENCIES / {agency.slug}</p>
           <h1>{agency.name}</h1>
-          <p className="text-muted" style={{fontSize:12, margin:"6px 0 0"}}>Agency {agency.id.slice(0,8)} · Created {new Date(agency.created_at).toLocaleDateString()}</p>
+          <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0">Agency {agency.id.slice(0,8)} · Created {new Date(agency.created_at).toLocaleDateString()}</p>
         </div>
-        <div style={{display:"flex", gap:8}}>
+        <div className="u-display-flex u-gap-var-space-2">
           <Link href="/dashboard/admin/agencies" className="btn btn-secondary">Back</Link>
           <button className="btn btn-danger" onClick={handleDelete} disabled={deleting}>{deleting ? "Deleting..." : "Delete"}</button>
         </div>
@@ -148,9 +150,9 @@ export default function AgencyDetailPage() {
 
       <form onSubmit={handleSave}>
         <div className="split" style={{["--gap" as string]:"var(--space-6)"}}>
-          <div className="stack" style={{flex:2, gap:"var(--space-5)"}}>
-            <section className="card" style={{padding:"var(--space-6)"}}>
-              <h2 style={{font:"500 18px var(--serif)", margin:"0 0 var(--space-4)", letterSpacing:"-0.03em"}}>Agency Details</h2>
+          <div className="stack u-flex-2 u-gap-var-space-5">
+            <section className="card u-padding-var-space-6">
+              <h2 className="u-font-500-18px-var-serif u-margin-0-0-var-space-4 u-letter-spacing-0-03em">Agency Details</h2>
               <div className="form-group">
                 <label className="form-label" htmlFor="name">Agency Name</label>
                 <input id="name" className="input" value={name} onChange={(e)=>setName(e.target.value)} required />
@@ -158,10 +160,10 @@ export default function AgencyDetailPage() {
               <div className="form-group">
                 <label className="form-label" htmlFor="slug">Slug</label>
                 <input id="slug" className="input" value={slug} onChange={(e)=>setSlug(e.target.value)} required />
-                <span className="text-muted text-mono-sm" style={{fontSize:10, marginTop:4, display:"block"}}>Lowercase alphanumeric + hyphens, unique.</span>
+                <span className="text-muted text-mono-sm u-font-size-var-text-xs u-margin-top-var-space-1 u-display-block">Lowercase alphanumeric + hyphens, unique.</span>
               </div>
-              <div className="split" style={{gap:"var(--space-4)"} as React.CSSProperties}>
-                <div className="form-group" style={{flex:1}}>
+              <div className="split u-gap-var-space-4">
+                <div className="form-group flex-1">
                   <label className="form-label" htmlFor="status">Status</label>
                   <select id="status" className="input" value={status} onChange={(e)=>setStatus(e.target.value)}>
                     <option value="active">Active</option>
@@ -170,7 +172,7 @@ export default function AgencyDetailPage() {
                     <option value="closed">Closed</option>
                   </select>
                 </div>
-                <div className="form-group" style={{flex:1}}>
+                <div className="form-group flex-1">
                   <label className="form-label" htmlFor="currency">Currency</label>
                   <input id="currency" className="input" value={currency} onChange={(e)=>setCurrency(e.target.value)} maxLength={3} />
                 </div>
@@ -180,34 +182,36 @@ export default function AgencyDetailPage() {
                 <input id="retention" className="input" type="number" min={1} max={3650} value={retention} onChange={(e)=>setRetention(e.target.value)} />
               </div>
               <div className="form-group">
-                <label className="form-label" style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
+                <label className="form-label u-display-flex u-align-items-center u-gap-var-space-2 u-cursor-pointer">
                   <input type="checkbox" checked={postpaid} onChange={(e)=>setPostpaid(e.target.checked)} />
                   Postpaid agency
                 </label>
-                <span className="text-muted text-mono-sm" style={{fontSize:10, marginTop:4, display:"block"}}>Members take calls without prepay (billed post-usage). Admin-only.</span>
+                <span className="text-muted text-mono-sm u-font-size-var-text-xs u-margin-top-var-space-1 u-display-block">Members take calls without prepay (billed post-usage). Admin-only.</span>
               </div>
               <div className="form-group">
-                <label className="form-label" style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
+                <label className="form-label u-display-flex u-align-items-center u-gap-var-space-2 u-cursor-pointer">
                   <input type="checkbox" checked={requireSub} onChange={(e)=>setRequireSub(e.target.checked)} />
-                  Require subscription to go online
+                  {AGENCY_BILLING_MODE_LABELS.subscription}
                 </label>
-                <span className="text-muted text-mono-sm" style={{fontSize:10, marginTop:4, display:"block"}}>On: agents need a plan + funded wallet. Off: funded wallet alone (incl. pool allocation) unlocks Go Online. Admin-only.</span>
+                <span className="text-muted text-mono-sm u-font-size-var-text-xs u-margin-top-var-space-1 u-display-block">
+                  {AGENCY_BILLING_MODE_LABELS.subscription}: agents need a plan plus a funded wallet.{" "}
+                  {AGENCY_BILLING_MODE_LABELS["pay-as-you-go"]}: a funded wallet alone unlocks Go Online. Admin-only.
+                </span>
               </div>
-              {error && <p className="form-error" style={{marginTop:12, color:"#e89b79", fontSize:12}}>{error}</p>}
+              {error && <p className="form-error" style={{marginTop:12, color:UI_COLORS.dangerText, fontSize: 13}}>{error}</p>}
             </section>
           </div>
-          <div className="stack" style={{flex:1, gap:"var(--space-5)"}}>
-            <section className="card" style={{padding:"var(--space-6)"}}>
-              <h2 style={{font:"500 18px var(--serif)", margin:"0 0 6px", letterSpacing:"-0.03em"}}>Invite agents</h2>
-              <p className="text-muted" style={{fontSize:11, margin:"0 0 12px"}}>Email invite scoped to this agency — they register, join as members, and get an agent profile automatically.</p>
-              <div style={{display:"flex", gap:8}}>
+          <div className="stack u-flex-1 u-gap-var-space-5">
+            <section className="card u-padding-var-space-6">
+              <h2 className="u-font-500-18px-var-serif u-margin-0-0-6px u-letter-spacing-0-03em">Invite agents</h2>
+              <p className="text-muted u-font-size-var-text-xs u-margin-0-0-12px">Email invite scoped to this agency — they register, join as members, and get an agent profile automatically.</p>
+              <div className="u-display-flex u-gap-var-space-2">
                 <input
-                  className="input"
+                  className="input flex-1"
                   type="email"
                   value={inviteEmail}
                   onChange={(e)=>setInviteEmail(e.target.value)}
                   placeholder="agent@example.com"
-                  style={{flex:1}}
                   aria-label="Agent email to invite"
                 />
                 <button
@@ -239,8 +243,8 @@ export default function AgencyDetailPage() {
                 </button>
               </div>
             </section>
-            <section className="card" style={{padding:"var(--space-6)"}}>
-              <h2 style={{font:"500 18px var(--serif)", margin:"0 0 var(--space-4)", letterSpacing:"-0.03em"}}>Summary</h2>
+            <section className="card u-padding-var-space-6">
+              <h2 className="u-font-500-18px-var-serif u-margin-0-0-var-space-4 u-letter-spacing-0-03em">Summary</h2>
               <dl className="data-list">
                 <dt>ID</dt><dd className="text-mono-sm">{agency.id}</dd>
                 <dt>Name</dt><dd className="text-mono-sm">{name || "—"}</dd>
@@ -251,19 +255,19 @@ export default function AgencyDetailPage() {
                 <dt>Created</dt><dd className="text-mono-sm">{new Date(agency.created_at).toLocaleString()}</dd>
               </dl>
             </section>
-            <button className="btn btn-primary" type="submit" disabled={saving} style={{width:"100%", justifyContent:"center"}}>{saving ? "Saving..." : "Save changes"}</button>
-            <Link href="/dashboard/admin/agencies" className="btn btn-secondary" style={{width:"100%", justifyContent:"center"}}>Cancel</Link>
+            <button className="btn btn-primary u-width-100 u-justify-content-center" type="submit" disabled={saving}>{saving ? "Saving..." : "Save changes"}</button>
+            <Link href="/dashboard/admin/agencies" className="btn btn-secondary u-width-100 u-justify-content-center">Cancel</Link>
           </div>
         </div>
       </form>
 
-      <section className="card" style={{padding:"var(--space-6)", marginTop:"var(--space-5)"}}>
-        <h2 style={{font:"500 18px var(--serif)", margin:"0 0 4px", letterSpacing:"-0.03em"}}>Members <span className="text-mono-sm" style={{color:"var(--muted)"}}>({members.length})</span></h2>
-        <p className="text-muted" style={{fontSize:11, margin:"0 0 12px"}}>Everyone in this agency. Manage roles in Admin → Users.</p>
+      <section className="card u-padding-var-space-6 u-margin-top-var-space-5">
+        <h2 className="u-font-500-18px-var-serif u-margin-0-0-4px u-letter-spacing-0-03em">Members <span className="text-mono-sm text-muted">({members.length})</span></h2>
+        <p className="text-muted u-font-size-var-text-xs u-margin-0-0-12px">Everyone in this agency. Manage roles in Admin → Users.</p>
         {members.length === 0 ? (
           <div className="empty-state"><p>No members yet — invite them with the box above.</p></div>
         ) : (
-          <div style={{overflowX:"auto"}}>
+          <div className="u-overflow-x-auto">
             <table className="data-table">
               <thead><tr><th>Member</th><th>Role</th><th>Status</th></tr></thead>
               <tbody>
@@ -272,9 +276,9 @@ export default function AgencyDetailPage() {
                   return (
                     <tr key={m.id}>
                       <td>
-                        <div style={{display:"flex", flexDirection:"column", gap:2}}>
-                          <span style={{fontWeight:500}}>{u?.name || u?.email || m.user_id.slice(0, 8)}</span>
-                          {u?.name && u?.email && <span className="text-mono-sm" style={{color:"var(--muted)", fontSize:11}}>{u.email}</span>}
+                        <div className="u-display-flex u-flex-direction-column u-gap-2px">
+                          <span className="u-font-weight-500">{u?.name || u?.email || m.user_id.slice(0, 8)}</span>
+                          {u?.name && u?.email && <span className="text-mono-sm u-color-var-muted u-font-size-var-text-xs">{u.email}</span>}
                         </div>
                       </td>
                       <td><span className="badge">{m.role}</span></td>

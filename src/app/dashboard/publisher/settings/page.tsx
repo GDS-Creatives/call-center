@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { showToast } from "@/lib/use-toast";
@@ -66,7 +67,7 @@ export default function PublisherSettingsPage() {
   if (loading)
     return (
       <div className="dashboard-page">
-        <div className="stack" style={{ gap: 12 }}>
+        <div className="stack u-gap-var-space-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="skeleton skeleton-text" />
           ))}
@@ -82,7 +83,7 @@ export default function PublisherSettingsPage() {
             <i /> PUBLISHER / SETTINGS
           </p>
           <h1>Settings</h1>
-          <p className="text-muted" style={{ fontSize: 12, marginTop: 6, maxWidth: 560 }}>
+          <p className="text-muted u-font-size-var-text-xs u-margin-top-6px u-max-width-560px">
             Manage your contact email. Name and pricing are managed by the platform admin — contact support for changes.
           </p>
         </div>
@@ -93,8 +94,8 @@ export default function PublisherSettingsPage() {
 
       <div className="publisher-settings-grid">
         <section className="card card--spacious">
-          <h2 style={{ font: "500 18px var(--serif)", margin: "0 0 var(--space-4)" }}>Profile</h2>
-          <div style={{ overflowX: "auto" }}>
+          <h2 className="u-font-500-18px-var-serif u-margin-0-0-var-space-4">Profile</h2>
+          <div className="u-overflow-x-auto">
             <dl className="data-list">
               <dt>Name</dt>
               <dd>{data?.name ?? "—"}</dd>
@@ -110,9 +111,9 @@ export default function PublisherSettingsPage() {
               </dd>
               <dt>Email</dt>
               <dd>
-                <div className="filter-bar filter-bar--plain" style={{ gap: 10, padding: 0 }}>
+                <div className="filter-bar filter-bar--plain u-gap-10px u-padding-0">
                   <input
-                    className="input"
+                    className="input u-max-width-320px u-flex-1-1-220px"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -123,20 +124,19 @@ export default function PublisherSettingsPage() {
                       }
                     }}
                     placeholder="you@company.com"
-                    style={{ maxWidth: 320, flex: "1 1 220px" }}
                     aria-label="Email address"
                   />
-                  <button className="btn btn-sm btn-primary" onClick={save} disabled={saving || !email.trim()} style={{ height: 40, minWidth: 86 }}>
+                  <button className="btn btn-sm btn-primary u-height-40px u-min-width-86px" onClick={save} disabled={saving || !email.trim()}>
                     {saving ? "Saving..." : "Save"}
                   </button>
                 </div>
-                <p className="text-muted" style={{ fontSize: 11, marginTop: 10 }}>
+                <p className="text-muted u-font-size-var-text-xs u-margin-top-10px">
                   This email is used for payout notifications and account recovery. Press Enter or click Save to update.
                 </p>
               </dd>
             </dl>
           </div>
-          <div style={{ display: "flex", gap: 8, marginTop: "var(--space-5)", flexWrap: "wrap" }}>
+          <div className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-5 u-flex-wrap-wrap">
             <Link href="/dashboard/publisher" className="btn btn-secondary btn-sm">
               Back to Overview
             </Link>
@@ -147,27 +147,26 @@ export default function PublisherSettingsPage() {
         </section>
 
         <section className="card card--spacious">
-          <h2 style={{ font: "500 16px var(--serif)", margin: "0 0 var(--space-4)" }}>Help & Actions</h2>
-          <div className="stack" style={{ gap: 14 }}>
-            <div style={{ padding: "var(--space-4)", border: "1px solid var(--line)", borderRadius: "var(--radius-sm)", background: "rgba(255,255,255,0.02)" }}>
-              <p style={{ fontWeight: 600, fontSize: 13, margin: 0 }}>Need to update name or pricing?</p>
-              <p className="text-muted" style={{ fontSize: 11, margin: "6px 0 0" }}>
+          <h2 className="u-font-500-16px-var-serif u-margin-0-0-var-space-4">Help & Actions</h2>
+          <div className="stack u-gap-14px">
+            <div style={{ padding: "var(--space-4)", border: "1px solid var(--line)", borderRadius: "var(--radius-input)", background: UI_COLORS.value_8ufu1l }}>
+              <p className="u-font-weight-600 u-font-size-var-text-xs u-margin-0">Need to update name or pricing?</p>
+              <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0">
                 These fields are managed by the platform. Reach out to your account manager or use the support channel.
               </p>
               <button
-                className="btn btn-secondary btn-sm"
-                style={{ marginTop: 12 }}
+                className="btn btn-secondary btn-sm u-margin-top-var-space-3"
                 onClick={() => showToast("Contact support at support@gds.local — include your affiliate ID.", "info")}
               >
                 Contact Support
               </button>
             </div>
-            <div style={{ padding: "var(--space-4)", border: "1px solid var(--line)", borderRadius: "var(--radius-sm)" }}>
-              <p style={{ fontWeight: 600, fontSize: 13, margin: 0 }}>Tracking & Integration</p>
-              <p className="text-muted" style={{ fontSize: 11, margin: "6px 0 0" }}>
+            <div className="u-padding-var-space-4 u-border-1px-solid-var-line u-border-radius-var-radius-input">
+              <p className="u-font-weight-600 u-font-size-var-text-xs u-margin-0">Tracking & Integration</p>
+              <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0">
                 Your call tracking links are tied to your Affiliate ID. Share them in your campaigns to attribute calls correctly.
               </p>
-              <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
+              <div className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-3 u-flex-wrap-wrap">
                 <Link href="/dashboard/publisher/campaigns" className="btn btn-secondary btn-sm">
                   View Campaigns
                 </Link>

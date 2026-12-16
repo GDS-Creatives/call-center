@@ -35,7 +35,7 @@ export default function MembershipDetailPage() {
 
   if (loading) return (
     <div className="dashboard-page">
-      <div className="stack" style={{ gap: 12 }}>{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+      <div className="stack u-gap-var-space-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
     </div>
   );
 
@@ -58,7 +58,7 @@ export default function MembershipDetailPage() {
         <button className="btn btn-secondary" onClick={() => router.push("/dashboard/membership")}>Back</button>
       </div>
       <div className="split" style={{ "--gap": "2rem" } as React.CSSProperties}>
-        <div className="card" style={{ flex: 1 }}>
+        <div className="card u-flex-1">
           <h2>Details</h2>
           <dl className="data-list">
             <dt>Membership ID</dt><dd className="text-mono-sm">{membership.id}</dd>
@@ -66,14 +66,14 @@ export default function MembershipDetailPage() {
             <dt>Agency ID</dt><dd className="text-mono-sm">{membership.agency_id}</dd>
           </dl>
         </div>
-        <div className="card" style={{ flex: 1 }}>
+        <div className="card u-flex-1">
           <h2>Role & Status</h2>
           <dl className="data-list">
             <dt>Role</dt><dd><span className="badge">{membership.role}</span></dd>
             <dt>Status</dt><dd><span className={`badge${membership.status === "active" ? " badge-success" : ""}`}>{membership.status}</span></dd>
           </dl>
-          <h2 style={{ marginTop: "var(--space-5)" }}>Permissions</h2>
-          <ul style={{ paddingLeft: "var(--space-4)", fontSize: 13, lineHeight: 1.8 }}>
+          <h2 className="u-margin-top-var-space-5">Permissions</h2>
+          <ul className="u-padding-left-var-space-4 u-font-size-var-text-xs u-line-height-1-8">
             {permissions.map((p, i) => <li key={i}>{p}</li>)}
           </ul>
         </div>

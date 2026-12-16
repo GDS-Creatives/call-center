@@ -147,9 +147,9 @@ export default function FeatureRequestsPage() {
       {/* Admin keeps the list + status management; the submit form is for
           agents/publishers only. */}
       {!isAdmin && (
-      <section className="card" style={{ padding: "var(--space-6)", marginBottom: "var(--space-5)" }}>
-        <h2 style={{ font: "500 18px var(--serif)", margin: "0 0 var(--space-4)", letterSpacing: "-0.03em" }}>Suggest a feature</h2>
-        <form onSubmit={handleSubmit} className="stack" style={{ gap: "var(--space-3)" }}>
+      <section className="card u-padding-var-space-6 u-margin-bottom-var-space-5">
+        <h2 className="u-font-500-18px-var-serif u-margin-0-0-var-space-4 u-letter-spacing-0-03em">Suggest a feature</h2>
+        <form onSubmit={handleSubmit} className="stack u-gap-var-space-3">
           <div className="form-group">
             <label className="form-label" htmlFor="fr-title">Title</label>
             <input id="fr-title" className="input" type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Export calls to Excel" required maxLength={255} />
@@ -158,7 +158,7 @@ export default function FeatureRequestsPage() {
             <label className="form-label" htmlFor="fr-desc">Description</label>
             <textarea id="fr-desc" className="input" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What should this feature do?" maxLength={5000} />
           </div>
-          <div style={{ display: "flex", gap: 8 }}>
+          <div className="u-display-flex u-gap-var-space-2">
             <button className="btn btn-primary" type="submit" disabled={submitting || !title.trim()}>
               {submitting ? <span className="spinner" /> : "Submit"}
             </button>
@@ -167,38 +167,37 @@ export default function FeatureRequestsPage() {
       </section>
       )}
 
-      <div className="filter-bar" style={{ marginBottom: "var(--space-4)" }}>
+      <div className="filter-bar u-margin-bottom-var-space-4">
         <button className={`btn btn-sm ${tab === "open" ? "btn-primary" : "btn-secondary"}`} onClick={() => setTab("open")}>Open</button>
         <button className={`btn btn-sm ${tab === "all" ? "btn-primary" : "btn-secondary"}`} onClick={() => setTab("all")}>All</button>
       </div>
 
       {loading ? (
-        <div className="stack" style={{ gap: 12 }}>{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+        <div className="stack u-gap-var-space-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
       ) : requests.length === 0 ? (
         <p className="text-muted">No feature requests found.</p>
       ) : (
-        <div className="stack" style={{ gap: "var(--space-3)" }}>
+        <div className="stack u-gap-var-space-3">
           {requests.map((r) => (
-            <div key={r.id} className="card" style={{ padding: "var(--space-5)" }}>
-              <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--space-4)" }}>
-                <div style={{ flex: 1 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                    <h3 style={{ margin: 0, fontSize: 15 }}>{r.title}</h3>
+            <div key={r.id} className="card u-padding-var-space-5">
+              <div className="u-display-flex u-align-items-flex-start u-gap-var-space-4">
+                <div className="u-flex-1">
+                  <div className="u-display-flex u-align-items-center u-gap-var-space-2 u-flex-wrap-wrap">
+                    <h3 className="u-margin-0 u-font-size-var-text-base">{r.title}</h3>
                     <span className={`badge ${STATUS_COLORS[r.status] ?? ""}`}>{STATUS_LABELS[r.status] ?? r.status}</span>
                   </div>
-                  {r.description && <p className="text-muted" style={{ fontSize: 13, margin: "8px 0 0" }}>{r.description}</p>}
-                  <p className="text-muted" style={{ fontSize: 11, marginTop: 8 }}>{new Date(r.created_at).toLocaleDateString()}</p>
+                  {r.description && <p className="text-muted u-font-size-var-text-xs u-margin-8px-0-0">{r.description}</p>}
+                  <p className="text-muted u-font-size-var-text-xs u-margin-top-var-space-2">{new Date(r.created_at).toLocaleDateString()}</p>
                 </div>
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8 }}>
+                <div className="u-display-flex u-flex-direction-column u-align-items-flex-end u-gap-var-space-2">
                   <button className="btn btn-sm btn-secondary" onClick={() => handleVote(r.id)} disabled={voting === r.id}>
                     {r.votes} {r.votes === 1 ? "vote" : "votes"}
                   </button>
                   {isAdmin && (
                     <select
-                      className="input"
+                      className="input u-max-width-140px u-font-size-var-text-xs"
                       value={r.status}
                       onChange={(e) => handleStatus(r.id, e.target.value)}
-                      style={{ maxWidth: 140, fontSize: 12 }}
                     >
                       {Object.entries(STATUS_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                     </select>

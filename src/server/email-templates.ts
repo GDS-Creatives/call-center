@@ -18,6 +18,9 @@ export const EMAIL_SUBJECTS = {
   memberAdded: "You've been added to an agency on Coverage Calls",
   walletTopup: "Wallet topped up — Coverage Calls",
   subscriptionActive: "Subscription activated — Coverage Calls",
+  fundingWarning: "Add funds to keep taking calls — Coverage Calls",
+  fundingLocked: "Your account is locked — Coverage Calls",
+  fundingUnlocked: "Your account is unlocked — Coverage Calls",
   ticketRaised: "Support ticket received — Coverage Calls",
 };
 
@@ -291,6 +294,50 @@ export function subscriptionActiveEmail(input: SubscriptionActiveEmailInput): st
       <p style="font-family: ${FONT}; margin: 0 0 12px; color: ${TEXT}; font-size: 15px; line-height: 1.7;">${who}.${input.agencyName && !input.forHead ? ` Agency: <strong style="color:${TEXT}; font-weight: 700;">${escapeHtml(input.agencyName)}</strong>.` : ""}</p>
       <p style="font-family: ${FONT}; margin: 0; color: ${MUTED}; font-size: 13px; line-height: 1.6;">Remember going online needs both an active subscription plan and a topped-up wallet.</p>`,
     cta: { label: "Open dashboard", href: input.dashboardUrl },
+  });
+}
+
+/**
+ * D8 — the funding notices. Plain and factual: what happened, what it means
+ * for the agent, and the one action that changes it. No urgency language, no
+ * promises about anything the system does not actually do.
+ */
+export interface FundingNoticeEmailInput {
+  dashboardUrl: string;
+  /** Whole days since the last funding (the funding clock). */
+  daysSinceFunding: number;
+}
+
+export function fundingWarningEmail(input: FundingNoticeEmailInput): string {
+  return emailLayout({
+    preheader: `No funding for ${input.daysSinceFunding} days — add funds to keep taking calls.`,
+    bodyHtml: `
+      <h1 style="font-family: ${FONT}; font-size: 22px; font-weight: 700; margin: 0 0 14px; color: ${TEXT}; line-height: 1.3;">Add funds to keep taking calls</h1>
+      <p style="font-family: ${FONT}; margin: 0 0 12px; color: ${TEXT}; font-size: 15px; line-height: 1.7;">Your account has had no funding for ${input.daysSinceFunding} days. If your balance stays at $0.00, your account will be locked out of calls on day 14 of that period.</p>
+      <p style="font-family: ${FONT}; margin: 0; color: ${MUTED}; font-size: 13px; line-height: 1.6;">Adding funds to your wallet lifts the lock automatically — there is no admin step to wait for.</p>`,
+    cta: { label: "Add funds", href: input.dashboardUrl },
+  });
+}
+
+export function fundingLockedEmail(input: FundingNoticeEmailInput): string {
+  return emailLayout({
+    preheader: `Your account is locked after ${input.daysSinceFunding} days without funding.`,
+    bodyHtml: `
+      <h1 style="font-family: ${FONT}; font-size: 22px; font-weight: 700; margin: 0 0 14px; color: ${TEXT}; line-height: 1.3;">Your account is locked</h1>
+      <p style="font-family: ${FONT}; margin: 0 0 12px; color: ${TEXT}; font-size: 15px; line-height: 1.7;">Your account has had no funding for ${input.daysSinceFunding} days and your balance is $0.00, so it is locked out of receiving calls.</p>
+      <p style="font-family: ${FONT}; margin: 0; color: ${MUTED}; font-size: 13px; line-height: 1.6;">Add funds to your wallet and the lock lifts automatically — no admin action is needed.</p>`,
+    cta: { label: "Add funds", href: input.dashboardUrl },
+  });
+}
+
+export function fundingUnlockedEmail(input: { dashboardUrl: string }): string {
+  return emailLayout({
+    preheader: "Funds received — your account is unlocked.",
+    bodyHtml: `
+      <h1 style="font-family: ${FONT}; font-size: 22px; font-weight: 700; margin: 0 0 14px; color: ${TEXT}; line-height: 1.3;">Your account is unlocked</h1>
+      <p style="font-family: ${FONT}; margin: 0 0 12px; color: ${TEXT}; font-size: 15px; line-height: 1.7;">Funds have been added to your wallet, so the funding lock no longer applies and your account can receive calls again.</p>
+      <p style="font-family: ${FONT}; margin: 0; color: ${MUTED}; font-size: 13px; line-height: 1.6;">Go online from Take Calls whenever you are ready.</p>`,
+    cta: { label: "Take calls", href: input.dashboardUrl },
   });
 }
 

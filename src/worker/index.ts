@@ -9,6 +9,10 @@ import { runCallMaintenance } from "@/server/services/call-cleanup";
 import { generateMonthlyFees, generateWeeklyInvoices } from "@/server/services/agent-fees";
 import { purgeExpiredRecordings } from "@/server/services/recording-purge";
 import { storeRecording, type StoreRecordingInput } from "@/server/services/recording-store";
+import { attachBossErrorGuard } from "@/server/services/boss";
+import { ensureBufferCharge, sweepPendingBufferCalls } from "@/server/services/buffer-charge";
+import { BUFFER_CHARGE_QUEUE, enqueueBufferCharge } from "@/server/services/buffer-queue";
+import { sweepFundingLocks } from "@/server/services/agent-funding-lock";
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) throw new Error("DATABASE_URL is required for call-worker");
@@ -18,6 +22,12 @@ if (!connectionString) throw new Error("DATABASE_URL is required for call-worker
 // a session-pinned connection; through a transaction-pooling proxy pg-boss
 // warns and falls back to polling (pollingIntervalSeconds on the queue).
 const boss = new PgBoss({ connectionString, schema: "jobs", useListenNotify: true });
+
+// A dropped Postgres connection makes pg-boss emit 'error'. Node treats an
+// unhandled 'error' event as fatal, so a flaky DB would kill the worker and
+// silently stop routing/failover/invoice jobs. Log it and keep the worker
+// alive — pg-boss's pool reconnects on the next poll.
+attachBossErrorGuard(boss);
 
 async function main() {
   await boss.start();
@@ -37,9 +47,19 @@ async function main() {
     "generate-agent-fees",
     "generate-weekly-invoices",
     "purge-expired-recordings",
+    BUFFER_CHARGE_QUEUE,
+    "sweep-buffer-charges",
+    "sweep-funding-locks",
   ]) {
     await boss.createQueue(name);
   }
+
+  // Phase C7: the safety net for the buffer-crossing reveal+deduction event.
+  // The NORMAL trigger is a delayed `charge-buffer` job scheduled at
+  // connected_at + buffer_seconds. This 30s sweep catches any call whose
+  // job was never enqueued (the queue was down when the call connected) so
+  // a pending reveal can never sit undecided forever.
+  await boss.schedule("sweep-buffer-charges", "*/30 * * * * *");
 
   // ~30s cadence: the per-campaign ring_timeout_seconds drives accuracy, this
   // just bounds how stale a no-answer can get before failover kicks in.
@@ -53,6 +73,13 @@ async function main() {
   await boss.schedule("generate-weekly-invoices", "0 0 * * 1");
   // Recording retention: daily sweep of expired purge_at rows.
   await boss.schedule("purge-expired-recordings", "0 2 * * *");
+
+  // D8: the daily funding sweep. It writes ONLY the day-10 warning, the
+  // day-14 lock notice and the unlock notice into app.outbox — each with a
+  // deterministic id, so a repeated run writes nothing twice. It never moves
+  // money and never unlocks anybody: the lock is a predicate over the
+  // append-only ledger, recomputed on every read.
+  await boss.schedule("sweep-funding-locks", "10 3 * * *");
 
   if (process.env.RETREAVER_API_KEY && process.env.RETREAVER_COMPANY_ID) {
     await boss.schedule("sync-retreaver-calls", "*/10 * * * *");
@@ -101,6 +128,51 @@ async function main() {
         console.info(JSON.stringify({ event: "call_finalized", jobId: job.id, callId, result }));
       } catch (error) {
         console.error(JSON.stringify({ event: "finalize_failed", jobId: job.id, error: String(error) }));
+      }
+    }
+  });
+
+  // Phase C7: the buffer-crossing reveal+deduction event. The job is
+  // scheduled with a delay of the campaign's buffer_seconds from the moment
+  // the call connected. `ensureBufferCharge` is idempotent (a persisted
+  // verdict guard + a unique idempotency key), so a retry, a duplicated
+  // worker, or a redelivered webhook can never charge twice.
+  await boss.work(BUFFER_CHARGE_QUEUE, { localConcurrency: 6, notify: true, pollingIntervalSeconds: 0.5 }, async (jobs) => {
+    for (const job of jobs) {
+      try {
+        const { callId } = job.data as { callId: string };
+        const outcome = await ensureBufferCharge(callId);
+        if (outcome.status === "not_crossed") {
+          // The job woke BEFORE the buffer elapsed (clock skew between the
+          // app server and the database, or a job scheduled early). A
+          // COMPLETED job is never retried, so completing here would leave
+          // the call unsettled until the 30s sweep. Re-schedule it for the
+          // right moment instead: `enqueueBufferCharge` measures the delay
+          // from `connected_at`, so it lands exactly on the crossing.
+          await enqueueBufferCharge(callId).catch((e: unknown) => {
+            console.error(`[worker] buffer-charge re-enqueue failed: ${String(e)}`);
+          });
+        }
+        console.info(JSON.stringify({ event: "buffer_charge", jobId: job.id, callId, outcome }));
+      } catch (error) {
+        console.error(JSON.stringify({ event: "buffer_charge_failed", jobId: job.id, error: String(error) }));
+        // Rethrow so pg-boss retries (retryLimit/retryDelay set at send time).
+        throw error;
+      }
+    }
+  });
+
+  // The safety net: any call whose buffer elapsed while its delayed job was
+  // missing (the queue was down when the call connected) is settled here.
+  await boss.work("sweep-buffer-charges", { localConcurrency: 1 }, async (jobs) => {
+    for (const job of jobs) {
+      try {
+        const result = await sweepPendingBufferCalls();
+        console.info(JSON.stringify({ event: "buffer_charges_swept", jobId: job.id, ...result }));
+      } catch (error) {
+        // Scheduled reconciliation: don't retry the job itself — the next
+        // 30s tick re-runs the sweep.
+        console.error(JSON.stringify({ event: "buffer_charge_sweep_failed", jobId: job.id, error: String(error) }));
       }
     }
   });
@@ -204,6 +276,17 @@ async function main() {
         console.info(JSON.stringify({ event: "recordings_purged", jobId: job.id, purged }));
       } catch (error) {
         console.error(JSON.stringify({ event: "recordings_purge_failed", jobId: job.id, error: String(error) }));
+      }
+    }
+  });
+
+  await boss.work("sweep-funding-locks", { localConcurrency: 1 }, async (jobs) => {
+    for (const job of jobs) {
+      try {
+        const result = await sweepFundingLocks();
+        console.info(JSON.stringify({ event: "funding_locks_swept", jobId: job.id, ...result }));
+      } catch (error) {
+        console.error(JSON.stringify({ event: "funding_locks_sweep_failed", jobId: job.id, error: String(error) }));
       }
     }
   });

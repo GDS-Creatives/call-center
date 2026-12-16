@@ -166,7 +166,7 @@ export default function LeadDetailPage() {
     try {
       const res = await fetch(`/api/v1/leads/${id}`, { method: "DELETE" });
       if (res.ok) {
-        router.push("/dashboard/leads");
+        router.push("/dashboard/calls?tab=leads");
         showToast("Lead deleted", "success");
       } else {
         const body = await res.json();
@@ -179,14 +179,14 @@ export default function LeadDetailPage() {
 
   if (loading) return (
     <div className="dashboard-page">
-      <div className="stack" style={{ gap: 12 }}>{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+      <div className="stack u-gap-var-space-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
     </div>
   );
 
   if (!lead) return (
     <div className="dashboard-page">
       <div className="dashboard-page-header"><h1>Lead not found</h1></div>
-      <button className="btn btn-secondary" onClick={() => router.push("/dashboard/leads")}>Back to leads</button>
+      <button className="btn btn-secondary" onClick={() => router.push("/dashboard/calls?tab=leads")}>Back to leads</button>
     </div>
   );
 
@@ -197,9 +197,9 @@ export default function LeadDetailPage() {
           <p className="eyebrow"><i /> CRM / LEAD</p>
           <h1>Lead {lead.id.slice(0, 8)}</h1>
         </div>
-        <div style={{ display: "flex", gap: "var(--space-3)" }}>
+        <div className="u-display-flex u-gap-var-space-3">
           <button className="btn btn-danger btn-sm" onClick={deleteLead}>Delete</button>
-          <button className="btn btn-secondary" onClick={() => router.push("/dashboard/leads")}>Back</button>
+          <button className="btn btn-secondary" onClick={() => router.push("/dashboard/calls?tab=leads")}>Back</button>
         </div>
       </div>
       <div className="detail-grid">
@@ -212,7 +212,7 @@ export default function LeadDetailPage() {
               <dt>Source</dt><dd><span className="badge">{lead.source ?? "direct"}</span></dd>
               <dt>Status</dt>
               <dd>
-                <select className="input" style={{ width: 160, padding: "4px 8px", fontSize: 11 }} value={status} onChange={(e) => updateStatus(e.target.value)}>
+                <select className="input u-width-160px u-padding-4px-8px u-font-size-var-text-xs" value={status} onChange={(e) => updateStatus(e.target.value)}>
                   <option value="new">New</option>
                   <option value="contacted">Contacted</option>
                   <option value="qualified">Qualified</option>
@@ -230,9 +230,9 @@ export default function LeadDetailPage() {
           <div className="card detail-section">
             <h2>Call History ({calls.length})</h2>
             {calls.length === 0 ? (
-              <p className="text-muted" style={{ fontSize: 12 }}>No calls recorded for this caller.</p>
+              <p className="text-muted u-font-size-var-text-xs">No calls recorded for this caller.</p>
             ) : (
-              <div style={{ overflowX: "auto" }}>
+              <div className="u-overflow-x-auto">
                 <table className="data-table">
                   <thead>
                     <tr>
@@ -251,8 +251,8 @@ export default function LeadDetailPage() {
                         <td className="text-mono-sm">{c.started_at ? new Date(c.started_at).toLocaleString() : "—"}</td>
                         <td className="text-mono-sm">{formatDurationSec(c.duration_seconds)}</td>
                         <td>{c.disposition_outcome ? <span className={`badge ${c.disposition_outcome === "sold" ? "badge-success" : c.disposition_outcome === "no_answer" ? "badge-warning" : "badge-info"}`}>{c.disposition_outcome}</span> : <span className="text-muted">—</span>}</td>
-                        <td className="text-mono-sm" style={{ color: "var(--accent)" }}>{c.annual_premium_cents !== null && c.annual_premium_cents !== undefined ? `$${(c.annual_premium_cents / 100).toFixed(2)}` : "—"}</td>
-                        <td style={{ textAlign: "right" }}><Link href={`/dashboard/calls/${c.id}`} className="text-mono-sm" style={{ color: "var(--cyan)" }}>View →</Link></td>
+                        <td className="text-mono-sm u-color-var-accent">{c.annual_premium_cents !== null && c.annual_premium_cents !== undefined ? `$${(c.annual_premium_cents / 100).toFixed(2)}` : "—"}</td>
+                        <td className="u-text-align-right"><Link href={`/dashboard/calls/${c.id}`} className="text-mono-sm u-color-var-cyan">View →</Link></td>
                       </tr>
                     ))}
                   </tbody>
@@ -263,13 +263,13 @@ export default function LeadDetailPage() {
 
           <div className="card detail-section">
             <h2>Tags</h2>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: "var(--space-3)" }}>
-              {tags.length === 0 ? <span className="text-muted" style={{ fontSize: 12 }}>No tags</span> : tags.map((t) => (
-                <span key={t} className="badge" style={{ cursor: "pointer" }} onClick={() => removeTag(t)}>{t} ×</span>
+            <div className="u-display-flex u-flex-wrap-wrap u-gap-6px u-margin-bottom-var-space-3">
+              {tags.length === 0 ? <span className="text-muted u-font-size-var-text-xs">No tags</span> : tags.map((t) => (
+                <span key={t} className="badge u-cursor-pointer" onClick={() => removeTag(t)}>{t} ×</span>
               ))}
             </div>
-            <div style={{ display: "flex", gap: "var(--space-2)" }}>
-              <input className="input" style={{ flex: 1, padding: "6px 10px", fontSize: 12 }} placeholder="Add tag..." value={newTag} onChange={(e) => setNewTag(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addTag()} />
+            <div className="u-display-flex u-gap-var-space-2">
+              <input className="input u-flex-1 u-padding-6px-10px u-font-size-var-text-xs" placeholder="Add tag..." value={newTag} onChange={(e) => setNewTag(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addTag()} />
               <button className="btn btn-sm" onClick={addTag}>+</button>
             </div>
           </div>
@@ -277,15 +277,15 @@ export default function LeadDetailPage() {
           <div className="card detail-section">
             <h2>Notes</h2>
             {notes.map((n) => (
-              <div key={n.id} style={{ padding: "var(--space-3) 0", borderBottom: "1px solid var(--line)" }}>
-                <p style={{ fontSize: 13, margin: 0 }}>{n.content}</p>
+              <div key={n.id} className="u-padding-var-space-3-0 u-border-bottom-1px-solid-var-line">
+                <p className="u-font-size-var-text-xs u-margin-0">{n.content}</p>
                 <small className="text-mono-sm">{new Date(n.created_at).toLocaleString()}</small>
               </div>
             ))}
-            {notes.length === 0 && <p className="text-muted" style={{ fontSize: 12 }}>No notes yet.</p>}
-            <div style={{ display: "flex", gap: "var(--space-2)", marginTop: "var(--space-3)" }}>
-              <textarea className="input" style={{ flex: 1, padding: "6px 10px", fontSize: 12, minHeight: 40 }} placeholder="Add a note..." value={newNote} onChange={(e) => setNewNote(e.target.value)} />
-              <button className="btn btn-sm" style={{ alignSelf: "flex-end" }} onClick={addNote}>Add</button>
+            {notes.length === 0 && <p className="text-muted u-font-size-var-text-xs">No notes yet.</p>}
+            <div className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-3">
+              <textarea className="input u-flex-1 u-padding-6px-10px u-font-size-var-text-xs u-min-height-40px" placeholder="Add a note..." value={newNote} onChange={(e) => setNewNote(e.target.value)} />
+              <button className="btn btn-sm u-align-self-flex-end" onClick={addNote}>Add</button>
             </div>
           </div>
         </div>
@@ -301,7 +301,7 @@ export default function LeadDetailPage() {
                   <time>{new Date(event.created_at).toLocaleTimeString()}</time>
                   <div className="event">
                     <span className="badge">{event.type}</span>
-                    <p className="text-mono-sm" style={{ fontSize: 11, marginTop: 4 }}>{formatTimelineEvent(event.type, event.body)}</p>
+                    <p className="text-mono-sm u-font-size-var-text-xs u-margin-top-var-space-1">{formatTimelineEvent(event.type, event.body)}</p>
                   </div>
                 </div>
               ))}

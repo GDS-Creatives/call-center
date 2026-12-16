@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect, Suspense, useMemo, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -295,7 +296,7 @@ function WalletInner() {
   }, [agents]);
 
   const entryColumns: Column<WalletEntry>[] = [
-    { key: "created_at", header: "Date", render: (e) => <span className="text-mono-sm" style={{ fontSize: 11, whiteSpace: "nowrap" }}>{new Date(e.created_at).toLocaleString()}</span> },
+    { key: "created_at", header: "Date", render: (e) => <span className="text-mono-sm u-font-size-var-text-xs u-white-space-nowrap">{new Date(e.created_at).toLocaleString()}</span> },
     {
       key: "direction", header: "Direction",
       render: (e) => e.amount_cents > 0
@@ -305,17 +306,17 @@ function WalletInner() {
     { key: "type", header: "Type", render: (e) => <span className={`badge ${TYPE_COLORS[e.type] ?? ""}`}>{TYPE_LABELS[e.type] ?? e.type}</span> },
     {
       key: "agent_id", header: "Agent",
-      render: (e) => <span className="text-mono-sm" style={{ fontSize: 11 }} title={e.agent_id ?? ""}>{e.agent_id ? (agentNameMap[e.agent_id] ?? e.agent_id.slice(0, 8)) : <span className="text-muted">Agency</span>}</span>,
+      render: (e) => <span className="text-mono-sm u-font-size-var-text-xs" title={e.agent_id ?? ""}>{e.agent_id ? (agentNameMap[e.agent_id] ?? e.agent_id.slice(0, 8)) : <span className="text-muted">Agency</span>}</span>,
     },
-    { key: "amount_cents", header: "Amount", render: (e) => <span className="text-mono-sm" style={{ color: e.amount_cents > 0 ? "var(--accent)" : "var(--orange)", fontWeight: 700, fontSize: 12 }}>{e.amount_cents > 0 ? "+" : "−"}{formatCents(Math.abs(e.amount_cents))}</span> },
-    { key: "call_id", header: "Call", render: (e) => <span className="text-mono-sm" style={{ fontSize: 11 }}>{e.call_id?.slice(0, 8) ?? "—"}</span> },
-    { key: "provider_reference", header: "Reference", render: (e) => <span className="text-mono-sm" style={{ fontSize: 11 }}>{e.provider_reference ? e.provider_reference.slice(0, 12) : "—"}</span> },
+    { key: "amount_cents", header: "Amount", render: (e) => <span className="text-mono-sm" style={{ color: e.amount_cents > 0 ? "var(--accent)" : "var(--orange)", fontWeight: 700, fontSize: 13 }}>{e.amount_cents > 0 ? "+" : "−"}{formatCents(Math.abs(e.amount_cents))}</span> },
+    { key: "call_id", header: "Call", render: (e) => <span className="text-mono-sm u-font-size-var-text-xs">{e.call_id?.slice(0, 8) ?? "—"}</span> },
+    { key: "provider_reference", header: "Reference", render: (e) => <span className="text-mono-sm u-font-size-var-text-xs">{e.provider_reference ? e.provider_reference.slice(0, 12) : "—"}</span> },
   ];
 
   const agentColumns: Column<AgentPerformance>[] = [
-    { key: "name", header: "Agent", render: (a) => <div><span style={{ fontWeight: 500 }}>{a.name}</span><span className="text-muted text-mono-sm" style={{ display: "block", fontSize: 10 }}>{a.email ?? ""}</span></div> },
+    { key: "name", header: "Agent", render: (a) => <div><span className="u-font-weight-500">{a.name}</span><span className="text-muted text-mono-sm u-display-block u-font-size-var-text-xs">{a.email ?? ""}</span></div> },
     { key: "availability", header: "Status", render: (a) => <span className={`badge ${a.availability === "available" ? "badge-success" : a.availability === "busy" ? "badge-warning" : ""}`}>{a.availability}</span> },
-    { key: "balance_cents", header: "Earnings", render: (a) => <span className="text-mono-sm" style={{ color: "var(--accent)" }}>{formatCents(a.balance_cents)}</span> },
+    { key: "balance_cents", header: "Earnings", render: (a) => <span className="text-mono-sm u-color-var-accent">{formatCents(a.balance_cents)}</span> },
     { key: "call_count", header: "Calls", render: (a) => <span className="badge badge-info">{a.call_count}</span> },
     { key: "connected_seconds_ms", header: "Talk Time", render: (a) => <span className="text-mono-sm">{formatDuration(a.connected_seconds_ms)}</span> },
     { key: "actions", header: "", render: (a) => <button className="btn btn-sm" onClick={() => { setTransferTarget(a); setTransferAmount(""); setTransferReason(""); }}>Transfer →</button> },
@@ -325,42 +326,42 @@ function WalletInner() {
     <div className="dashboard-page">
       <div className="filter-bar">
         <div>
-          <p className="eyebrow" style={{ margin: 0 }}><i /> FINANCE / LEDGER</p>
-          <h1 style={{ margin: "4px 0 0" }}>Ledger</h1>
-          <p className="text-muted" style={{ fontSize: 11, margin: "4px 0 0", maxWidth: 560, lineHeight: 1.5 }}>Central ledger for top-ups, charges and agent transfers — Plans/Fees set what to charge, Ledger shows the money movement and lets you fund agents.</p>
+          <p className="eyebrow u-margin-0"><i /> FINANCE / LEDGER</p>
+          <h1 className="u-margin-4px-0-0">Ledger</h1>
+          <p className="text-muted u-font-size-var-text-xs u-margin-4px-0-0 u-max-width-560px u-line-height-1-5">Central ledger for top-ups, charges and agent transfers — Plans/Fees set what to charge, Ledger shows the money movement and lets you fund agents.</p>
         </div>
-        <div className="filter-bar__group" style={{ marginLeft: "auto" }}>
-          <input className="input" type="search" placeholder="Search entries…" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} style={{ minWidth: 220 }} />
-          <button className="btn btn-primary" style={{ height: 40, whiteSpace: "nowrap" }} onClick={() => setShowRecharge(true)}>+ Top Up</button>
+        <div className="filter-bar__group u-margin-left-auto">
+          <input className="input u-min-width-220px" type="search" placeholder="Search entries…" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+          <button className="btn btn-primary u-height-40px u-white-space-nowrap" onClick={() => setShowRecharge(true)}>+ Top Up</button>
         </div>
       </div>
       {loading ? (
-        <div className="stack" style={{ gap: 12 }}>{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+        <div className="stack u-gap-var-space-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
       ) : (
         <>
           {showRecharge && (
             <div className="card card--spacious">
-              <h3 style={{ margin: "0 0 4px", font: "500 16px var(--serif)" }}>Top up</h3>
-              <p className="text-muted" style={{ fontSize: 11, margin: "0 0 var(--space-4)" }}>Grouped presets + custom amount — checkout via Stripe. A 3% Stripe payment processing fee applies.</p>
+              <h3 className="u-margin-0-0-4px u-font-500-16px-var-serif">Top up</h3>
+              <p className="text-muted u-font-size-var-text-xs u-margin-0-0-var-space-4">Grouped presets + custom amount — checkout via Stripe. A 3% Stripe payment processing fee applies.</p>
               {(() => {
                 const preview = selectedPreset ?? (customAmount ? Math.round(Number(customAmount) * 100) : 0);
                 if (!preview || preview < 100) return null;
                 const fee = stripeFeeCents(preview);
                 return (
-                  <p className="text-mono-sm" style={{ fontSize: 11, margin: "0 0 10px" }}>
+                  <p className="text-mono-sm u-font-size-var-text-xs u-margin-0-0-10px">
                     {formatCents(preview)} credit + {formatCents(fee)} Stripe fee = {formatCents(preview + fee)} charged
                   </p>
                 );
               })()}
-              <div className="filter-bar filter-bar--plain" style={{ marginTop: 0, padding: 0, flexWrap: "wrap" }}>
-                <div className="filter-bar__group" style={{ flexWrap: "wrap" }}>
+              <div className="filter-bar filter-bar--plain u-margin-top-0 u-padding-0 u-flex-wrap-wrap">
+                <div className="filter-bar__group u-flex-wrap-wrap">
                   {PRESET_AMOUNTS.map((amt) => (
                     <button key={amt} className={`btn btn-sm ${selectedPreset === amt ? "btn-primary" : ""}`} onClick={() => { setSelectedPreset(amt); setCustomAmount(""); }}>{formatCents(amt)}</button>
                   ))}
-                  <input className="input" type="number" placeholder="Custom $" value={customAmount} onChange={(e) => { setCustomAmount(e.target.value); setSelectedPreset(null); }} style={{ maxWidth: 130, minWidth: 110 }} />
+                  <input className="input u-max-width-130px u-min-width-110px" type="number" placeholder="Custom $" value={customAmount} onChange={(e) => { setCustomAmount(e.target.value); setSelectedPreset(null); }} />
                 </div>
-                <div className="filter-bar__group" style={{ marginLeft: "auto" }}>
-                  <button className="btn btn-primary btn-sm" style={{ height: 36 }} onClick={handleRecharge} disabled={recharging}>{recharging ? "…" : "Checkout"}</button>
+                <div className="filter-bar__group u-margin-left-auto">
+                  <button className="btn btn-primary btn-sm u-height-36px" onClick={handleRecharge} disabled={recharging}>{recharging ? "…" : "Checkout"}</button>
                   <button className="btn btn-ghost btn-sm" onClick={() => setShowRecharge(false)}>Cancel</button>
                 </div>
               </div>
@@ -368,8 +369,8 @@ function WalletInner() {
           )}
 
           <div className="card card--spacious">
-            <div className="card-header" style={{ padding: 0, border: 0, marginBottom: 0 }}>
-              <h2 style={{ margin: 0, font: "500 16px var(--serif)" }}>Transaction History</h2>
+            <div className="card-header u-padding-0 u-border-0 u-margin-bottom-0">
+              <h2 className="u-margin-0 u-font-500-16px-var-serif">Transaction History</h2>
               <span className="filter-bar__meta">
                 {verifying ? "Verifying payment with Stripe…" : dirFilter === "all" && typeFilter === "all" && !debouncedQ.trim()
                   ? `${entries.length} of ${totalEntries} shown · page ${page}/${totalPages}`
@@ -377,7 +378,7 @@ function WalletInner() {
               </span>
             </div>
             {/* Money movement at a glance (last 500 of N entries) */}
-            <div className="cc-metrics cc-metrics--5" style={{ marginTop: 14 }} aria-label="Ledger totals">
+            <div className="cc-metrics cc-metrics--5 u-margin-top-14px" aria-label="Ledger totals">
               <article className="cc-metric">
                 <span className="cc-metric__label">Current Balance</span>
                 <span className="cc-metric__value">{formatCents(balance)}</span>
@@ -385,12 +386,12 @@ function WalletInner() {
               </article>
               <article className="cc-metric">
                 <span className="cc-metric__label">Money In</span>
-                <span className="cc-metric__value" style={{ color: "var(--accent)" }}>{summary ? `+${formatCents(summary.inCents)}` : "—"}</span>
+                <span className="cc-metric__value u-color-var-accent">{summary ? `+${formatCents(summary.inCents)}` : "—"}</span>
                 <span className="cc-metric__foot">Top-ups · payouts in</span>
               </article>
               <article className="cc-metric">
                 <span className="cc-metric__label">Money Out</span>
-                <span className="cc-metric__value" style={{ color: "var(--orange)" }}>{summary ? `−${formatCents(summary.outCents)}` : "—"}</span>
+                <span className="cc-metric__value u-color-var-orange">{summary ? `−${formatCents(summary.outCents)}` : "—"}</span>
                 <span className="cc-metric__foot">Charges · transfers out</span>
               </article>
               <article className="cc-metric">
@@ -400,33 +401,33 @@ function WalletInner() {
               </article>
             </div>
             {/* Direction + type filters (apply to the loaded page) */}
-            <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 14, flexWrap: "wrap" }}>
-              <div style={{ display: "inline-flex", gap: 4, padding: 3, borderRadius: 9999, border: "1px solid var(--line)", background: "rgba(255,255,255,0.03)" }}>
+            <div className="u-display-flex u-gap-var-space-2 u-align-items-center u-margin-top-14px u-flex-wrap-wrap">
+              <div style={{ display: "inline-flex", gap: 4, padding: 3, borderRadius: 9999, border: "1px solid var(--line)", background: UI_COLORS.value_8ufu0q }}>
                 {(["all", "in", "out"] as const).map((d) => (
                   <button
                     key={d}
                     type="button"
                     onClick={() => setDirFilter(d)}
                     style={{
-                      border: 0, cursor: "pointer", borderRadius: 9999, padding: "6px 14px", fontSize: 11, fontWeight: dirFilter === d ? 700 : 500,
-                      color: dirFilter === d ? "#fff" : "var(--muted)",
-                      background: dirFilter === d ? "linear-gradient(135deg, #7C3AED, #A855F7)" : "transparent",
+                      border: 0, cursor: "pointer", borderRadius: 9999, padding: "6px 14px", fontSize: 13, fontWeight: dirFilter === d ? 700 : 500,
+                      color: dirFilter === d ? UI_COLORS.value_oioz : "var(--muted)",
+                      background: dirFilter === d ? UI_COLORS.value_431zmf : "transparent",
                     }}
                   >
                     {d === "all" ? "All" : d === "in" ? "Money In" : "Money Out"}
                   </button>
                 ))}
               </div>
-              <select className="input" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} style={{ maxWidth: 190, fontSize: 11 }} aria-label="Filter by entry type">
+              <select className="input u-max-width-190px u-font-size-var-text-xs" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} aria-label="Filter by entry type">
                 {typeOptions.map((t) => <option key={t} value={t}>{t === "all" ? "All types" : (TYPE_LABELS[t] ?? t)}</option>)}
               </select>
               {(dirFilter !== "all" || typeFilter !== "all") && (
-                <button className="btn btn-ghost btn-sm" style={{ fontSize: 11 }} onClick={() => { setDirFilter("all"); setTypeFilter("all"); }}>Clear</button>
+                <button className="btn btn-ghost btn-sm u-font-size-var-text-xs" onClick={() => { setDirFilter("all"); setTypeFilter("all"); }}>Clear</button>
               )}
             </div>
             {/* Filters apply to the loaded page: while any is active the table
                 shows the filtered rows as one page so counts never lie. */}
-            <div style={{ overflowX: "auto", marginTop: 12 }}>
+            <div className="u-overflow-x-auto u-margin-top-var-space-3">
             <DataTable
               columns={entryColumns}
               data={dirFilter === "all" && typeFilter === "all" && !debouncedQ.trim() ? entries : visibleEntries}
@@ -444,11 +445,11 @@ function WalletInner() {
 
           <div className="filter-bar">
             <div>
-              <label className="form-label" style={{ fontSize: 11, letterSpacing: "0.08em", margin: 0 }}>AGENT FUNDING</label>
-              <h2 style={{ font: "500 16px var(--serif)", margin: "4px 0 0" }}>Agent Performance & Transfers</h2>
+              <label className="form-label u-font-size-var-text-xs u-letter-spacing-0-08em u-margin-0">AGENT FUNDING</label>
+              <h2 className="u-font-500-16px-var-serif u-margin-4px-0-0">Agent Performance & Transfers</h2>
             </div>
-            <div className="filter-bar__primary" style={{ justifyContent: "flex-end" }}>
-              <input className="input" type="search" placeholder="Search agents…" value={agentSearch} onChange={(e) => setAgentSearch(e.target.value)} style={{ minWidth: 220, maxWidth: 300 }} />
+            <div className="filter-bar__primary u-justify-content-flex-end">
+              <input className="input u-min-width-220px u-max-width-300px" type="search" placeholder="Search agents…" value={agentSearch} onChange={(e) => setAgentSearch(e.target.value)} />
             </div>
             <span className="filter-bar__meta">{filteredAgents.length} agent(s){agentDebounced ? " (filtered)" : ""}</span>
           </div>
@@ -474,14 +475,14 @@ function WalletInner() {
 
           {transferTarget && (
             <Modal label={`Transfer to ${transferTarget.name}`} onClose={() => setTransferTarget(null)}>
-            <div className="card card--spacious" style={{ width: "min(480px, 100%)" }}>
-              <h3 style={{ margin: "0 0 4px", font: "500 16px var(--serif)" }}>Transfer to {transferTarget.name}</h3>
-              <p className="text-muted" style={{ fontSize: 11, margin: "0 0 var(--space-4)" }}>Internal ledger move — no Stripe charge. The amount leaves the agency balance and lands in the agent's wallet instantly.</p>
-              <div style={{ display: "grid", gap: 12, maxWidth: 420 }}>
+            <div className="card card--spacious u-width-min-480px-100">
+              <h3 className="u-margin-0-0-4px u-font-500-16px-var-serif">Transfer to {transferTarget.name}</h3>
+              <p className="text-muted u-font-size-var-text-xs u-margin-0-0-var-space-4">Internal ledger move — no Stripe charge. The amount leaves the agency balance and lands in the agent's wallet instantly.</p>
+              <div className="u-display-grid u-gap-var-space-3 u-max-width-420px">
                 <input className="input" type="number" placeholder="Amount $" value={transferAmount} onChange={(e) => setTransferAmount(e.target.value)} />
                 <input className="input" placeholder="Reason (optional)" value={transferReason} onChange={(e) => setTransferReason(e.target.value)} />
-                <div style={{ display: "flex", gap: 8 }}>
-                  <button className="btn btn-primary btn-sm" style={{ height: 36 }} onClick={handleTransfer} disabled={transferring || !transferAmount}>Send</button>
+                <div className="u-display-flex u-gap-var-space-2">
+                  <button className="btn btn-primary btn-sm u-height-36px" onClick={handleTransfer} disabled={transferring || !transferAmount}>Send</button>
                   <button className="btn btn-ghost btn-sm" onClick={() => setTransferTarget(null)}>Cancel</button>
                 </div>
               </div>

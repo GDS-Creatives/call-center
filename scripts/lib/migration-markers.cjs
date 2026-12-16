@@ -57,6 +57,19 @@ async function probeMarkers(pool) {
     ["0026", cols.has("app.calls.ring_started_at") && cols.has("app.calls.to_number") && cols.has("app.campaigns.ring_timeout_seconds")],
     ["0027", indexes.has("leads_public_email_uq")],
     ["0028", cols.has("app.calls.provider_agent_call_id") && indexes.has("idx_calls_provider_agent_leg")],
+    // Phase D — money.
+    ["0078", cols.has("app.wallet_entries.running_balance")],
+    ["0079", tables.has("agency_wallets_archive") && tables.has("agency_wallet_allocations_archive") && !tables.has("agency_wallets") && !tables.has("agency_wallet_allocations")],
+    ["0086", funcs.has("wallet_pot_lock")],
+    ["0087", funcs.has("wallet_entries_restitch_after_statement")],
+    ["0088", funcs.has("wallet_entries_append_only") && funcs.has("wallet_entries_restitch_after_statement")],
+    // Phase C7 — the post-buffer caller-ID deduction.
+    ["0090", cols.has("app.calls.caller_reveal_state") && cols.has("app.calls.buffer_charge_cents") && indexes.has("idx_calls_reveal_pending")],
+    ["0091", funcs.has("wallet_entries_no_truncate")],
+    // Phase D8 — the 14-day agent funding lock.
+    ["0092", funcs.has("agent_last_funding_at") && tables.has("agent_funding_state") && indexes.has("idx_wallet_entries_agent_funding")],
+    // Phase D6 — the fee-consent event log + the per-agency plan default.
+    ["0093", tables.has("fee_consent_events") && funcs.has("fee_consent_events_append_only") && funcs.has("fee_consent_events_no_truncate")],
   ];
 
   return Object.fromEntries(markers);

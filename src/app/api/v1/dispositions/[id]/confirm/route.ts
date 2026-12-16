@@ -1,5 +1,5 @@
 import { apiHandler, ok, fail, requireHeadOr } from "@/server/api-utils";
-import { dispositions, dispositionPayouts, calls, agencies } from "@/server/repositories";
+import { dispositions, dispositionPayouts, calls, agencies, walletEntries } from "@/server/repositories";
 import { transaction } from "@/server/db";
 
 export const PATCH = apiHandler(async (req, { params, membership, agencyId, user, isHead }) => {
@@ -28,6 +28,18 @@ export const PATCH = apiHandler(async (req, { params, membership, agencyId, user
   const commissionCents = parentAgencyId ? Math.floor(amountCents * commissionRate / 100) : 0;
 
   const result = await transaction(async (client) => {
+    // LOCK ORDER (global): this path writes to TWO agency pots (the call's
+    // agency and the parent agency's commission). Take both locks up front,
+    // in a deterministic (sorted) order, so two confirmations that touch the
+    // same two agencies in opposite order cannot deadlock. Without this,
+    // each INSERT would take its pot lock one at a time, in statement order.
+    const potAgencies = [call.agency_id, parentAgencyId].filter(
+      (a): a is string => typeof a === "string",
+    );
+    for (const potAgency of [...new Set(potAgencies)].sort()) {
+      await walletEntries.lockPot(potAgency, null, client);
+    }
+
     await client.query(
       `UPDATE app.dispositions
        SET admin_confirmed = true, confirmed_by = $2, confirmed_at = now(), updated_at = now()

@@ -130,14 +130,16 @@ describe("evaluatePing", () => {
     expect(params).toContain("camp-1");
   });
 
-  it("funds the wallet gate from the effective balance (personal + pool allocation, P1.4)", async () => {
+  it("funds the wallet gate from the agent's single pot (Phase D2)", async () => {
     queryOneMock
       .mockResolvedValueOnce(activeCampaign)
       .mockResolvedValueOnce({ id: "agent-9" });
     await evaluatePing({ did: "+15550000000", caller: "+13125551234" });
     const [sql] = queryOneMock.mock.calls[1] as [string, unknown[]];
-    expect(sql).toContain("agency_wallet_allocations");
-    expect(sql).toContain("agency_wallets");
+    expect(sql).toContain("app.wallet_entries");
+    // The retired pool tables must not come back in the funding gate.
+    expect(sql).not.toContain("agency_wallet_allocations");
+    expect(sql).not.toContain("agency_wallets");
   });
 
   it("includes the postpaid bypass so postpaid agents ping routable (routeCall parity)", async () => {

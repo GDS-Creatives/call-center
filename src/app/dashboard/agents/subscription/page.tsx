@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COLORS } from "@/lib/ui-colors";
 import { Suspense, useState, useEffect } from "react";
 import { authClient } from "@/lib/auth-client";
 import { showToast } from "@/lib/use-toast";
@@ -25,7 +26,7 @@ interface Subscription {
 
 export default function AgentSubscriptionPage() {
   return (
-    <Suspense fallback={<div className="dashboard-page"><div className="stack" style={{ gap: 12 }}>{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div></div>}>
+    <Suspense fallback={<div className="dashboard-page"><div className="stack u-gap-var-space-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div></div>}>
       <AgentSubscriptionContent />
     </Suspense>
   );
@@ -152,7 +153,7 @@ function AgentSubscriptionContent() {
 
   if (loading) return (
     <div className="dashboard-page">
-      <div className="stack" style={{ gap: 12 }}>{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+      <div className="stack u-gap-var-space-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
     </div>
   );
 
@@ -169,63 +170,63 @@ function AgentSubscriptionContent() {
       </div>
 
       {verifyState === "verifying" && (
-        <div className="card" style={{ borderColor: "var(--line)", padding: "var(--space-5)" }}>
-          <p style={{ color: "var(--muted)", fontWeight: 600, margin: 0 }}>Verifying payment with Stripe…</p>
+        <div className="card u-border-color-var-line u-padding-var-space-5">
+          <p className="u-color-var-muted u-font-weight-600 u-margin-0">Verifying payment with Stripe…</p>
         </div>
       )}
       {verifyState === "active" && (
-        <div className="card" style={{ borderColor: "var(--accent)", padding: "var(--space-5)" }}>
-          <p style={{ color: "var(--accent)", fontWeight: 600, margin: 0 }}>&checkmark; Payment successful! Your subscription is now active.</p>
+        <div className="card u-border-color-var-accent u-padding-var-space-5">
+          <p className="u-color-var-accent u-font-weight-600 u-margin-0">&checkmark; Payment successful! Your subscription is now active.</p>
         </div>
       )}
       {verifyState === "pending" && (
-        <div className="card" style={{ borderColor: "rgba(245,158,11,.4)", padding: "var(--space-5)" }}>
-          <p style={{ color: "#fbbf24", fontWeight: 600, margin: 0 }}>Payment received — activation is pending. Refresh this page shortly; no need to pay again.</p>
+        <div className="card" style={{ borderColor: UI_COLORS.value_tkxnwc, padding: "var(--space-5)" }}>
+          <p style={{ color: UI_COLORS.value_4oqi1n, fontWeight: 600, margin: 0 }}>Payment received — activation is pending. Refresh this page shortly; no need to pay again.</p>
         </div>
       )}
 
       {error && <p className="form-error">{error}</p>}
 
       {activeSub && activePlan ? (
-        <div className="card" style={{ padding: "var(--space-6)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+        <div className="card u-padding-var-space-6">
+          <div className="u-display-flex u-justify-content-space-between u-align-items-flex-start">
             <div>
-              <p className="form-label" style={{ fontSize: 11, letterSpacing: "0.08em", margin: "0 0 var(--space-2)" }}>CURRENT PLAN</p>
-              <h2 style={{ font: "500 28px var(--serif)", margin: 0, letterSpacing: "-0.03em" }}>{activePlan.name}</h2>
-              <p className="text-muted" style={{ marginTop: 4 }}>${(activePlan.price_cents / 100).toFixed(2)} / month &middot; {activePlan.call_allowance} calls included</p>
+              <p className="form-label u-font-size-var-text-xs u-letter-spacing-0-08em u-margin-0-0-var-space-2">CURRENT PLAN</p>
+              <h2 className="u-font-500-28px-var-serif u-margin-0 u-letter-spacing-0-03em">{activePlan.name}</h2>
+              <p className="text-muted u-margin-top-var-space-1">${(activePlan.price_cents / 100).toFixed(2)} / month &middot; {activePlan.call_allowance} calls included</p>
             </div>
-            <span className={`badge ${activeSub.status === "active" ? "badge-success" : ""}`} style={{ fontSize: 11, textTransform: "uppercase" }}>{activeSub.status}</span>
+            <span className={`badge ${activeSub.status === "active" ? "badge-success" : ""}`} style={{ fontSize: 13, textTransform: "uppercase" }}>{activeSub.status}</span>
           </div>
-          <div style={{ marginTop: "var(--space-5)", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "var(--space-4)" }}>
+          <div className="u-margin-top-var-space-5 u-display-grid u-grid-template-columns-repeat-auto-fit-minmax-140px-1fr u-gap-var-space-4">
             <div>
-              <p className="text-mono-sm" style={{ margin: "0 0 4px", color: "var(--muted)" }}>CALLS USED</p>
-              <p style={{ font: "500 22px var(--mono)", margin: 0 }}>{activeSub.calls_used} / {activePlan.call_allowance}</p>
+              <p className="text-mono-sm u-margin-0-0-4px u-color-var-muted">CALLS USED</p>
+              <p className="u-font-500-22px-var-mono u-margin-0">{activeSub.calls_used} / {activePlan.call_allowance}</p>
               {activePlan.call_allowance > 0 && (
-                <progress style={{ marginTop: 8, width: "100%", height: 4 }} value={activeSub.calls_used} max={activePlan.call_allowance}></progress>
+                <progress className="u-margin-top-var-space-2 u-width-100 u-height-4px" value={activeSub.calls_used} max={activePlan.call_allowance}></progress>
               )}
             </div>
             <div>
-              <p className="text-mono-sm" style={{ margin: "0 0 4px", color: "var(--muted)" }}>START DATE</p>
-              <p style={{ font: "500 18px var(--mono)", margin: 0 }}>{new Date(activeSub.start_date).toLocaleDateString()}</p>
+              <p className="text-mono-sm u-margin-0-0-4px u-color-var-muted">START DATE</p>
+              <p className="u-font-500-18px-var-mono u-margin-0">{new Date(activeSub.start_date).toLocaleDateString()}</p>
             </div>
             <div>
-              <p className="text-mono-sm" style={{ margin: "0 0 4px", color: "var(--muted)" }}>RENEWAL</p>
-              <p style={{ font: "500 18px var(--mono)", margin: 0 }}>{activeSub.auto_renew ? "Auto" : "Manual"}</p>
+              <p className="text-mono-sm u-margin-0-0-4px u-color-var-muted">RENEWAL</p>
+              <p className="u-font-500-18px-var-mono u-margin-0">{activeSub.auto_renew ? "Auto" : "Manual"}</p>
             </div>
           </div>
         </div>
       ) : (
-        <div className="card" style={{ padding: "var(--space-5)", textAlign: "center" }}>
-          <p className="text-muted" style={{ margin: 0 }}>No active subscription. Choose a plan below to get started.</p>
+        <div className="card u-padding-var-space-5 u-text-align-center">
+          <p className="text-muted u-margin-0">No active subscription. Choose a plan below to get started.</p>
         </div>
       )}
 
       {plans.length > 0 && (
         <div>
-          <h2 style={{ font: "500 18px var(--serif)", margin: "0 0 var(--space-4)", letterSpacing: "-0.03em" }}>
+          <h2 className="u-font-500-18px-var-serif u-margin-0-0-var-space-4 u-letter-spacing-0-03em">
             {activeSub ? "Upgrade or Change Plan" : "Available Plans"} 
           </h2>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: "var(--space-4)" }}>
+          <div className="u-display-grid u-grid-template-columns-repeat-auto-fill-minmax-260px-1fr u-gap-var-space-4">
             {plans.map((p) => {
               const isCurrentPlan = activeSub?.plan_id === p.id;
               const isFree = p.price_cents === 0;
@@ -237,21 +238,20 @@ function AgentSubscriptionContent() {
                   position: "relative",
                 }}>
                   {isCurrentPlan && (
-                    <span style={{ position: "absolute", top: 10, right: 10, fontSize: 10, letterSpacing: "1px", textTransform: "uppercase", color: "var(--accent)" }}>Active</span>
+                    <span className="u-position-absolute u-top-10px u-right-10px u-font-size-var-text-xs u-letter-spacing-1px u-text-transform-uppercase u-color-var-accent">Active</span>
                   )}
-                  <h3 style={{ font: "500 20px var(--serif)", margin: "0 0 var(--space-1)", letterSpacing: "-0.03em" }}>{p.name}</h3>
-                  <p style={{ font: "600 36px/1 var(--mono)", margin: "var(--space-3) 0 var(--space-1)", letterSpacing: "-0.05em" }}>
+                  <h3 className="u-font-500-20px-var-serif u-margin-0-0-var-space-1 u-letter-spacing-0-03em">{p.name}</h3>
+                  <p className="u-font-600-36px-1-var-mono u-margin-var-space-3-0-var-space-1 u-letter-spacing-0-05em">
                     ${(p.price_cents / 100).toFixed(2)}
-                    <span style={{ fontSize: 14, fontWeight: 400, color: "var(--muted)", letterSpacing: 0 }}>/mo</span>
+                    <span className="u-font-size-var-text-sm u-font-weight-400 u-color-var-muted u-letter-spacing-0">/mo</span>
                   </p>
-                  <p className="text-muted" style={{ margin: "0 0 var(--space-4)" }}>{p.call_allowance.toLocaleString()} calls / month</p>
-                  <div style={{ flex: 1 }} />
+                  <p className="text-muted u-margin-0-0-var-space-4">{p.call_allowance.toLocaleString()} calls / month</p>
+                  <div className="u-flex-1" />
                   {isCurrentPlan ? (
-                    <button className="btn btn-ghost" disabled style={{ width: "100%" }}>Current Plan</button>
+                    <button className="btn btn-ghost u-width-100" disabled>Current Plan</button>
                   ) : isFree ? (
                     <button
-                      className="btn btn-primary"
-                      style={{ width: "100%" }}
+                      className="btn btn-primary u-width-100"
                       onClick={() => handleFreeSubscribe(p.id)}
                       disabled={subscribing === p.id}
                     >
@@ -259,8 +259,7 @@ function AgentSubscriptionContent() {
                     </button>
                   ) : (
                     <button
-                      className="btn btn-primary"
-                      style={{ width: "100%" }}
+                      className="btn btn-primary u-width-100"
                       onClick={() => handlePaidSubscribe(p.id)}
                       disabled={subscribing === p.id}
                     >

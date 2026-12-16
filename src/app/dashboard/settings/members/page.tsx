@@ -167,9 +167,9 @@ function MembersInner() {
       const info = agentsMap[m.id];
       if (info?.name || info?.email) {
         return (
-          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <span style={{ fontWeight: 500 }}>{info.name || info.email}</span>
-            {info.name && info.email && <span className="text-mono-sm" style={{ color: "var(--muted)", fontSize: 11 }}>{info.email}</span>}
+          <div className="u-display-flex u-flex-direction-column u-gap-2px">
+            <span className="u-font-weight-500">{info.name || info.email}</span>
+            {info.name && info.email && <span className="text-mono-sm u-color-var-muted u-font-size-var-text-xs">{info.email}</span>}
           </div>
         );
       }
@@ -178,7 +178,7 @@ function MembersInner() {
     {
       key: "role", header: "Role",
       render: (m) => (
-        <select className="input" value={m.role} onChange={(e) => updateRole(m.id, e.target.value)} style={{ maxWidth: 140, fontSize: 11 }}>
+        <select className="input u-max-width-140px u-font-size-var-text-xs" value={m.role} onChange={(e) => updateRole(m.id, e.target.value)}>
           {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{r}</option>)}
         </select>
       ),
@@ -187,16 +187,16 @@ function MembersInner() {
     {
       key: "actions", header: "Actions",
       render: (m) => m.status === "active" ? (
-        <button className="btn btn-secondary" style={{ fontSize: 11 }} onClick={() => updateStatus(m.id, "suspended")}>Suspend</button>
+        <button className="btn btn-secondary u-font-size-var-text-xs" onClick={() => updateStatus(m.id, "suspended")}>Suspend</button>
       ) : m.status === "suspended" ? (
-        <button className="btn btn-primary" style={{ fontSize: 11 }} onClick={() => updateStatus(m.id, "active")}>Activate</button>
+        <button className="btn btn-primary u-font-size-var-text-xs" onClick={() => updateStatus(m.id, "active")}>Activate</button>
       ) : null,
     },
   ];
 
   return (
     <div className="dashboard-page">
-      <nav className="tabs" style={{ marginBottom: "var(--space-4)" }}>
+      <nav className="tabs u-margin-bottom-var-space-4">
         <Link className="tab" href="/dashboard/settings">Agency</Link>
         <Link className="tab active" href="/dashboard/settings/members">Members</Link>
         {isHead && <Link className="tab" href="/dashboard/settings/phone-numbers">Phone Numbers</Link>}
@@ -207,19 +207,19 @@ function MembersInner() {
           <h1>Members</h1>
         </div>
         <div className="search-bar">
-          <input className="input" type="search" placeholder="Search members..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} style={{ maxWidth: 180 }} />
-          <select className="input" value={roleFilter} onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }} style={{ maxWidth: 130 }}>
+          <input className="input u-max-width-180px" type="search" placeholder="Search members..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+          <select className="input u-max-width-130px" value={roleFilter} onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }}>
             <option value="">All roles</option>
             {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{r}</option>)}
           </select>
         </div>
       </div>
       {!roleChecked || loading ? (
-        <div className="stack" style={{ gap: 12 }}>{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+        <div className="stack u-gap-var-space-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
       ) : filtered.length === 0 ? (
         <div className="empty-state"><p>{members.length === 0 ? "No members found. Invite colleagues from your agency." : `No members match "${debouncedQ}".`}</p></div>
       ) : (
-        <div style={{ overflowX: "auto" }}>
+        <div className="u-overflow-x-auto">
           <DataTable
             columns={columns}
             data={paginated}

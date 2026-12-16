@@ -53,14 +53,14 @@ function CreativeActions({ creative, compact = false }: { creative: Creative; co
   return (
     <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: compact ? 6 : 10 }}>
       {preview && (
-        <a className="btn btn-sm btn-primary" href={preview} target="_blank" rel="noreferrer" style={{ fontSize: 11 }}>
+        <a className="btn btn-sm btn-primary" href={preview} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>
           Preview
         </a>
       )}
-      <a className="btn btn-sm btn-ghost" href={direct} target="_blank" rel="noreferrer" style={{ fontSize: 11 }}>
+      <a className="btn btn-sm btn-ghost" href={direct} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>
         Download
       </a>
-      <a className="btn btn-sm btn-ghost" href={creative.media_url} target="_blank" rel="noreferrer" style={{ fontSize: 11 }}>
+      <a className="btn btn-sm btn-ghost" href={creative.media_url} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>
         {preview ? "Open in Drive" : "View full size"}
       </a>
     </div>
@@ -199,11 +199,11 @@ export function AgentFeed() {
           <article key={c.id} style={{ border: "1px solid var(--line)", borderRadius: 10, overflow: "hidden" }}>
             <CreativeMedia creative={c} height={110} />
             <div style={{ display: "flex", gap: 8, alignItems: "center", padding: "8px 10px" }}>
-              <strong style={{ fontSize: 12, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <strong style={{ fontSize: 13, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {c.title}
               </strong>
               {c.cta_label && c.cta_href && (
-                <a className="btn btn-sm btn-ghost" href={c.cta_href} target="_blank" rel="noreferrer" style={{ fontSize: 11 }}>
+                <a className="btn btn-sm btn-ghost" href={c.cta_href} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>
                   {c.cta_label}
                 </a>
               )}

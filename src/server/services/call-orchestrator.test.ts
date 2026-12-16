@@ -69,7 +69,7 @@ vi.mock("@/server/repositories", () => ({
   dispositions: { findByCallId: vi.fn().mockResolvedValue(null) },
   dispositionPayouts: { findByAgency: vi.fn().mockResolvedValue([]) },
   agentSubscriptions: { findActiveByAgent: vi.fn(), incrementCallsUsed: vi.fn() },
-  walletEntries: {},
+  walletEntries: { lockPot: vi.fn(async () => undefined) },
   campaignAssignments: {
     hasAssignments: vi.fn().mockResolvedValue(false),
     findAgencyIds: vi.fn().mockResolvedValue([]),
@@ -97,6 +97,28 @@ function makeCall(overrides: Record<string, unknown> = {}) {
     routing_snapshot: {},
     qualification_snapshot: {},
     ...overrides,
+  };
+}
+
+/** A routable agent (approved, available, has a WebRTC endpoint). */
+function liveAgent(id: string) {
+  return {
+    id,
+    agency_id: "agency-1",
+    membership_id: `mem-${id}`,
+    approval_status: "approved",
+    availability: "available",
+    priority: 1,
+    states: [],
+    zip_prefixes: [],
+    licenses: [],
+    skills: [],
+    endpoint_types: ["webrtc"],
+    last_assigned_at: null,
+    forwarding_number: null,
+    npn: null,
+    display_code: null,
+    is_busy: false,
   };
 }
 
@@ -463,31 +485,34 @@ describe("routeCall — idempotency under duplicate/redelivered jobs", () => {
 });
 
 describe("routeCall — live-for-campaign gate (P1.2)", () => {
-  function liveAgent(id: string) {
-    return {
-      id,
-      agency_id: "agency-1",
-      membership_id: `mem-${id}`,
-      approval_status: "approved",
-      availability: "available",
-      priority: 1,
-      states: [],
-      zip_prefixes: [],
-      licenses: [],
-      skills: [],
-      endpoint_types: ["webrtc"],
-      last_assigned_at: null,
-      forwarding_number: null,
-      npn: null,
-      display_code: null,
-      is_busy: false,
-    };
-  }
+  beforeEach(async () => {
+    // The routing gate now uses the SAME price rule as the charge
+    // (`buffer-charge.ts` → `walletPriceCents`), so an UNPRICED campaign
+    // costs the legacy flat $1 and the agents must actually be funded to
+    // ring it. These tests are about the live-for-campaign gate, so every
+    // candidate gets a funded wallet.
+    const { query: dbQuery } = await import("@/server/db");
+    vi.mocked(dbQuery).mockImplementation(async (sql: string, params?: unknown[]) => {
+      if (sql.includes("wallet_cents")) {
+        const ids = (params?.[0] as string[]) ?? [];
+        return ids.map((id) => ({
+          id,
+          wallet_cents: "100000",
+          has_sub: false,
+          agency_postpaid: false,
+        }));
+      }
+      return [];
+    });
+  });
 
   function liveCampaign() {
     return {
       id: "campaign-1",
-      price_cents: 0, // wallet gate passes without funding rows
+      // A REAL price. The routing gate and the charge now share one price
+      // rule (`walletPriceCents`), so a campaign with no price costs the
+      // legacy flat $1 — it is not free.
+      price_cents: 100,
       routing_strategy: "priority",
       allowed_endpoints: ["webrtc", "pstn"],
       target_states: [],
@@ -590,7 +615,7 @@ describe("routeCall — live-for-campaign gate (P1.2)", () => {
     expect(findAvailableMock).toHaveBeenCalledWith(["agency-1", "agency-9"]);
   });
 
-  it("funds routing eligibility from the effective balance (P1.4)", async () => {    findByIdMock.mockResolvedValue(makeCall({ state: "routing" }));    campaignFindByIdMock.mockResolvedValue(liveCampaign());
+  it("funds routing eligibility from the agent's single pot (Phase D2)", async () => {    findByIdMock.mockResolvedValue(makeCall({ state: "routing" }));    campaignFindByIdMock.mockResolvedValue(liveCampaign());
     findAvailableMock.mockResolvedValue([liveAgent("agent-1")]);
     findLiveAgentIdsMock.mockResolvedValue(null);
 
@@ -602,8 +627,75 @@ describe("routeCall — live-for-campaign gate (P1.2)", () => {
     );
     expect(walletQueries.length).toBeGreaterThan(0);
     for (const call of walletQueries as Array<[string]>) {
-      expect(call[0]).toContain("agency_wallet_allocations");
+      expect(call[0]).toContain("app.wallet_entries");
+      expect(call[0]).not.toContain("agency_wallet_allocations");
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Phase C7 — routing and charging must agree about the price.
+// ---------------------------------------------------------------------------
+
+describe("routeCall — the wallet gate uses the CHARGE's price rule (Phase C7)", () => {
+  async function routeWithWallet(walletCents: number, campaignPrice: number | null) {
+    const { query: dbQuery } = await import("@/server/db");
+    vi.mocked(dbQuery).mockImplementation(async (sql: string, params?: unknown[]) => {
+      if (sql.includes("wallet_cents")) {
+        const ids = (params?.[0] as string[]) ?? [];
+        return ids.map((id) => ({
+          id,
+          wallet_cents: String(walletCents),
+          has_sub: false,
+          agency_postpaid: false,
+        }));
+      }
+      return [];
+    });
+    findByIdMock.mockResolvedValue(makeCall({ state: "routing" }));
+    campaignFindByIdMock.mockResolvedValue({
+      id: "campaign-1",
+      price_cents: campaignPrice,
+      routing_strategy: "priority",
+      allowed_endpoints: ["webrtc", "pstn"],
+      target_states: [],
+      required_license: null,
+      required_skills: [],
+    });
+    findAvailableMock.mockResolvedValue([liveAgent("agent-1")]);
+    findLiveAgentIdsMock.mockResolvedValue(null);
+    return routeCall("call-1");
+  }
+
+  it("does NOT route an agent with 10 cents to an UNPRICED campaign", async () => {
+    // THE DIVERGENCE: routing fell back to 10 cents for an unpriced
+    // campaign while the charge falls back to 100 cents. The agent was
+    // routed, handled the call, and the reveal was then BLOCKED because
+    // the wallet could not cover the $1 the charge took. Routing and
+    // charging now share ONE rule (`walletPriceCents`).
+    const result = await routeWithWallet(10, null);
+    expect(result.selected).toBeNull();
+  });
+
+  it("routes an agent who can cover the legacy flat amount for an UNPRICED campaign", async () => {
+    const result = await routeWithWallet(100, null);
+    expect(result.selected).toBe("agent-1");
+  });
+
+  it("does NOT route an agent with 10 cents to a ZERO-priced campaign", async () => {
+    // A zero price is not "free" — the charge rules treat it as unpriced.
+    const result = await routeWithWallet(10, 0);
+    expect(result.selected).toBeNull();
+  });
+
+  it("routes an agent who can cover the campaign's real price", async () => {
+    const result = await routeWithWallet(3500, 3500);
+    expect(result.selected).toBe("agent-1");
+  });
+
+  it("does NOT route an agent who is one cent short", async () => {
+    const result = await routeWithWallet(3499, 3500);
+    expect(result.selected).toBeNull();
   });
 });
 

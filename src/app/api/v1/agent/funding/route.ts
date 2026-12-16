@@ -1,7 +1,10 @@
 import { apiHandler, ok, fail } from "@/server/api-utils";
 import { agents, agentCampaignSelections } from "@/server/repositories";
-import { fundingStatus } from "@/server/services/agent-funding";
-import { queryOne } from "@/server/db";
+import {
+  fundingStatus,
+  NOT_ENOUGH_FUNDS_MESSAGE,
+  FUNDING_LOCKED_MESSAGE,
+} from "@/server/services/agent-funding";
 
 export const runtime = "nodejs";
 
@@ -14,6 +17,10 @@ export const runtime = "nodejs";
  * hint. The router enforces affordability per call — this endpoint just
  * surfaces both so Take Calls can refuse Go Online with a useful message
  * instead of letting agents sit online unrung.
+ *
+ * Phase C7: affordability is PER CAMPAIGN. The cheapest live campaign's
+ * price is the bar — an agent with $30.00 can go online for a $20.00
+ * campaign even when a $35.00 campaign is also live.
  */
 export const GET = apiHandler(async (req, context) => {
   let agentId: string | null = null;
@@ -24,24 +31,15 @@ export const GET = apiHandler(async (req, context) => {
   }
   if (!agentId) return fail("Agent profile not found", 404);
 
-  const [status, liveIds, agentRow] = await Promise.all([
+  const [status, liveIds] = await Promise.all([
     fundingStatus(agentId),
     agentCampaignSelections.getLiveCampaignIds(agentId).catch(() => [] as string[]),
-    agents.findById(agentId).catch(() => null),
   ]);
 
-  let minLivePrice: number | null = null;
-  if (liveIds.length > 0 && agentRow) {
-    const row = await queryOne<{ min_price: string | null }>(
-      `SELECT MIN(COALESCE(bo.price_cents, c.price_cents))::text AS min_price
-         FROM app.campaigns c
-         LEFT JOIN app.bid_overrides bo ON bo.campaign_id = c.id
-        WHERE c.id = ANY($1::uuid[]) AND c.status = 'active' AND c.deleted_at IS NULL
-          AND c.agency_id = $2`,
-      [liveIds, (agentRow as { agency_id?: string }).agency_id],
-    ).catch(() => null);
-    minLivePrice = row?.min_price != null ? parseInt(row.min_price, 10) : null;
-  }
+  // `status.cheapestLiveCampaignCents` is THE price the gate used — the
+  // same helper the Go Online toggle uses. It is not recomputed here, so
+  // the API can never disagree with the verdict it reports.
+  const minLivePrice = status.cheapestLiveCampaignCents;
 
   return ok({
     effective_balance_cents: status.effectiveCents,
@@ -50,7 +48,19 @@ export const GET = apiHandler(async (req, context) => {
     needs_subscription: status.needsSubscription,
     needs_topup: status.needsTopup,
     min_live_price_cents: minLivePrice,
-    covers_min_live_price: minLivePrice == null || status.effectiveCents >= minLivePrice,
+    covers_min_live_price:
+      minLivePrice == null ? status.effectiveCents > 0 : status.effectiveCents >= minLivePrice,
+    cannot_afford_any_campaign: status.cannotAffordAnyCampaign,
+    not_enough_funds_message: NOT_ENOUGH_FUNDS_MESSAGE,
+    // D8: the computed funding lock. Derived from the ledger on every read —
+    // never a stored flag — so the agent's own screens can show the day-10
+    // warning and the lock without a separate "is locked?" endpoint.
+    funding_locked: status.fundingLocked,
+    funding_lock_enforced: status.fundingLockEnforced,
+    funding_locked_since: status.fundingLockedSince,
+    days_since_funding: status.daysSinceFunding,
+    funding_warning: status.fundingWarning,
+    funding_locked_message: FUNDING_LOCKED_MESSAGE,
     live_campaign_count: liveIds.length,
     funded: status.funded,
   });

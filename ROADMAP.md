@@ -1,4 +1,9 @@
-# CallRelay — Completion Roadmap
+# CallRelay — Completion Roadmap (historical)
+
+> **This file is the OLD lifecycle roadmap (Aug–Sep 2026). It is kept for history and is NOT the active queue.**
+> The active plan is **`docs/WORKPLAN.md`** (Phases 0→F + G), specified by
+> **`docs/plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md`**. Phases 6 and 7 below are deferred behind
+> that cleanup. See `docs/README.md` for the full doc map.
 
 Follow phases **in order**. Do not start a later phase until the current one passes its Definition of Done.
 
@@ -14,7 +19,7 @@ Follow phases **in order**. Do not start a later phase until the current one pas
 
 ## Baseline (already done)
 
-Phases 1–5 + 7 of `docs/plans/DEVELOPMENT_LIFECYCLE.md`: Stripe billing, recordings, softphone (Telnyx WebRTC), scripts/tutorials, disposition schema + admin review UI, reporting + export, lead enhancements, agent subscriptions/credits, Retreaver sync/RTB/publisher portal, RLS + indexes, claim-based call routing, pg-boss worker, Socket.IO gateway.
+Phases 1–5 + 7 of the original development lifecycle (spec no longer on disk): Stripe billing, recordings, softphone (Telnyx WebRTC), scripts/tutorials, disposition schema + admin review UI, reporting + export, lead enhancements, agent subscriptions/credits, Retreaver sync/RTB/publisher portal, RLS + indexes, claim-based call routing, pg-boss worker, Socket.IO gateway.
 
 Known broken/incomplete: everything listed below.
 
@@ -289,7 +294,7 @@ All items done. Handoff notes:
 
 ---
 
-## CLIENT DECISIONS (FINAL — all 7 answered, see `docs/plans/StateWiseRouting.md`)
+## CLIENT DECISIONS (FINAL — all 7 answered, see `docs/plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md` §10 Decisions)
 
 1. Caller state UI: Take Calls screen + arrival popup + call logs page (item 2.13)
 2. Per-campaign pricing (campaign / publisher / bidding knobs); agent balance below campaign price -> skip (items 2.14, 2.15)
@@ -348,7 +353,7 @@ Each item = one commit-sized unit. Verify (typecheck + tests) before moving to t
 
 ## PHASE 6 — RTB Marketplace: One Publisher Campaign → Many Buyer Campaigns (ACTIVE — client confirmed 2026-09-14)
 
-Spec: `docs/plans/RTB_MARKETPLACE_AND_CMS_PLAN.md` Part 1. Order: marketplace FIRST, CMS/Tutorials LAST (on hold).
+Spec: archived (`docs/plans/RTB_MARKETPLACE_AND_CMS_PLAN.md` deleted — marketplace track superseded by Phase 0–G cleanup). Order: cleanup FIRST, CMS/Tutorials LAST (on hold).
 Client anchors: Medicare Short 30s $16/$10, Long 120s $35/$20; FE Short 30s $50/$35, Long 90s $65/$50; ranges Medicare $10-20 / FE $35-50 adjustable; eligibility BEFORE Retreaver picks; <300ms best-effort, accuracy first; dual wallets (agent + agency pool).
 
 ### 6.1 Pricing + payout fields
@@ -368,6 +373,6 @@ Client anchors: Medicare Short 30s $16/$10, Long 120s $35/$20; FE Short 30s $50/
 
 ## PHASE 7 — CMS Creatives + Tutorials (ON HOLD — build after Phase 6 UAT)
 
-Spec: `docs/plans/RTB_MARKETPLACE_AND_CMS_PLAN.md` Part 2.
+Spec: archived (`docs/plans/RTB_MARKETPLACE_AND_CMS_PLAN.md` deleted — Phase 7 CMS on hold).
 - 7.1 Campaign ads: `0047_campaign_creatives` + `cms-uploads` bucket + Admin Creatives tab + agent hero/feed slots.
 - 7.2 Tutorials: `0048` thumbnail/order/published/required + `tutorial_progress` + player + badges (v1 non-blocking).

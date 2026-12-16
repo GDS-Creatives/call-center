@@ -6,6 +6,13 @@ export interface AgentCandidate {
   available: boolean;
   busy: boolean;
   walletEligible: boolean;
+  /**
+   * D8: the agent is locked out of routing (14 days with no funding and a
+   * balance that is not positive). An INDEPENDENT hard exclusion — it is not
+   * a wallet-affordability rule, so it is reported as its own reason and
+   * never folded into `wallet_ineligible`.
+   */
+  fundingLocked?: boolean;
   scheduleOpen: boolean;
   /** Funding tier: 1 = prepaid (wallet-funded, gets calls FIRST), 2 = postpaid (subscription). */
   tier: number;
@@ -35,6 +42,7 @@ function reasons(agent: AgentCandidate, request: RoutingRequest) {
   if (!agent.approved) rejected.push("not_approved");
   if (!agent.available) rejected.push("unavailable");
   if (agent.busy) rejected.push("busy");
+  if (agent.fundingLocked) rejected.push("funding_locked");
   if (!agent.walletEligible) rejected.push("wallet_ineligible");
   if (!agent.scheduleOpen) rejected.push("outside_schedule");
   // Unknown caller state (non-NANP, unparseable NPA) matches everyone with a

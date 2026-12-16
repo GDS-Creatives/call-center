@@ -85,11 +85,11 @@ function TopInner() {
 
   // Fix rank column render correctly without index misuse
   const cols: Column<TopPerformer>[] = [
-    { key: "rank", header: "#", render: (r) => <span className="text-mono-sm" style={{ color: "var(--muted)" }}>{filtered.indexOf(r) + 1}</span> },
-    { key: "agent_id", header: "Agent", render: (r) => <Link href={`/dashboard/agents/${r.agent_id}`} className="clickable" style={{ fontWeight: 500 }}>{agentMap[r.agent_id] ?? r.agent_id.slice(0, 8)}</Link> },
+    { key: "rank", header: "#", render: (r) => <span className="text-mono-sm u-color-var-muted">{filtered.indexOf(r) + 1}</span> },
+    { key: "agent_id", header: "Agent", render: (r) => <Link href={`/dashboard/agents/${r.agent_id}`} className="clickable u-font-weight-500">{agentMap[r.agent_id] ?? r.agent_id.slice(0, 8)}</Link> },
     { key: "call_count", header: "Calls", render: (r) => <span className="badge badge-info">{r.call_count}</span> },
     { key: "total_seconds", header: "Duration", render: (r) => <span className="text-mono-sm">{formatDuration(r.total_seconds)}</span> },
-    { key: "total_cents", header: "Revenue", render: (r) => <span className="text-mono-sm" style={{ color: "var(--accent)" }}>{formatCents(r.total_cents)}</span> },
+    { key: "total_cents", header: "Revenue", render: (r) => <span className="text-mono-sm u-color-var-accent">{formatCents(r.total_cents)}</span> },
     { key: "conversion_count", header: "Conversions", render: (r) => <span className="text-mono-sm">{r.conversion_count}</span> },
     { key: "conversion_rate", header: "Rate", render: (r) => <span className="badge badge-success">{r.conversion_rate}%</span> },
   ];
@@ -102,20 +102,20 @@ function TopInner() {
           <h1>Top Performers</h1>
         </div>
         <div className="search-bar">
-          <input className="input" type="search" placeholder="Search agent..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} style={{ minWidth: 160 }} />
+          <input className="input u-min-width-160px" type="search" placeholder="Search agent..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
         </div>
       </div>
       <div className="filter-bar">
-        <select className="select" value={days} onChange={(e) => setDays(Number(e.target.value))} style={{ maxWidth: 140 }}>
+        <select className="select u-max-width-140px" value={days} onChange={(e) => setDays(Number(e.target.value))}>
             <option value={7}>7 days</option>
             <option value={30}>30 days</option>
             <option value={90}>90 days</option>
           </select>
-        <span className="text-mono-sm" style={{ color: "var(--muted)", fontSize: 11 }}>Ranked by revenue</span>
-        <span className="text-mono-sm" style={{ marginLeft: "auto", color: "var(--muted)", fontSize: 11 }}>{filtered.length} agents</span>
+        <span className="text-mono-sm u-color-var-muted u-font-size-var-text-xs">Ranked by revenue</span>
+        <span className="text-mono-sm u-margin-left-auto u-color-var-muted u-font-size-var-text-xs">{filtered.length} agents</span>
       </div>
       {loading ? (
-        <div className="stack" style={{ gap: 12 }}>{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+        <div className="stack u-gap-var-space-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
       ) : rows.length === 0 ? (
         <div className="empty-state"><p>No performance data yet. Check back after calls are completed.</p></div>
       ) : filtered.length === 0 ? (

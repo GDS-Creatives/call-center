@@ -1,0 +1,117 @@
+.backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: calc(var(--z-modal) - 1);
+	background: var(--sheet-scrim);
+	animation: sheet-backdrop-in var(--transition-base) both;
+}
+
+.panel {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	z-index: var(--z-modal);
+	display: flex;
+	flex-direction: column;
+	width: min(420px, 100vw);
+	max-width: 100vw;
+	background: var(--surface-card-flat);
+	border: 1px solid var(--line);
+	border-left: 0;
+	box-shadow: var(--shadow-card);
+	color: var(--ink);
+	animation: sheet-panel-in var(--transition-base) both;
+}
+
+.header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-4);
+	padding: var(--space-6);
+	border-bottom: 1px solid var(--line);
+}
+
+.title {
+	margin: 0;
+	font: 500 var(--text-lg) var(--serif);
+	letter-spacing: -0.02em;
+	color: var(--ink);
+}
+
+.close {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	width: 36px;
+	height: 36px;
+	padding: var(--space-1);
+	border: 1px solid transparent;
+	border-radius: var(--radius-input);
+	background: transparent;
+	color: var(--muted);
+	cursor: pointer;
+	transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.close:hover {
+	border-color: var(--border-soft);
+	background: var(--surface-hover);
+	color: var(--ink);
+}
+
+.close:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.close svg {
+	width: 20px;
+	height: 20px;
+}
+
+.content {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	padding: var(--space-6);
+}
+
+.visuallyHidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+@keyframes sheet-panel-in {
+	from {
+		transform: translateX(100%);
+	}
+	to {
+		transform: translateX(0);
+	}
+}
+
+@keyframes sheet-backdrop-in {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.backdrop,
+	.panel {
+		animation: none;
+	}
+}

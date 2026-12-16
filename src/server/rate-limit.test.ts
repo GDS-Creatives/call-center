@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeAll, afterEach } from "vitest";
-import { createRateLimiter, clientIp, _resetRateLimiterState } from "@/server/rate-limit";
+import {
+  createRateLimiter,
+  clientIp,
+  clientIpDetails,
+  _resetRateLimiterState,
+} from "@/server/rate-limit";
 
 describe("createRateLimiter", () => {
   beforeAll(() => {
@@ -9,6 +14,7 @@ describe("createRateLimiter", () => {
 
   afterEach(() => {
     _resetRateLimiterState();
+    delete process.env.TRUSTED_PROXY_HEADER;
     vi.useRealTimers();
   });
 
@@ -44,18 +50,65 @@ describe("createRateLimiter", () => {
 });
 
 describe("clientIp", () => {
-  it("prefers the first x-forwarded-for entry", () => {
+  afterEach(() => {
+    delete process.env.TRUSTED_PROXY_HEADER;
+  });
+
+  it("does not trust a forged x-forwarded-for without a trusted-proxy contract", () => {
+    delete process.env.TRUSTED_PROXY_HEADER;
     const req = new Request("http://localhost", {
       headers: { "x-forwarded-for": "203.0.113.5, 10.0.0.1" },
     });
-    expect(clientIp(req)).toBe("203.0.113.5");
+
+    expect(clientIp(req)).toBe("unknown");
+    expect(clientIpDetails(req)).toEqual({
+      ip: "unknown",
+      source: "x-forwarded-for",
+      trusted: false,
+    });
   });
 
-  it("falls back to x-real-ip and then unknown", () => {
-    const req1 = new Request("http://localhost", { headers: { "x-real-ip": "198.51.100.7" } });
-    expect(clientIp(req1)).toBe("198.51.100.7");
+  it("accepts the validated first x-forwarded-for entry when the edge contract names it", () => {
+    process.env.TRUSTED_PROXY_HEADER = "x-forwarded-for";
+    const req = new Request("http://localhost", {
+      headers: { "x-forwarded-for": "203.0.113.5, 10.0.0.1" },
+    });
 
-    const req2 = new Request("http://localhost");
-    expect(clientIp(req2)).toBe("unknown");
+    expect(clientIp(req)).toBe("203.0.113.5");
+    expect(clientIpDetails(req)).toEqual({
+      ip: "203.0.113.5",
+      source: "x-forwarded-for",
+      trusted: true,
+    });
+  });
+
+  it("treats a non-IP proxy value as unknown", () => {
+    process.env.TRUSTED_PROXY_HEADER = "x-forwarded-for";
+    const req = new Request("http://localhost", {
+      headers: { "x-forwarded-for": "admin.example.com:443" },
+    });
+
+    expect(clientIp(req)).toBe("unknown");
+    expect(clientIpDetails(req)).toMatchObject({ ip: "unknown", source: "x-forwarded-for" });
+  });
+
+  it("falls through an empty x-forwarded-for to the trusted x-real-ip candidate", () => {
+    process.env.TRUSTED_PROXY_HEADER = "x-real-ip";
+    const req = new Request("http://localhost", {
+      headers: { "x-forwarded-for": "   ", "x-real-ip": "198.51.100.7" },
+    });
+
+    expect(clientIp(req)).toBe("198.51.100.7");
+    expect(clientIpDetails(req)).toEqual({
+      ip: "198.51.100.7",
+      source: "x-real-ip",
+      trusted: true,
+    });
+  });
+
+  it("returns unknown when no proxy header carries an address", () => {
+    const req = new Request("http://localhost");
+    expect(clientIp(req)).toBe("unknown");
+    expect(clientIpDetails(req)).toEqual({ ip: "unknown", source: "unknown", trusted: false });
   });
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COLORS } from "@/lib/ui-colors";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { showToast } from "@/lib/use-toast";
@@ -66,9 +67,9 @@ export default function NewAgencyPage() {
 
       <form onSubmit={handleSubmit}>
         <div className="split" style={{ "--gap": "var(--space-6)" } as React.CSSProperties}>
-          <div className="stack" style={{ flex: 2, gap: "var(--space-5)" }}>
-            <section className="card" style={{ padding: "var(--space-6)" }}>
-              <h2 style={{ font: "500 18px var(--serif)", margin: "0 0 var(--space-4)", letterSpacing: "-0.03em" }}>Agency Details</h2>
+          <div className="stack u-flex-2 u-gap-var-space-5">
+            <section className="card u-padding-var-space-6">
+              <h2 className="u-font-500-18px-var-serif u-margin-0-0-var-space-4 u-letter-spacing-0-03em">Agency Details</h2>
 
               <div className="form-group">
                 <label className="form-label" htmlFor="name">Agency Name</label>
@@ -78,20 +79,20 @@ export default function NewAgencyPage() {
               <div className="form-group">
                 <label className="form-label" htmlFor="slug">Slug</label>
                 <input id="slug" className="input" type="text" value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="e.g. acme-insurance" required />
-                <span className="text-muted text-mono-sm" style={{ fontSize: 10, marginTop: 4, display: "block" }}>Used in URLs and API routes. Must be unique.</span>
+                <span className="text-muted text-mono-sm u-font-size-var-text-xs u-margin-top-var-space-1 u-display-block">Used in URLs and API routes. Must be unique.</span>
               </div>
 
               <div className="form-group">
                 <label className="form-label" htmlFor="invites">Invite teammates (optional)</label>
                 <textarea id="invites" className="input" value={inviteEmails} onChange={(e) => setInviteEmails(e.target.value)} placeholder={"One email per line"} rows={3} style={{ resize: "vertical" }} />
-                <span className="text-muted text-mono-sm" style={{ fontSize: 10, marginTop: 4, display: "block" }}>They receive an invite to join this agency.</span>
+                <span className="text-muted text-mono-sm u-font-size-var-text-xs u-margin-top-var-space-1 u-display-block">They receive an invite to join this agency.</span>
               </div>
             </section>
           </div>
 
-          <div className="stack" style={{ flex: 1, gap: "var(--space-5)" }}>
-            <section className="card" style={{ padding: "var(--space-6)" }}>
-              <h2 style={{ font: "500 18px var(--serif)", margin: "0 0 var(--space-4)", letterSpacing: "-0.03em" }}>Summary</h2>
+          <div className="stack u-flex-1 u-gap-var-space-5">
+            <section className="card u-padding-var-space-6">
+              <h2 className="u-font-500-18px-var-serif u-margin-0-0-var-space-4 u-letter-spacing-0-03em">Summary</h2>
               <dl className="data-list">
                 <dt>Name</dt>
                 <dd className="text-mono-sm">{name || "—"}</dd>
@@ -101,16 +102,16 @@ export default function NewAgencyPage() {
             </section>
 
             {error && (
-              <div className="card" style={{ padding: "var(--space-4)", border: "1px solid #704536", background: "#1a0e0a" }}>
-                <p style={{ margin: 0, fontSize: 13, color: "#e89b79" }}>{error}</p>
+              <div className="card" style={{ padding: "var(--space-4)", border: UI_COLORS.value_y80ww4, background: UI_COLORS.value_ttk7mv }}>
+                <p style={{ margin: 0, fontSize: 13, color: UI_COLORS.dangerText }}>{error}</p>
               </div>
             )}
 
-            <button className="btn btn-primary" type="submit" disabled={saving || !name || !slug} style={{ width: "100%", justifyContent: "center" }}>
+            <button className="btn btn-primary u-width-100 u-justify-content-center" type="submit" disabled={saving || !name || !slug}>
               {saving ? <span className="spinner" /> : "Create agency"}
             </button>
 
-            <button type="button" className="btn btn-secondary" onClick={() => router.push("/dashboard/admin/agencies")} style={{ width: "100%", justifyContent: "center" }}>
+            <button type="button" className="btn btn-secondary u-width-100 u-justify-content-center" onClick={() => router.push("/dashboard/admin/agencies")}>
               Cancel
             </button>
           </div>

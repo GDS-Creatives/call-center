@@ -23,6 +23,11 @@ export interface AgentRow {
   display_code: string | null;
   /** Last dashboard heartbeat. Only a fresh stamp counts as online. */
   presence_seen_at: string | null;
+  /**
+   * Row creation time. The D8 funding clock starts here for an agent who was
+   * never funded (the ledger has no funding row for them yet).
+   */
+  created_at?: string | null;
   /** Derived: agent has an active call (ringing/connecting/connected). Only set by findAvailable. */
   is_busy?: boolean;
 }

@@ -26,7 +26,6 @@ vi.mock("@/server/repositories/payments", () => ({
 
 vi.mock("@/server/repositories", () => ({
   walletEntries: { create: walletCreateMock },
-  agencyWallets: { creditPool: vi.fn() },
   agents: { findByMembershipId: findAgentMock },
   agentSubscriptions: { findActiveByAgent: findActiveSubMock, create: createSubMock },
   agentPlans: { findById: findPlanMock },

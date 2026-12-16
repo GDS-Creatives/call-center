@@ -191,7 +191,7 @@ function PublisherPayoutsInner() {
       header: "Payout",
       sortable: true,
       className: "text-right",
-      render: (m) => <span className="text-mono-sm" style={{ fontWeight: 600 }}>{formatCents(m.payout_cents)}</span>,
+      render: (m) => <span className="text-mono-sm u-font-weight-600">{formatCents(m.payout_cents)}</span>,
     },
   ];
 
@@ -209,14 +209,14 @@ function PublisherPayoutsInner() {
       header: "Payout",
       sortable: true,
       className: "text-right",
-      render: (c) => <span className="text-mono-sm" style={{ fontWeight: 600 }}>{formatCents(c.payout_cents ?? 0)}</span>,
+      render: (c) => <span className="text-mono-sm u-font-weight-600">{formatCents(c.payout_cents ?? 0)}</span>,
     },
   ];
 
   if (loading)
     return (
       <div className="dashboard-page">
-        <div className="stack" style={{ gap: 12 }}>
+        <div className="stack u-gap-var-space-3">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="skeleton skeleton-text" />
           ))}
@@ -257,7 +257,7 @@ function PublisherPayoutsInner() {
         </button>
       </div>
 
-      <div className="grid-4" style={{ marginBottom: 4 }}>
+      <div className="grid-4 u-margin-bottom-var-space-1">
         <div className="card stat-card">
           <p className="text-mono-sm">TOTAL PAYOUTS</p>
           <p className="stat-value">{formatCents(data?.summary.total_payout_cents ?? 0)}</p>
@@ -278,16 +278,16 @@ function PublisherPayoutsInner() {
 
       {sparklineData && sparklineData.length >= 2 && (
         <section className="card card--spacious">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+          <div className="u-display-flex u-justify-content-space-between u-align-items-center u-flex-wrap-wrap u-gap-var-space-3">
             <div>
-              <h2 style={{ font: "500 18px var(--serif)", margin: 0 }}>Revenue Trend</h2>
-              <p className="text-muted" style={{ fontSize: 11, margin: "4px 0 0" }}>Monthly payout — chronological</p>
+              <h2 className="u-font-500-18px-var-serif u-margin-0">Revenue Trend</h2>
+              <p className="text-muted u-font-size-var-text-xs u-margin-4px-0-0">Monthly payout — chronological</p>
             </div>
-            <span className="text-mono-sm" style={{ color: "var(--muted)" }}>
+            <span className="text-mono-sm u-color-var-muted">
               {formatCents(sparklineData.reduce((a, b) => a + b, 0))} total · {formatCents(Math.max(...sparklineData))} peak
             </span>
           </div>
-          <div style={{ width: "100%", overflow: "hidden", marginTop: "var(--space-4)" }}>
+          <div className="u-width-100 u-overflow-hidden u-margin-top-var-space-4">
             <Sparkline data={sparklineData} width={720} height={64} responsive />
           </div>
         </section>
@@ -309,7 +309,7 @@ function PublisherPayoutsInner() {
           </button>
         </div>
         <div className="filter-bar__primary">
-          <div style={{ position: "relative", flex: "1 1 260px", maxWidth: 380 }}>
+          <div className="u-position-relative u-flex-1-1-260px u-max-width-380px">
             <input
               className="input"
               placeholder={activeTab === "monthly" ? "Search month, payout…" : "Search caller, campaign…"}
@@ -321,18 +321,7 @@ function PublisherPayoutsInner() {
               <button
                 onClick={() => setSearchInput("")}
                 aria-label="Clear search"
-                style={{
-                  position: "absolute",
-                  right: 10,
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  color: "var(--muted)",
-                  fontSize: 16,
-                  lineHeight: 1,
-                }}
+                className="u-position-absolute u-right-10px u-top-50 u-transform-translatey-50 u-background-none u-border-none u-cursor-pointer u-color-var-muted u-font-size-var-text-md u-line-height-1"
               >
                 ×
               </button>
@@ -349,14 +338,14 @@ function PublisherPayoutsInner() {
 
       {activeTab === "monthly" ? (
         <section className="card card--spacious">
-          <h2 style={{ font: "500 18px var(--serif)", margin: "0 0 var(--space-4)" }}>Monthly History</h2>
+          <h2 className="u-font-500-18px-var-serif u-margin-0-0-var-space-4">Monthly History</h2>
           {!data || monthlyWithId.length === 0 ? (
             <div className="empty-state">
               <p>
                 <strong>No payout history yet</strong>
               </p>
-              <p className="text-muted" style={{ fontSize: 12 }}>Qualified calls will appear here once payouts are recorded.</p>
-              <div style={{ display: "flex", gap: 8, marginTop: "var(--space-4)", justifyContent: "center", flexWrap: "wrap" }}>
+              <p className="text-muted u-font-size-var-text-xs">Qualified calls will appear here once payouts are recorded.</p>
+              <div className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-4 u-justify-content-center u-flex-wrap-wrap">
                 <Link href="/dashboard/publisher/calls" className="btn btn-primary btn-sm">
                   View Calls
                 </Link>
@@ -368,7 +357,7 @@ function PublisherPayoutsInner() {
           ) : filteredMonthly.length === 0 ? (
             <div className="empty-state">
               <p>No months match &quot;{debouncedQ}&quot;.</p>
-              <button className="btn btn-secondary btn-sm" style={{ marginTop: "var(--space-4)" }} onClick={() => setSearchInput("")}>
+              <button className="btn btn-secondary btn-sm u-margin-top-var-space-4" onClick={() => setSearchInput("")}>
                 Clear search
               </button>
             </div>
@@ -390,14 +379,14 @@ function PublisherPayoutsInner() {
         </section>
       ) : (
         <section className="card card--spacious">
-          <h2 style={{ font: "500 18px var(--serif)", margin: "0 0 var(--space-4)" }}>Recent Qualified Calls</h2>
+          <h2 className="u-font-500-18px-var-serif u-margin-0-0-var-space-4">Recent Qualified Calls</h2>
           {!data || data.recent_qualified.length === 0 ? (
             <div className="empty-state">
               <p>
                 <strong>No qualified calls yet</strong>
               </p>
-              <p className="text-muted" style={{ fontSize: 12 }}>Qualified calls earn payout once they meet the campaign&apos;s duration and quality rules.</p>
-              <div style={{ display: "flex", gap: 8, marginTop: "var(--space-4)", justifyContent: "center", flexWrap: "wrap" }}>
+              <p className="text-muted u-font-size-var-text-xs">Qualified calls earn payout once they meet the campaign&apos;s duration and quality rules.</p>
+              <div className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-4 u-justify-content-center u-flex-wrap-wrap">
                 <Link href="/dashboard/publisher/calls" className="btn btn-primary btn-sm">
                   View Calls
                 </Link>
@@ -409,7 +398,7 @@ function PublisherPayoutsInner() {
           ) : filteredCalls.length === 0 ? (
             <div className="empty-state">
               <p>No qualified calls match &quot;{debouncedQ}&quot;.</p>
-              <button className="btn btn-secondary btn-sm" style={{ marginTop: "var(--space-4)" }} onClick={() => setSearchInput("")}>
+              <button className="btn btn-secondary btn-sm u-margin-top-var-space-4" onClick={() => setSearchInput("")}>
                 Clear search
               </button>
             </div>
@@ -436,7 +425,7 @@ function PublisherPayoutsInner() {
 
 export default function PublisherPayoutsPage() {
   return (
-    <Suspense fallback={<div className="dashboard-page"><div className="skeleton skeleton-text" style={{ height: 18, width: 200 }} /></div>}>
+    <Suspense fallback={<div className="dashboard-page"><div className="skeleton skeleton-text u-height-18px u-width-200px" /></div>}>
       <PublisherPayoutsInner />
     </Suspense>
   );

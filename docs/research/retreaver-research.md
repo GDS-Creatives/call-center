@@ -186,8 +186,8 @@ Design constraints (from AGENTS.md):
 | 2. Payout model | **Fixed price per call.** Publishers placed in an RTB with a fixed price per publisher. We are the buyer; revenue = campaign `price_cents`; margin = price − payout. |
 | 3. Publisher management | **Manual/API from admin.** No self-service portal now; possible later. |
 | 4. Accounts | **Single Retreaver account for the whole platform.** One `api_key` + `company_id`. Per-campaign RTB Postback Keys stored encrypted on `campaigns`. |
-| 1. Numbers | 🔒 **Pending client confirmation** — rent Retreaver numbers vs route to existing Telnyx numbers. Architecture supports both (Phase 5B of `docs/PHASE_PLAN.md` blocked until answered). |
+| 1. Numbers | 🔒 **Pending client confirmation** — rent Retreaver numbers vs route to existing Telnyx numbers. Architecture supports both (Phase G5 of `docs/plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md` is blocked until answered). |
 
 **Credentials required (recap):** `RETREAVER_API_KEY`, `RETREAVER_COMPANY_ID` (env, server-only), per-campaign RTB Postback Key (UUID, encrypted in DB). 🔒 Verify webhook signing method at build time.
 
-Full integration plan: **`docs/PHASE_PLAN.md`** → Phase 5A + 5B (ingestion, publishers, RTB/bidding) **DONE** (Aug 2026).
+Full integration plan: **`docs/plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md`** → the Retreaver ingestion + publishers + RTB/bidding work was **DONE** (Aug 2026); publisher provisioning is re-scoped as **Phase G5** (deferred, pending the DID buying-model decision).

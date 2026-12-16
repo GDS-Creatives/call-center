@@ -44,7 +44,7 @@ export function SiteFooter() {
             </div>
           </div>
           <div>
-            <h4 style={{ color: "white", fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", margin: "0 0 14px" }}>Product</h4>
+            <h4 style={{ color: "white", fontSize: 13, letterSpacing: "0.12em", textTransform: "uppercase", margin: "0 0 14px" }}>Product</h4>
             <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 10 }}>
               <li><Link href="/#features" style={{ color: "rgba(255,255,255,0.6)", fontSize: 13, textDecoration: "none" }}>Features</Link></li>
               <li><Link href="/#pricing" style={{ color: "rgba(255,255,255,0.6)", fontSize: 13, textDecoration: "none" }}>Pricing</Link></li>
@@ -52,7 +52,7 @@ export function SiteFooter() {
             </ul>
           </div>
           <div>
-            <h4 style={{ color: "white", fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", margin: "0 0 14px" }}>Solutions</h4>
+            <h4 style={{ color: "white", fontSize: 13, letterSpacing: "0.12em", textTransform: "uppercase", margin: "0 0 14px" }}>Solutions</h4>
             <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 10 }}>
               <li><Link href="/#agent-calls" style={{ color: "rgba(255,255,255,0.6)", fontSize: 13, textDecoration: "none" }}>For Agents</Link></li>
               <li><Link href="/#dashboard-preview" style={{ color: "rgba(255,255,255,0.6)", fontSize: 13, textDecoration: "none" }}>For Agencies</Link></li>
@@ -60,7 +60,7 @@ export function SiteFooter() {
             </ul>
           </div>
           <div>
-            <h4 style={{ color: "white", fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", margin: "0 0 14px" }}>Resources</h4>
+            <h4 style={{ color: "white", fontSize: 13, letterSpacing: "0.12em", textTransform: "uppercase", margin: "0 0 14px" }}>Resources</h4>
             <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 10 }}>
               <li><Link href="/blog" style={{ color: "rgba(255,255,255,0.6)", fontSize: 13, textDecoration: "none" }}>Blog</Link></li>
               <li><Link href="/faq" style={{ color: "rgba(255,255,255,0.6)", fontSize: 13, textDecoration: "none" }}>FAQ</Link></li>
@@ -69,7 +69,7 @@ export function SiteFooter() {
             </ul>
           </div>
           <div>
-            <h4 style={{ color: "white", fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", margin: "0 0 14px" }}>Company</h4>
+            <h4 style={{ color: "white", fontSize: 13, letterSpacing: "0.12em", textTransform: "uppercase", margin: "0 0 14px" }}>Company</h4>
             <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 10 }}>
               <li><Link href="/about" style={{ color: "rgba(255,255,255,0.6)", fontSize: 13, textDecoration: "none" }}>About Us</Link></li>
               <li><Link href="/contact" style={{ color: "rgba(255,255,255,0.6)", fontSize: 13, textDecoration: "none" }}>Contact</Link></li>
@@ -77,19 +77,19 @@ export function SiteFooter() {
             </ul>
           </div>
           <div>
-            <h4 style={{ color: "white", fontSize: 11, letterSpacing: "0.12em", textTransform: "uppercase", margin: "0 0 14px" }}>Stay updated</h4>
-            <p style={{ color: "rgba(255,255,255,0.6)", fontSize: 12, lineHeight: 1.6, margin: "0 0 12px" }}>Get product updates and tips to grow your business.</p>
+            <h4 style={{ color: "white", fontSize: 13, letterSpacing: "0.12em", textTransform: "uppercase", margin: "0 0 14px" }}>Stay updated</h4>
+            <p style={{ color: "rgba(255,255,255,0.6)", fontSize: 13, lineHeight: 1.6, margin: "0 0 12px" }}>Get product updates and tips to grow your business.</p>
             <form onSubmit={subscribeNews} style={{ display: "flex", gap: 8 }}>
-              <input type="email" placeholder={newsState === "done" ? "Subscribed ✓" : "Enter your email"} required disabled={newsState === "done" || newsState === "sending"} value={newsEmail} onChange={(e) => setNewsEmail(e.target.value)} style={{ flex: 1, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "10px 12px", color: "white", fontSize: 12, outline: "none" }} />
+              <input type="email" placeholder={newsState === "done" ? "Subscribed ✓" : "Enter your email"} required disabled={newsState === "done" || newsState === "sending"} value={newsEmail} onChange={(e) => setNewsEmail(e.target.value)} style={{ flex: 1, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "10px 12px", color: "white", fontSize: 13, outline: "none" }} />
               <button type="submit" aria-label="Subscribe" disabled={newsState === "sending" || newsState === "done"} style={{ background: "#7C3AED", border: "none", borderRadius: 8, padding: "10px 12px", color: "white", cursor: "pointer", display: "grid", placeItems: "center" }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
               </button>
             </form>
-            {newsState === "error" && <p style={{ color: "#f87171", fontSize: 11, marginTop: 6 }}>Could not subscribe — try again.</p>}
+            {newsState === "error" && <p style={{ color: "#f87171", fontSize: 13, marginTop: 6 }}>Could not subscribe — try again.</p>}
           </div>
         </div>
         <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", marginTop: 40, paddingTop: 20, textAlign: "center" }}>
-          <p style={{ color: "rgba(255,255,255,0.35)", fontSize: 11, margin: 0 }}>© 2025 Coverage Calls. All rights reserved.</p>
+          <p style={{ color: "rgba(255,255,255,0.35)", fontSize: 13, margin: 0 }}>© 2025 Coverage Calls. All rights reserved.</p>
         </div>
       </div>
     </footer>

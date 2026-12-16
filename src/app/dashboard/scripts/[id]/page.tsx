@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 
@@ -29,7 +30,7 @@ export default function ScriptDetailPage() {
     });
   }, [id]);
 
-  if (loading) return <div className="dashboard-page"><div className="stack" style={{ gap: 12 }}>{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div></div>;
+  if (loading) return <div className="dashboard-page"><div className="stack u-gap-var-space-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div></div>;
 
   if (!script) return <div className="dashboard-page"><div className="dashboard-page-header"><h1>Script not found</h1></div></div>;
 
@@ -42,17 +43,17 @@ export default function ScriptDetailPage() {
         </div>
         <button className="btn btn-secondary" onClick={() => router.push("/dashboard/scripts")}>Back</button>
       </div>
-      <div className="card" style={{ maxWidth: 720 }}>
+      <div className="card u-max-width-720px">
         <div className="card-header">
           <span className="badge badge-info">{script.category}</span>
           <span className="text-mono-sm">Updated {new Date(script.updated_at).toLocaleDateString()}</span>
         </div>
         {script.tags.length > 0 && (
-          <div style={{ display: "flex", gap: 6, marginBottom: "var(--space-4)" }}>
+          <div className="u-display-flex u-gap-6px u-margin-bottom-var-space-4">
             {script.tags.map((t) => <span key={t} className="badge">{t}</span>)}
           </div>
         )}
-        <div className="script-content" style={{ whiteSpace: "pre-wrap", font: "14px/1.7 var(--sans)", color: "#b9c7be", maxHeight: "60vh", overflowY: "auto", paddingRight: 8 }}>
+        <div className="script-content" style={{ whiteSpace: "pre-wrap", font: "14px/1.7 var(--sans)", color: UI_COLORS.value_77gumn, maxHeight: "60vh", overflowY: "auto", paddingRight: 8 }}>
           {script.content}
         </div>
       </div>

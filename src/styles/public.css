@@ -76,7 +76,7 @@
 .step-card {
 	border: 1px solid var(--line);
 	background: var(--panel);
-	border-radius: var(--radius-md);
+	border-radius: var(--radius-card);
 	padding: 28px;
 	transition: border-color 0.2s ease, transform 0.2s ease;
 }
@@ -87,7 +87,7 @@
 }
 
 .step-card span {
-	font: 11px var(--mono);
+	font: var(--text-xs) var(--mono);
 	color: var(--acid);
 }
 
@@ -113,7 +113,7 @@
 	padding: 24px;
 	border: 1px solid var(--line);
 	background: var(--panel);
-	border-radius: var(--radius-md);
+	border-radius: var(--radius-card);
 }
 
 .feature-card h3 {
@@ -164,7 +164,7 @@
 .testimonial-card {
 	border: 1px solid var(--line);
 	background: var(--panel);
-	border-radius: var(--radius-md);
+	border-radius: var(--radius-card);
 	padding: 24px;
 	transition: border-color 0.2s ease, transform 0.2s ease;
 }
@@ -182,7 +182,7 @@
 }
 
 .testimonial-card .attribution {
-	font: 10px var(--mono);
+	font: var(--text-xs) var(--mono);
 	color: var(--muted);
 }
 
@@ -196,7 +196,7 @@
 .pricing-card {
 	border: 1px solid var(--line);
 	background: var(--panel);
-	border-radius: var(--radius-md);
+	border-radius: var(--radius-card);
 	padding: 28px;
 	text-align: center;
 }
@@ -218,7 +218,7 @@
 }
 
 .pricing-card .price span {
-	font: 12px var(--mono);
+	font: var(--text-xs) var(--mono);
 	color: var(--muted);
 }
 
@@ -271,7 +271,7 @@
 }
 
 .text-link {
-	font: 12px var(--mono);
+	font: var(--text-xs) var(--mono);
 	color: var(--muted);
 	transition: color 0.2s ease;
 }

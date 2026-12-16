@@ -69,6 +69,29 @@ export class NotificationRepository {
     return row!;
   }
 
+  /**
+   * Exactly-once notice.
+   *
+   * The caller supplies a DETERMINISTIC id derived from the facts the notice
+   * is about, so `ON CONFLICT (id) DO NOTHING` makes a repeated write a
+   * no-op. Returns the NEW row, or null when the notice already existed —
+   * that null is the "already sent" signal the funding sweep uses.
+   */
+  async createOnce(data: {
+    id: string;
+    topic: string;
+    payload: Record<string, unknown>;
+    agencyId?: string | null;
+  }): Promise<NotificationRow | null> {
+    return queryOne<NotificationRow>(
+      `INSERT INTO app.outbox (id, agency_id, topic, payload)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (id) DO NOTHING
+       RETURNING *`,
+      [data.id, data.agencyId ?? null, data.topic, JSON.stringify(data.payload)],
+    );
+  }
+
   async markDispatched(id: string): Promise<void> {
     await query("UPDATE app.outbox SET dispatched_at = NOW() WHERE id = $1", [id]);
   }

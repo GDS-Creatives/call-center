@@ -1,8 +1,9 @@
 import { query, queryOne } from "@/server/db";
 import { normalizeE164 } from "@/domain/phone";
 import { presenceFreshSql } from "@/lib/presence";
-import { effectiveBalanceSql } from "@/server/repositories/agency-wallets";
+import { effectiveBalanceSql } from "@/server/repositories/wallet-entries";
 import { findRoutableAgencyIds } from "@/server/repositories/campaign-assignments";
+import { fundingLockSql, isFundingLockEnforced } from "@/server/services/agent-funding-lock";
 
 export type PingRejectReason =
   | "unknown_campaign"
@@ -176,11 +177,11 @@ export async function findRoutableAgentId(input: {
     params.push(input.state);
     clauses.push(`AND (COALESCE(array_length(a.states, 1), 0) = 0 OR $2 = ANY(a.states))`);
   }
-  // Call-readiness gate (client Q2): EFFECTIVE balance (personal ledger +
-  // agency-pool allocation, P1.4) covers the price OR an active subscription
-  // with remaining allowance OR the agency-level postpaid bypass (mirrors
-  // routeCall — without it postpaid agents ping no_agent_available yet route
-  // fine). Unfunded agents are never ping targets.
+  // Call-readiness gate (client Q2): the agent's EFFECTIVE balance (single pot
+  // since Phase D2 — the agency pool is retired) covers the price OR an active
+  // subscription with remaining allowance OR the agency-level postpaid bypass
+  // (mirrors routeCall — without it postpaid agents ping no_agent_available yet
+  // route fine). Unfunded agents are never ping targets.
   params.push(input.priceCents);
   clauses.push(`AND (
       ${effectiveBalanceSql("a")} >= $${params.length}
@@ -204,26 +205,49 @@ export async function findRoutableAgentId(input: {
          WHERE c.agent_id = a.id
            AND c.state IN ('ringing','connecting','connected')
        )`;
-  const agent = await queryOne<{ id: string }>(
-    `SELECT a.id
-     FROM app.agents a
-     WHERE ($1::uuid[] IS NULL OR a.agency_id = ANY($1::uuid[]))
-       AND a.approval_status = 'approved'
-       AND a.availability = 'available'
-       AND ${presenceFreshSql("a")}
-       AND a.deleted_at IS NULL
-       ${clauses.join("\n       ")}
-       AND (
-         NOT EXISTS (SELECT 1 FROM app.agent_campaign_selections WHERE campaign_id = $${params.length + 1})
-         OR EXISTS (
-           SELECT 1 FROM app.agent_campaign_selections s
-           WHERE s.agent_id = a.id AND s.campaign_id = $${params.length + 1} AND s.is_live = true
-         )
-       )
-       ${busyClause}
-     ORDER BY a.priority ASC, a.last_assigned_at ASC NULLS FIRST
-     LIMIT 1`,
-    [...params, input.campaignId],
-  );
-  return agent?.id ?? null;
+  const sql = (withLock: boolean) => `
+    SELECT a.id
+    FROM app.agents a
+    WHERE ($1::uuid[] IS NULL OR a.agency_id = ANY($1::uuid[]))
+      AND a.approval_status = 'approved'
+      AND a.availability = 'available'
+      AND ${presenceFreshSql("a")}
+      AND a.deleted_at IS NULL
+      ${clauses.join("\n       ")}
+      ${
+        withLock
+          ? // D8: the funding lock is an INDEPENDENT hard exclusion, so it is
+            // NOT folded into the readiness gate above: a locked agent is
+            // dropped even with an active subscription or a postpaid agency.
+            // Same predicate, same SQL, as routeCall's candidate gate.
+            `AND NOT ${fundingLockSql("a")}`
+          : ""
+      }
+      AND (
+        NOT EXISTS (SELECT 1 FROM app.agent_campaign_selections WHERE campaign_id = $${params.length + 1})
+        OR EXISTS (
+          SELECT 1 FROM app.agent_campaign_selections s
+          WHERE s.agent_id = a.id AND s.campaign_id = $${params.length + 1} AND s.is_live = true
+        )
+      )
+      ${busyClause}
+    ORDER BY a.priority ASC, a.last_assigned_at ASC NULLS FIRST
+    LIMIT 1`;
+  const queryArgs = [...params, input.campaignId];
+  try {
+    // The lock clause references `app.agent_last_funding_at()` (migration
+    // 0092). When the migration has not been applied yet the query is retried
+    // WITHOUT the lock — a missing migration must never take the ping path
+    // down. The retry is logged, so the skew is visible.
+    const agent = await queryOne<{ id: string }>(sql(isFundingLockEnforced()), queryArgs);
+    return agent?.id ?? null;
+  } catch (e) {
+    const code = (e as { code?: string })?.code;
+    if (code !== "42883" && code !== "42P01") throw e;
+    console.warn(
+      "[ping] funding lock unavailable (migration 0092 not applied) — ping without the lock",
+    );
+    const agent = await queryOne<{ id: string }>(sql(false), queryArgs);
+    return agent?.id ?? null;
+  }
 }

@@ -138,14 +138,14 @@ function SupportInner() {
   const paginated = useMemo(() => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), [filtered, page]);
 
   const columns: Column<Ticket>[] = [
-    { key: "subject", header: "Subject", render: (t) => <span className="clickable" style={{ fontWeight: 500, cursor: "pointer" }} onClick={() => openTicket(t.id)}>{t.subject}</span> },
+    { key: "subject", header: "Subject", render: (t) => <span className="clickable u-font-weight-500 u-cursor-pointer" onClick={() => openTicket(t.id)}>{t.subject}</span> },
     { key: "status", header: "Status", render: (t) => <span className={`badge ${STATUS_COLORS[t.status] ?? ""}`}>{t.status}</span> },
     { key: "priority", header: "Priority", render: (t) => <span className={`badge ${PRIORITY_COLORS[t.priority] ?? ""}`}>{t.priority}</span> },
-    { key: "created_at", header: "Opened", render: (t) => <span className="text-mono-sm" style={{ whiteSpace: "nowrap" }}>{new Date(t.created_at).toLocaleDateString()}</span> },
-    { key: "actions", header: "", className: "actions-cell", render: (t) => <button className="btn btn-sm btn-secondary" style={{ whiteSpace: "nowrap" }} onClick={() => openTicket(t.id)}>Open</button> },
+    { key: "created_at", header: "Opened", render: (t) => <span className="text-mono-sm u-white-space-nowrap">{new Date(t.created_at).toLocaleDateString()}</span> },
+    { key: "actions", header: "", className: "actions-cell", render: (t) => <button className="btn btn-sm btn-secondary u-white-space-nowrap" onClick={() => openTicket(t.id)}>Open</button> },
   ];
 
-  if (loading) return <div className="dashboard-page"><div className="stack" style={{ gap: 12 }}>{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div></div>;
+  if (loading) return <div className="dashboard-page"><div className="stack u-gap-var-space-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div></div>;
 
   return (
     <div className="dashboard-page">
@@ -155,8 +155,8 @@ function SupportInner() {
           <h1>Support</h1>
         </div>
         <div className="search-bar">
-          <input className="input" type="search" placeholder="Search tickets..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} style={{ minWidth: 180 }} />
-          <select className="select" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} style={{ maxWidth: 150 }}>
+          <input className="input u-min-width-180px" type="search" placeholder="Search tickets..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+          <select className="select u-max-width-150px" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
             <option value="">All statuses</option>
             <option value="open">Open</option>
             <option value="in_progress">In progress</option>
@@ -168,23 +168,23 @@ function SupportInner() {
 
       <div className="card card--form">
         <h2>New Ticket</h2>
-        <p className="text-muted" style={{ fontSize: 11, marginTop: 2 }}>Describe your issue and set priority — our team will respond in the ticket thread.</p>
-        <div className="filter-bar filter-bar--plain" style={{ marginTop: "var(--space-3)", padding: 0, gap: "var(--space-3)" }}>
-          <input className="input" placeholder="What do you need help with?" value={subject} onChange={(e) => setSubject(e.target.value)} style={{ flex: 1 }} />
-          <select className="select" value={priority} onChange={(e) => setPriority(e.target.value)} style={{ maxWidth: 140 }}>
+        <p className="text-muted u-font-size-var-text-xs u-margin-top-2px">Describe your issue and set priority — our team will respond in the ticket thread.</p>
+        <div className="filter-bar filter-bar--plain u-margin-top-var-space-3 u-padding-0 u-gap-var-space-3">
+          <input className="input u-flex-1" placeholder="What do you need help with?" value={subject} onChange={(e) => setSubject(e.target.value)} />
+          <select className="select u-max-width-140px" value={priority} onChange={(e) => setPriority(e.target.value)}>
             <option value="low">Low</option>
             <option value="normal">Normal</option>
             <option value="high">High</option>
             <option value="urgent">Urgent</option>
           </select>
-          <button className="btn btn-primary btn-sm" onClick={createTicket} disabled={creating || !subject.trim()} style={{ height: 38, whiteSpace: "nowrap" }}>
+          <button className="btn btn-primary btn-sm u-height-38px u-white-space-nowrap" onClick={createTicket} disabled={creating || !subject.trim()}>
             {creating ? "Creating..." : "Submit"}
           </button>
         </div>
       </div>
 
-      <div className="split" style={{ gap: "1.5rem", alignItems: "flex-start", flexWrap: "wrap" } as React.CSSProperties}>
-        <div className="card" style={{ flex: 1, minWidth: 320, display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+      <div className="split u-gap-1-5rem u-align-items-flex-start u-flex-wrap-wrap">
+        <div className="card u-flex-1 u-min-width-320px u-display-flex u-flex-direction-column u-gap-var-space-3">
           <h2>My Tickets ({filtered.length})</h2>
           {filtered.length === 0 ? (
             <div className="empty-state"><p>{tickets.length === 0 ? "No tickets yet. Create one above and our team will respond." : `No tickets match "${debouncedQ}".`}</p></div>
@@ -204,22 +204,22 @@ function SupportInner() {
           )}
         </div>
         {active && (
-          <div className="card card--form" style={{ flex: 1, minWidth: 320 }}>
+          <div className="card card--form u-flex-1 u-min-width-320px">
             <h2>{active.subject}</h2>
-            <p className="text-mono-sm" style={{ color: "var(--muted)", fontSize: 11 }}>{active.status} · {active.priority} · {new Date(active.created_at).toLocaleString()}</p>
-            <div style={{ marginTop: "var(--space-1)", display: "flex", flexDirection: "column", gap: 8, maxHeight: 360, overflowY: "auto", paddingRight: 4 }}>
+            <p className="text-mono-sm u-color-var-muted u-font-size-var-text-xs">{active.status} · {active.priority} · {new Date(active.created_at).toLocaleString()}</p>
+            <div className="u-margin-top-var-space-1 u-display-flex u-flex-direction-column u-gap-var-space-2 u-max-height-360px u-overflow-y-auto u-padding-right-var-space-1">
               {(active.replies ?? []).map((r) => (
-                <div key={r.id} style={{ background: "var(--panel)", border: "1px solid var(--line)", borderRadius: 8, padding: "8px 10px" }}>
-                  <p style={{ fontSize: 12 }}>{r.body}</p>
-                  <small className="text-mono-sm" style={{ fontSize: 10, color: "var(--muted)" }}>{new Date(r.created_at).toLocaleString()}</small>
+                <div key={r.id} className="u-background-var-panel u-border-1px-solid-var-line u-border-radius-8px u-padding-8px-10px">
+                  <p className="u-font-size-var-text-xs">{r.body}</p>
+                  <small className="text-mono-sm u-font-size-var-text-xs u-color-var-muted">{new Date(r.created_at).toLocaleString()}</small>
                 </div>
               ))}
-              {(active.replies ?? []).length === 0 && <p className="text-muted" style={{ fontSize: 11 }}>No replies yet.</p>}
+              {(active.replies ?? []).length === 0 && <p className="text-muted u-font-size-var-text-xs">No replies yet.</p>}
             </div>
-            <div style={{ display: "flex", gap: 8, marginTop: "var(--space-2)" }}>
-              <input className="input" placeholder="Write a reply..." value={replyText} onChange={(e) => setReplyText(e.target.value)} style={{ flex: 1 }} />
-              <button className="btn btn-primary btn-sm" onClick={sendReply} disabled={replying || !replyText.trim()} style={{ whiteSpace: "nowrap", height: 38 }}>{replying ? "..." : "Reply"}</button>
-              <button className="btn btn-ghost btn-sm" style={{ whiteSpace: "nowrap", height: 38 }} onClick={() => setActive(null)}>Close</button>
+            <div className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-2">
+              <input className="input u-flex-1" placeholder="Write a reply..." value={replyText} onChange={(e) => setReplyText(e.target.value)} />
+              <button className="btn btn-primary btn-sm u-white-space-nowrap u-height-38px" onClick={sendReply} disabled={replying || !replyText.trim()}>{replying ? "..." : "Reply"}</button>
+              <button className="btn btn-ghost btn-sm u-white-space-nowrap u-height-38px" onClick={() => setActive(null)}>Close</button>
             </div>
           </div>
         )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { showToast } from "@/lib/use-toast";
@@ -222,14 +223,14 @@ export default function AgentDetailPage() {
 
   if (loading) return (
     <div className="dashboard-page">
-      <div className="stack" style={{ gap: 12 }}>{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+      <div className="stack u-gap-var-space-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
     </div>
   );
 
   if (!agent) return (
     <div className="dashboard-page">
       <div className="dashboard-page-header"><h1>Agent not found</h1></div>
-      <p className="text-muted" style={{ fontSize: 13 }}>
+      <p className="text-muted u-font-size-var-text-xs">
         {notFound
           ? "This agent no longer exists or you don't have access to it. It may have been deleted."
           : "Could not load this agent."}
@@ -249,44 +250,42 @@ export default function AgentDetailPage() {
       </div>
 
       <div className="split" style={{ "--gap": "2rem" } as React.CSSProperties}>
-        <div className="stack" style={{ flex: 1, gap: "var(--space-5)" }}>
-          <section className="card" style={{ padding: "var(--space-6)" }}>
-            <h2 style={{ font: "500 18px var(--serif)", margin: "0 0 var(--space-4)", letterSpacing: "-0.03em" }}>Profile</h2>
+        <div className="stack u-flex-1 u-gap-var-space-5">
+          <section className="card u-padding-var-space-6">
+            <h2 className="u-font-500-18px-var-serif u-margin-0-0-var-space-4 u-letter-spacing-0-03em">Profile</h2>
             <dl className="data-list">
               <dt>Name</dt><dd>{agent.user_name || "—"}</dd>
               <dt>Email</dt><dd className="text-mono-sm">{agent.user_email || "—"}</dd>
               {/* Membership — internal, hidden from admin view (use DB for debugging) */}
               <dt>Priority</dt><dd className="text-mono-sm">{agent.priority}</dd>
-              <dt style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>NPN <span title="National Producer Number — 8-10 digit insurance license ID, used to verify agent licensing. Leave blank if not licensed yet." aria-label="What is NPN?" style={{ display: "inline-grid", placeItems: "center", width: 16, height: 16, borderRadius: "50%", border: "1px solid var(--line)", color: "var(--muted)", fontSize: 10, lineHeight: 1, cursor: "help" }}>?</span></dt>
+              <dt className="u-display-inline-flex u-align-items-center u-gap-6px">NPN <span title="National Producer Number — 8-10 digit insurance license ID, used to verify agent licensing. Leave blank if not licensed yet." aria-label="What is NPN?" style={{ display: "inline-grid", placeItems: "center", width: 16, height: 16, borderRadius: "50%", border: "1px solid var(--line)", color: "var(--muted)", fontSize: 13, lineHeight: 1, cursor: "help" }}>?</span></dt>
               <dd>
-                <div className="stack-h" style={{ gap: 8, alignItems: "center" }}>
+                <div className="stack-h u-gap-var-space-2 u-align-items-center">
                   <input
-                    className="input"
+                    className="input u-max-width-200px u-font-size-var-text-xs u-padding-8px-12px u-min-height-38px"
                     value={npn}
                     onChange={(e) => setNpn(e.target.value)}
                     placeholder="e.g. 12345678"
                     title="National Producer Number"
-                    style={{ maxWidth: 200, fontSize: 13, padding: "8px 12px", minHeight: 38 }}
                   />
                   <button className="btn btn-sm btn-secondary" onClick={saveNpn}>Save</button>
                 </div>
-                <span className="text-muted" style={{ fontSize: 10, marginTop: 4, display: "block" }}>National Producer Number — leave blank if not licensed yet.</span>
+                <span className="text-muted u-font-size-var-text-xs u-margin-top-var-space-1 u-display-block">National Producer Number — leave blank if not licensed yet.</span>
               </dd>
               <dt>Software Access</dt>
               <dd>
-                <div className="stack-h" style={{ gap: 8, alignItems: "center" }}>
+                <div className="stack-h u-gap-var-space-2 u-align-items-center">
                   <span className="text-mono-sm">$</span>
                   <input
-                    className="input"
+                    className="input u-max-width-140px u-font-size-var-text-xs u-padding-8px-12px u-min-height-38px"
                     type="number"
                     min="0"
                     step="0.01"
                     value={softwareFee}
                     onChange={(e) => setSoftwareFee(e.target.value)}
                     placeholder="50.00"
-                    style={{ maxWidth: 140, fontSize: 13, padding: "8px 12px", minHeight: 38 }}
                   />
-                  <span className="text-muted" style={{ fontSize: 10 }}>/month (prepaid)</span>
+                  <span className="text-muted u-font-size-var-text-xs">/month (prepaid)</span>
                   <button className="btn btn-sm btn-secondary" onClick={saveSoftwareFee}>Save</button>
                 </div>
               </dd>
@@ -294,13 +293,13 @@ export default function AgentDetailPage() {
             </dl>
           </section>
 
-          <section className="card" style={{ padding: "var(--space-6)" }}>
-            <h2 style={{ font: "500 18px var(--serif)", margin: "0 0 var(--space-4)", letterSpacing: "-0.03em" }}>Approval</h2>
-            <div className="stack" style={{ gap: 8 }}>
+          <section className="card u-padding-var-space-6">
+            <h2 className="u-font-500-18px-var-serif u-margin-0-0-var-space-4 u-letter-spacing-0-03em">Approval</h2>
+            <div className="stack u-gap-var-space-2">
               <span className={`badge${agent.approval_status === "approved" ? " badge-success" : ""}${agent.approval_status === "rejected" ? " badge-danger" : ""}${agent.approval_status === "suspended" ? " badge-warning" : ""}`}>
                 {agent.approval_status}
               </span>
-              <div className="split" style={{ gap: 8 } as React.CSSProperties}>
+              <div className="split u-gap-var-space-2">
                 {agent.approval_status !== "approved" && <button className="btn btn-primary" onClick={() => updateApproval("approved")}>Approve</button>}
                 {agent.approval_status !== "rejected" && <button className="btn btn-secondary" onClick={() => updateApproval("rejected")}>Reject</button>}
                 {agent.approval_status === "approved" && <button className="btn btn-secondary" onClick={() => updateApproval("suspended")}>Suspend</button>}
@@ -308,38 +307,38 @@ export default function AgentDetailPage() {
             </div>
           </section>
 
-          <section className="card" style={{ padding: "var(--space-6)" }}>
-            <h2 style={{ font: "500 18px var(--serif)", margin: "0 0 var(--space-4)", letterSpacing: "-0.03em" }}>Availability</h2>
-            <div className="stack" style={{ gap: 8 }}>
+          <section className="card u-padding-var-space-6">
+            <h2 className="u-font-500-18px-var-serif u-margin-0-0-var-space-4 u-letter-spacing-0-03em">Availability</h2>
+            <div className="stack u-gap-var-space-2">
               <span className="badge">{agent.availability}</span>
             </div>
           </section>
         </div>
 
-        <div className="stack" style={{ flex: 2, gap: "var(--space-5)" }}>
-          <section className="card" style={{ padding: "var(--space-6)" }}>
-            <div className="split" style={{ alignItems: "center", marginBottom: "var(--space-4)" } as React.CSSProperties}>
-              <h2 style={{ font: "500 18px var(--serif)", margin: 0, letterSpacing: "-0.03em" }}>Capabilities</h2>
+        <div className="stack u-flex-2 u-gap-var-space-5">
+          <section className="card u-padding-var-space-6">
+            <div className="split u-align-items-center u-margin-bottom-var-space-4">
+              <h2 className="u-font-500-18px-var-serif u-margin-0 u-letter-spacing-0-03em">Capabilities</h2>
               {!editingSkills && (
                 <button className="btn btn-sm btn-secondary" onClick={() => { setSkillsDraft([...agent.skills]); setEditingSkills(true); }}>Edit skills</button>
               )}
             </div>
             {editingSkills ? (
-              <div className="stack" style={{ gap: "var(--space-3)" }}>
-                <div className="stack-h" style={{ gap: 6, flexWrap: "wrap" }}>
+              <div className="stack u-gap-var-space-3">
+                <div className="stack-h u-gap-6px u-flex-wrap-wrap">
                   {SKILL_OPTIONS.map((s) => (
                     <button
                       key={s}
                       type="button"
                       className={skillsDraft.includes(s) ? "badge badge-success" : "badge"}
                       onClick={() => toggleSkill(s)}
-                      style={{ cursor: "pointer", border: 0, fontFamily: "var(--mono)", fontSize: 10 }}
+                      style={{ cursor: "pointer", border: 0, fontFamily: "var(--mono)", fontSize: 13 }}
                     >
                       {s}
                     </button>
                   ))}
                 </div>
-                <div className="split" style={{ gap: 8 } as React.CSSProperties}>
+                <div className="split u-gap-var-space-2">
                   <button className="btn btn-primary btn-sm" onClick={saveSkills}>Save</button>
                   <button className="btn btn-secondary btn-sm" onClick={() => setEditingSkills(false)}>Cancel</button>
                 </div>
@@ -354,18 +353,18 @@ export default function AgentDetailPage() {
             )}
           </section>
 
-          <section className="card" style={{ padding: "var(--space-6)", borderColor: agent.endpoint_types?.includes("webrtc") ? "rgba(70,95,87,0.3)" : "var(--line)" }}>
-            <div className="split" style={{ alignItems: "center", marginBottom: "var(--space-4)" } as React.CSSProperties}>
-              <h2 style={{ font: "500 18px var(--serif)", margin: 0, letterSpacing: "-0.03em" }}>Endpoint Configuration</h2>
+          <section className="card" style={{ padding: "var(--space-6)", borderColor: agent.endpoint_types?.includes("webrtc") ? UI_COLORS.value_ax02uo : "var(--line)" }}>
+            <div className="split u-align-items-center u-margin-bottom-var-space-4">
+              <h2 className="u-font-500-18px-var-serif u-margin-0 u-letter-spacing-0-03em">Endpoint Configuration</h2>
               {!editingEndpoint ? (
                 <button className="btn btn-sm btn-secondary" onClick={() => { setEndpointDraft([...(agent.endpoint_types ?? [])]); setForwardingDraft(agent.forwarding_number ?? ""); setEditingEndpoint(true); }}>Edit</button>
               ) : null}
             </div>
             {editingEndpoint ? (
-              <div className="stack" style={{ gap: "var(--space-4)" }}>
+              <div className="stack u-gap-var-space-4">
                 <div>
-                  <p className="text-muted" style={{ fontSize: 11, margin: "0 0 8px", fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase" }}>How will this agent receive calls?</p>
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <p className="text-muted u-font-size-var-text-xs u-margin-0-0-8px u-font-weight-600 u-letter-spacing-0-06em u-text-transform-uppercase">How will this agent receive calls?</p>
+                  <div className="u-display-flex u-gap-var-space-2 u-flex-wrap-wrap">
                     {[
                       { id: "webrtc", label: "WebRTC", desc: "Browser softphone (recommended)" },
                       { id: "pstn", label: "PSTN", desc: "Forward to phone number" },
@@ -377,31 +376,31 @@ export default function AgentDetailPage() {
                         style={{
                           flex: 1, minWidth: 160, textAlign: "left", padding: "12px 14px", borderRadius: 10,
                           border: endpointDraft.includes(ep.id) ? "1.5px solid var(--acid)" : "1px solid var(--line)",
-                          background: endpointDraft.includes(ep.id) ? "rgba(70,95,87,0.12)" : "rgba(255,255,255,0.02)",
+                          background: endpointDraft.includes(ep.id) ? UI_COLORS.value_gqhs8e : UI_COLORS.value_8ufu1l,
                           cursor: "pointer",
                         }}
                       >
-                        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                          <span style={{ width: 16, height: 16, borderRadius: 4, border: "1.5px solid var(--line)", background: endpointDraft.includes(ep.id) ? "var(--acid)" : "transparent", display: "grid", placeItems: "center", fontSize: 11, color: "#0a0a0a" }}>{endpointDraft.includes(ep.id) ? "✓" : ""}</span>
-                          <strong style={{ fontSize: 13 }}>{ep.label}</strong>
+                        <div className="u-display-flex u-align-items-center u-gap-var-space-2 u-margin-bottom-var-space-1">
+                          <span style={{ width: 16, height: 16, borderRadius: 4, border: "1.5px solid var(--line)", background: endpointDraft.includes(ep.id) ? "var(--acid)" : "transparent", display: "grid", placeItems: "center", fontSize: 13, color: UI_COLORS.value_ualwzu }}>{endpointDraft.includes(ep.id) ? "✓" : ""}</span>
+                          <strong className="u-font-size-var-text-xs">{ep.label}</strong>
                         </div>
-                        <span className="text-muted" style={{ fontSize: 11 }}>{ep.desc}</span>
+                        <span className="text-muted u-font-size-var-text-xs">{ep.desc}</span>
                       </button>
                     ))}
                   </div>
-                  {endpointDraft.length === 0 && <p style={{ fontSize: 11, color: "#e89b79", marginTop: 8 }}>Select at least one endpoint.</p>}
+                  {endpointDraft.length === 0 && <p style={{ fontSize: 13, color: UI_COLORS.dangerText, marginTop: 8 }}>Select at least one endpoint.</p>}
                 </div>
                 {endpointDraft.includes("pstn") && (
                   <div>
-                    <label className="text-mono-sm" style={{ fontSize: 11, fontWeight: 600, display: "block", marginBottom: 6 }}>Forwarding number (E.164) *</label>
-                    <input className="input" value={forwardingDraft} onChange={(e) => setForwardingDraft(e.target.value)} placeholder="+15551234567" style={{ maxWidth: 260 }} />
-                    <p className="text-muted" style={{ fontSize: 10, marginTop: 4 }}>Required for PSTN. Calls will be forwarded via Telnyx when browser is unavailable.</p>
+                    <label className="text-mono-sm u-font-size-var-text-xs u-font-weight-600 u-display-block u-margin-bottom-6px">Forwarding number (E.164) *</label>
+                    <input className="input u-max-width-260px" value={forwardingDraft} onChange={(e) => setForwardingDraft(e.target.value)} placeholder="+15551234567" />
+                    <p className="text-muted u-font-size-var-text-xs u-margin-top-var-space-1">Required for PSTN. Calls will be forwarded via Telnyx when browser is unavailable.</p>
                   </div>
                 )}
                 {endpointDraft.includes("webrtc") && (
-                  <p className="text-muted" style={{ fontSize: 11, margin: 0, padding: "8px 10px", background: "rgba(70,95,87,0.08)", borderRadius: 8, border: "1px solid rgba(70,95,87,0.2)" }}>WebRTC enables in-browser calling. Agent will show “WebRTC Connected” when SIP credentials are valid. Needs <span className="text-mono-sm">TELNYX_WEBRTC_*</span> on server.</p>
+                  <p className="text-muted" style={{ fontSize: 13, margin: 0, padding: "8px 10px", background: UI_COLORS.value_gqhrmv, borderRadius: 8, border: UI_COLORS.value_7sjctv }}>WebRTC enables in-browser calling. Agent will show “WebRTC Connected” when SIP credentials are valid. Needs <span className="text-mono-sm">TELNYX_WEBRTC_*</span> on server.</p>
                 )}
-                <div style={{ display: "flex", gap: 8 }}>
+                <div className="u-display-flex u-gap-var-space-2">
                   <button className="btn btn-primary btn-sm" onClick={saveEndpoint} disabled={savingEndpoint}>{savingEndpoint ? "Saving..." : "Save endpoint"}</button>
                   <button className="btn btn-secondary btn-sm" onClick={() => setEditingEndpoint(false)}>Cancel</button>
                 </div>
@@ -410,52 +409,52 @@ export default function AgentDetailPage() {
               <dl className="data-list">
                 <dt>Endpoints</dt>
                 <dd>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                  <div className="u-display-flex u-gap-6px u-flex-wrap-wrap u-align-items-center">
                     {agent.endpoint_types?.length ? agent.endpoint_types.map((ep) => (
-                      <span key={ep} className={`badge ${ep === "webrtc" ? "badge-success" : "badge-info"}`} style={{ textTransform: "uppercase", fontSize: 11 }}>{ep}</span>
+                      <span key={ep} className={`badge ${ep === "webrtc" ? "badge-success" : "badge-info"}`} style={{ textTransform: "uppercase", fontSize: 13 }}>{ep}</span>
                     )) : <span className="badge badge-warning">None — agent cannot receive calls</span>}
                   </div>
-                  {(!agent.endpoint_types || agent.endpoint_types.length === 0) && <p style={{ fontSize: 11, color: "#e89b79", margin: "6px 0 0" }}>Configure at least one endpoint to enable routing.</p>}
+                  {(!agent.endpoint_types || agent.endpoint_types.length === 0) && <p style={{ fontSize: 13, color: UI_COLORS.dangerText, margin: "6px 0 0" }}>Configure at least one endpoint to enable routing.</p>}
                 </dd>
                 <dt>Forwarding</dt><dd className="text-mono-sm">{agent.forwarding_number ?? "—"}</dd>
-                <dt>Status</dt><dd className="text-mono-sm" style={{ fontSize: 11 }}>{agent.endpoint_types?.includes("webrtc") && !agent.endpoint_types?.includes("pstn") ? "Browser only" : agent.endpoint_types?.includes("pstn") && !agent.endpoint_types?.includes("webrtc") ? "Phone forward only" : agent.endpoint_types?.includes("webrtc") && agent.endpoint_types?.includes("pstn") ? "Hybrid (browser + PSTN fallback)" : "Not configured"}</dd>
+                <dt>Status</dt><dd className="text-mono-sm u-font-size-var-text-xs">{agent.endpoint_types?.includes("webrtc") && !agent.endpoint_types?.includes("pstn") ? "Browser only" : agent.endpoint_types?.includes("pstn") && !agent.endpoint_types?.includes("webrtc") ? "Phone forward only" : agent.endpoint_types?.includes("webrtc") && agent.endpoint_types?.includes("pstn") ? "Hybrid (browser + PSTN fallback)" : "Not configured"}</dd>
               </dl>
             )}
           </section>
 
-          <section className="card" style={{ padding: "var(--space-6)" }}>
-            <div className="split" style={{ alignItems: "center", marginBottom: "var(--space-4)" } as React.CSSProperties}>
-              <h2 style={{ font: "500 18px var(--serif)", margin: 0, letterSpacing: "-0.03em" }}>Licensed States</h2>
+          <section className="card u-padding-var-space-6">
+            <div className="split u-align-items-center u-margin-bottom-var-space-4">
+              <h2 className="u-font-500-18px-var-serif u-margin-0 u-letter-spacing-0-03em">Licensed States</h2>
               {!editingStates && (
                 <button className="btn btn-sm btn-secondary" onClick={() => { setStatesDraft([...(agent.states ?? [])]); setEditingStates(true); }}>Edit states</button>
               )}
             </div>
             {editingStates ? (
-              <div className="stack" style={{ gap: "var(--space-3)" }}>
-                <p className="text-muted" style={{ fontSize: 12, margin: 0 }}>Select licensed states (50 + DC). Used for state-wise routing — only calls from these states will route to this agent. Leave empty for “any”.</p>
-                <div style={{ display: "flex", gap: 7, flexWrap: "wrap", maxHeight: 240, overflowY: "auto", padding: 8, border: "1px solid var(--line)", borderRadius: 10 }}>
+              <div className="stack u-gap-var-space-3">
+                <p className="text-muted u-font-size-var-text-xs u-margin-0">Select licensed states (50 + DC). Used for state-wise routing — only calls from these states will route to this agent. Leave empty for “any”.</p>
+                <div className="u-display-flex u-gap-7px u-flex-wrap-wrap u-max-height-240px u-overflow-y-auto u-padding-var-space-2 u-border-1px-solid-var-line u-border-radius-var-radius-input">
                   {US_STATES.map((s) => (
                     <button
                       key={s.code}
                       type="button"
                       className={statesDraft.includes(s.code) ? "badge badge-success" : "badge"}
                       onClick={() => toggleState(s.code)}
-                      style={{ cursor: "pointer", border: 0, fontFamily: "var(--mono)", fontSize: 12, padding: "6px 10px" }}
+                      style={{ cursor: "pointer", border: 0, fontFamily: "var(--mono)", fontSize: 13, padding: "6px 10px" }}
                       title={s.name}
                     >
                       {s.code}
                     </button>
                   ))}
                 </div>
-                <div style={{ display: "flex", gap: 8 }}>
+                <div className="u-display-flex u-gap-var-space-2">
                   <button className="btn btn-primary btn-sm" onClick={saveStates} disabled={savingStates}>{savingStates ? "Saving..." : "Save states"}</button>
                   <button className="btn btn-secondary btn-sm" onClick={() => setEditingStates(false)}>Cancel</button>
                   {statesDraft.length > 0 && <button className="btn btn-ghost btn-sm" onClick={() => setStatesDraft([])}>Clear all</button>}
                 </div>
               </div>
             ) : (
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {agent.states?.length ? agent.states.map((c) => <span key={c} className="badge badge-info" style={{ fontSize: 12, padding: "6px 10px" }}>{c}</span>) : <span className="text-mono-sm" style={{ fontSize: 13 }}>Any state (no restriction)</span>}
+              <div className="u-display-flex u-gap-var-space-2 u-flex-wrap-wrap">
+                {agent.states?.length ? agent.states.map((c) => <span key={c} className="badge badge-info u-font-size-var-text-xs u-padding-6px-10px">{c}</span>) : <span className="text-mono-sm u-font-size-var-text-xs">Any state (no restriction)</span>}
               </div>
             )}
           </section>
