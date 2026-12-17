@@ -1,7 +1,7 @@
 import { toNextJsHandler } from "better-auth/next-js";
 import { auth, authConfigurationPresent } from "@/server/auth";
 import { createRateLimiter, clientIp } from "@/server/rate-limit";
-import { logAccessInBackground } from "@/server/services/access-log";
+import { scheduleAccessLog } from "@/server/services/access-log";
 
 const handler = toNextJsHandler(auth.handler);
 const unavailable = () => Response.json({ error: "Authentication service is not configured" }, { status: 503 });
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
 
   if (!(await authLimiter(clientIp(request)))) {
     if (loginRequest) {
-      logAccessInBackground({
+      scheduleAccessLog({
         request,
         event: "login_failure",
         status: 429,
@@ -65,7 +65,7 @@ export async function POST(request: Request) {
     const response = await handler.POST(request);
     if (loginRequest) {
       const outcome = await readLoginOutcome(response);
-      logAccessInBackground({
+      scheduleAccessLog({
         request,
         event: outcome.failed ? "login_failure" : "login_success",
         actor: { userId: outcome.userId },
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
     return response;
   } catch (error) {
     if (loginRequest) {
-      logAccessInBackground({
+      scheduleAccessLog({
         request,
         event: "login_failure",
         status: 500,

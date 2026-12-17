@@ -3,7 +3,7 @@ import { AppError, AuthError, ForbiddenError } from "./errors";
 import type { Role, Resource, Action } from "./services/permission-data";
 import { hasPermission } from "./services/permission-data";
 import { query, queryOne } from "./db";
-import { accessActorFromContext, logAccessInBackground } from "./services/access-log";
+import { accessActorFromContext, scheduleAccessLog } from "./services/access-log";
 
 // Simple in-memory auth cache with TTL
 const authCache = new Map<string, { ctx: AuthContext; expiry: number }>();
@@ -266,8 +266,10 @@ export function apiHandler(handler: ApiHandler, options: ApiHandlerOptions = {})
 
     // This is the API surface where the FINAL status and duration are known.
     // The evidence write is fire-and-forget: a slow or failed log insert must
-    // never delay or break the request it describes.
-    logAccessInBackground({
+    // never delay or break the request it describes. It is scheduled through
+    // `after()`, the lifecycle hook Next.js 16 documents for Route Handlers,
+    // so the invocation stays alive until the write settles.
+    scheduleAccessLog({
       request: req,
       event: "request",
       actor: accessActorFromContext(authCtx),

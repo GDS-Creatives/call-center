@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { after } from "next/server";
 import { clientIpDetails } from "@/server/rate-limit";
 import {
   appendAccessLog,
@@ -72,10 +73,10 @@ export interface LogAccessInput {
   /** The final response duration in milliseconds, when the call site knows it. */
   durationMs?: number | null;
   /**
-   * An optional raw device fingerprint. It is hashed before persistence and
-   * is never written to the evidence row.
+   * An optional first-party device id (the raw cookie value). It is HMACed
+   * before persistence; the raw value is never written to the evidence row.
    */
-  deviceFingerprint?: string | null;
+  deviceId?: string | null;
 }
 
 const STATIC_ASSET_EXTENSION =
@@ -91,27 +92,109 @@ export function isStaticAssetPath(pathname: string): boolean {
   );
 }
 
-/** Hash a raw device fingerprint before it can reach the evidence table. */
-export function hashDeviceFingerprint(raw: string): string {
-  return crypto.createHash("sha256").update(raw.trim(), "utf8").digest("hex");
+/**
+ * THE FIRST-PARTY DEVICE IDENTIFIER.
+ *
+ * The cookie holds 128 bits of cryptographic randomness that WE generate and
+ * the browser keeps. It is not derived from the request, so it cannot be
+ * guessed, enumerated or reconstructed from what the browser happens to
+ * advertise.
+ */
+export const DEVICE_ID_COOKIE = "cc_device_id";
+
+/** 32 hex characters = 128 bits. Anything else is not one of ours. */
+const DEVICE_ID_PATTERN = /^[0-9a-f]{32}$/;
+
+/** A fresh device identifier for a browser we have not seen before. */
+export function newDeviceId(): string {
+  return crypto.randomBytes(16).toString("hex");
+}
+
+/** The device id carried by the request, when it is one of ours. */
+export function deviceIdFromRequest(request: Request): string | null {
+  const cookie = request.headers.get("cookie");
+  if (!cookie) return null;
+  for (const part of cookie.split(";")) {
+    const index = part.indexOf("=");
+    if (index < 0) continue;
+    const name = part.slice(0, index).trim();
+    if (name !== DEVICE_ID_COOKIE) continue;
+    const value = decodeURIComponent(part.slice(index + 1).trim()).toLowerCase();
+    return DEVICE_ID_PATTERN.test(value) ? value : null;
+  }
+  return null;
 }
 
 /**
- * Derive a coarse browser fingerprint when the call site has no stronger
- * device identifier. Only a hash is returned; the source headers are never
- * used as a fingerprint value.
+ * The HMAC key for the device fingerprint.
+ *
+ * `DEVICE_FINGERPRINT_SECRET` is a SERVER secret — it never leaves the
+ * server, and it is what makes the stored value useless to anyone who
+ * obtains a copy of the evidence table.
  */
-export function deviceFingerprintFromHeaders(headers: Headers): string | null {
-  const source = [
-    headers.get("user-agent") ?? "",
-    headers.get("accept-language") ?? "",
-    headers.get("sec-ch-ua-platform") ?? "",
-  ]
-    .map((part) => part.trim().toLowerCase())
-    .join("\n");
+function deviceFingerprintSecret(): string | null {
+  const secret = process.env.DEVICE_FINGERPRINT_SECRET?.trim();
+  return secret && secret.length >= 16 ? secret : null;
+}
 
-  if (!source.trim()) return null;
-  return hashDeviceFingerprint(source);
+let warnedAboutMissingSecret = false;
+
+/**
+ * The stored device fingerprint: an HMAC of the first-party device id.
+ *
+ * WHY AN HMAC AND NOT A HASH
+ * --------------------------
+ * A plain hash of a high-entropy id would still be a stable, globally
+ * correlatable identifier: anyone holding a copy of the evidence table could
+ * group every row that came from the same browser. An HMAC with a server
+ * secret makes the stored value meaningless outside this deployment.
+ *
+ * WHY THE HEADER-DERIVED FINGERPRINT IS GONE
+ * -------------------------------------------
+ * An earlier version hashed `user-agent` + `accept-language` +
+ * `sec-ch-ua-platform`. That is a COHORT identifier, not a device
+ * identifier: every Chrome-on-Windows English browser produces the same
+ * value, so "the same fingerprint across several agents" would have flagged
+ * ordinary unrelated users as sharing a device. It was also unsalted, so the
+ * small input space was enumerable by dictionary attack. The header-derived
+ * value is therefore NOT stored. The raw user agent is still recorded in its
+ * own column, so a human reviewer can see the browser profile without the
+ * table carrying a machine-wide pseudo-identifier.
+ *
+ * WHEN THE SECRET IS MISSING
+ * --------------------------
+ * No fingerprint is stored at all. A wrong fingerprint is worse than none:
+ * it would make E4's shared-device signal fire on unrelated users. The
+ * warning is emitted once so the misconfiguration is visible.
+ */
+export function deviceFingerprintFor(deviceId: string | null): string | null {
+  if (!deviceId) return null;
+  const secret = deviceFingerprintSecret();
+  if (!secret) {
+    if (!warnedAboutMissingSecret) {
+      warnedAboutMissingSecret = true;
+      console.warn(
+        "[access-log] DEVICE_FINGERPRINT_SECRET is not configured — no device fingerprint is stored. " +
+          "The shared-device signal stays OFF until a server secret is set.",
+      );
+    }
+    return null;
+  }
+  return crypto.createHmac("sha256", secret).update(deviceId.trim().toLowerCase()).digest("hex");
+}
+
+/**
+ * The fingerprint for a request: the HMAC of its first-party device id.
+ *
+ * An explicit `deviceId` wins over the cookie (a caller that already knows
+ * the device id does not need to re-read it).
+ */
+export function deviceFingerprintForRequest(
+  request: Request,
+  explicitDeviceId?: string | null,
+): string | null {
+  const deviceId = explicitDeviceId?.trim() || deviceIdFromRequest(request) || null;
+  return deviceFingerprintFor(deviceId);
 }
 
 function requestPath(request: Request): string {
@@ -133,6 +216,33 @@ export function logAccessInBackground(input: LogAccessInput): void {
   void logAccess(input).catch((error) => {
     console.warn("[access-log] evidence write failed:", String(error).slice(0, 200));
   });
+}
+
+/**
+ * Schedule the evidence write so it runs AFTER the response is sent.
+ *
+ * Next.js 16 documents two lifecycle hooks for exactly this: `after()` in
+ * Route Handlers and `event.waitUntil()` in the Proxy. A DETACHED PROMISE
+ * is not enough — on a serverless runtime the invocation can be frozen the
+ * moment the response completes, so the write would be dropped half the
+ * time.
+ *
+ * `after()` throws when it is called outside a request scope (a unit test, a
+ * script, a worker). The fallback keeps the evidence attempted rather than
+ * turning the logging into a crash — and the failure stays visible.
+ */
+export function scheduleAccessLog(input: LogAccessInput): void {
+  const work = () =>
+    logAccess(input).catch((error) => {
+      console.warn("[access-log] evidence write failed:", String(error).slice(0, 200));
+    });
+
+  try {
+    after(work);
+  } catch {
+    // Outside a Next request scope: fall back to a detached promise.
+    void work();
+  }
 }
 
 /**
@@ -158,10 +268,7 @@ export async function logAccess(input: LogAccessInput): Promise<AccessLogRow | n
   const ipTrusted = ipDetails.trusted && resolvedIp !== null;
 
   const actor = input.actor ?? {};
-  const rawFingerprint = input.deviceFingerprint?.trim() || "";
-  const deviceFingerprint = rawFingerprint
-    ? hashDeviceFingerprint(rawFingerprint)
-    : deviceFingerprintFromHeaders(input.request.headers);
+  const deviceFingerprint = deviceFingerprintForRequest(input.request, input.deviceId);
 
   return appendAccessLog({
     userId: actor.userId ?? null,

@@ -124,13 +124,26 @@ function clientIpCandidates(request: Request): ClientIpCandidate[] {
  * The source is still returned when the value was ignored, so the audit
  * trail can distinguish "no proxy header" from "an untrusted header was
  * present".
+ *
+ * THE CONFIGURED HEADER WINS. The candidate whose source IS the configured
+ * header is preferred over any other candidate that happens to be present.
+ * Otherwise a request carrying BOTH `x-forwarded-for` (unconfigured) and
+ * `x-real-ip` (configured) would resolve to the unconfigured one and the
+ * evidence would be lost — never forged, just missing. When the configured
+ * header is absent the fallback is unchanged: the first non-empty candidate
+ * is reported as an UNTRUSTED source, so the trail can show that an
+ * unconfigured header was present.
  */
 export function clientIpDetails(request: Request): ClientIpDetails {
   const candidates = clientIpCandidates(request);
-  const candidate = candidates.find((entry) => entry.value !== null);
-  if (!candidate) return { ip: "unknown", source: "unknown", trusted: false };
-
   const trustedHeader = process.env.TRUSTED_PROXY_HEADER?.trim().toLowerCase() ?? "";
+
+  const configured = trustedHeader
+    ? candidates.find((entry) => entry.source === trustedHeader && entry.value !== null)
+    : undefined;
+  const candidate = configured ?? candidates.find((entry) => entry.value !== null);
+
+  if (!candidate) return { ip: "unknown", source: "unknown", trusted: false };
   if (trustedHeader !== candidate.source) {
     return { ip: "unknown", source: candidate.source, trusted: false };
   }

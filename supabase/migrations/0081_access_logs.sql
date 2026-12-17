@@ -220,3 +220,49 @@ drop trigger if exists access_logs_no_truncate_trg on app.access_logs;
 create trigger access_logs_no_truncate_trg
   before truncate on app.access_logs
   for each statement execute function app.access_logs_no_truncate();
+
+-- ---------------------------------------------------------------------------
+-- 7. The SAME guard on every partition.
+--
+-- FILE CORRECTION AFTER APPLY (2026-12-17)
+-- ------------------------------------------
+-- An independent review found that a statement trigger on a PARTITIONED
+-- parent is NOT inherited by its partitions. PostgreSQL clones ROW triggers
+-- to a new partition, but a statement-level trigger is created only on the
+-- table it names. So `TRUNCATE app.access_logs_2027_03` — a direct
+-- truncation of one partition — bypassed the guard entirely, while every
+-- check against the parent still looked healthy.
+--
+-- The guard is therefore installed on every partition as well as on the
+-- parent. The partition set is read from the catalog rather than hardcoded,
+-- so this covers the partitions created here AND any partition E5's
+-- maintenance worker creates later (E5 must apply the same guard when it
+-- creates a partition).
+--
+-- This block is idempotent: re-running this file repairs the live database.
+-- ---------------------------------------------------------------------------
+do $$
+declare
+  partition_name text;
+begin
+  for partition_name in
+    select c.relname
+      from pg_class c
+      join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'app'
+       and c.relispartition
+       -- An anchored regex, NOT a LIKE: in LIKE, `_` is a single-character
+       -- wildcard, so `access_logs_%` also matched the partition INDEXES
+       -- (access_logs_2026_12_agency_id_created_at_idx) and the trigger
+       -- tried to be created on an index.
+       and c.relname ~ '^access_logs_[0-9]{4}_[0-9]{2}$'
+  loop
+    execute format('drop trigger if exists access_logs_no_truncate_trg on app.%I', partition_name);
+    execute format(
+      'create trigger access_logs_no_truncate_trg
+         before truncate on app.%I
+         for each statement execute function app.access_logs_no_truncate()',
+      partition_name
+    );
+  end loop;
+end $$;

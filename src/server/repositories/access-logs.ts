@@ -1,4 +1,5 @@
-import { queryOne } from "@/server/db";
+import { accessLogPool } from "@/server/access-log-db";
+import type { AccessEvent } from "@/server/services/access-log";
 
 export interface AccessLogRow {
   id: string;
@@ -8,7 +9,7 @@ export interface AccessLogRow {
   agent_id: string | null;
   agency_id: string | null;
   session_id: string | null;
-  event: string;
+  event: AccessEvent;
   method: string | null;
   path: string | null;
   status: number | null;
@@ -28,7 +29,7 @@ export interface AppendAccessLogInput {
   agentId: string | null;
   agencyId: string | null;
   sessionId: string | null;
-  event: string;
+  event: AccessEvent;
   method: string | null;
   path: string | null;
   status: number | null;
@@ -53,9 +54,14 @@ interface AccessLogDbRow extends Omit<AccessLogRow, "ip"> {
  * write path, while the admin log centre owns the read path in E3. Keeping
  * that boundary explicit prevents the evidence table from becoming a second,
  * competing source of truth.
+ *
+ * THE WRITE USES THE DEDICATED EVIDENCE POOL, never the shared product pool
+ * (`src/server/db.ts`). A hung insert must never hold a connection that
+ * product traffic needs — see `src/server/access-log-db.ts` for the full
+ * reasoning and the limits.
  */
 export async function appendAccessLog(input: AppendAccessLogInput): Promise<AccessLogRow> {
-  const row = await queryOne<AccessLogDbRow>(
+  const result = await accessLogPool().query(
     `INSERT INTO app.access_logs
        (user_id, membership_id, agent_id, agency_id, session_id,
         event, method, path, status, duration_ms,
@@ -84,6 +90,7 @@ export async function appendAccessLog(input: AppendAccessLogInput): Promise<Acce
     ],
   );
 
+  const row = result.rows[0] as AccessLogDbRow | undefined;
   if (!row) throw new Error("Access log row was not written");
 
   // PostgreSQL's inet column cannot contain the literal "unknown". An

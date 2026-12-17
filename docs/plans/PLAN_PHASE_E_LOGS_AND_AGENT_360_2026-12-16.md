@@ -1,7 +1,7 @@
 # PLAN — Phase E: Logs & Agent 360
 
 **Date:** 16 December 2026
-**Status:** 🟡 **E1 implemented (2026-12-17)** — migration 0081 written, the internal writer and its call sites landed, and the unauthenticated public route deleted. E2–E5 not started. The orchestrator applies migration 0081 to the live database after the independent review.
+**Status:** 🟡 **E1 implemented, applied to the live database, and reviewed (2026-12-17)** — migration 0081 written and applied (and later corrected to add the partition-level TRUNCATE guard), the internal writer and its call sites landed, and the unauthenticated public route deleted. The independent review returned FAIL with **2 MAJOR + 3 MINOR + 1 NIT**; all are now closed (see §13). E2–E5 not started.
 **Live queue:** `docs/WORKPLAN.md` → "Phase E" (E1–E5).
 **Master spec:** `docs/plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md` §F5 (logs + Agent 360).
 **Depends on:** migrations **0081** (`access_logs`) and **0082** (`webhook_events`) — both numbers are already reserved in `scripts/check-migrations.cjs`.
@@ -374,7 +374,34 @@ python scripts/graphify-update.py
 
 ---
 
-## 14. Where this plan lives
+## 14. E1 — the independent review, and what it changed
+
+The independent review of E1 came back **FAIL** with **2 MAJOR + 3 MINOR + 1 NIT**. The resolver, the deleted route, the closed vocabulary and the database schema were all confirmed sound — the findings were about the write path's blast radius and the fingerprint.
+
+### The two MAJORs
+
+1. **The "fire-and-forget" write was not isolated from product traffic.** The writer started the insert without awaiting it, but it ran on the **shared** application pool (`src/server/db.ts`, `max: 20`). A hung insert occupies a connection until the server's `statement_timeout` (2 minutes) fires, so **twenty concurrent hung audit writes would hold every product connection for two minutes** and unrelated API queries would queue behind them. The test mocked the repository, so it proved only that the initiating handler did not await the promise — not that a hung write could not break the product.
+   **Fixed:** the evidence write now uses a **dedicated, small, time-bounded pool** (`src/server/access-log-db.ts`): `max: 3`, `connectionTimeoutMillis: 2000`, `statement_timeout: 3000`, `query_timeout: 4000`. The failure mode is therefore **the evidence is lost, the product is not** — a dropped access row is a far smaller harm than a dead API. Proven live by `npm run verify:access-log`: with **all three** evidence connections held by hung writes, a **product query still completes** (323ms against a 1739ms baseline), and the hung write is killed by the pool's **own** timeout rather than the server's 2 minutes.
+2. **The derived fingerprint could not support E4's shared-device signal.** The old value hashed `user-agent` + `accept-language` + `sec-ch-ua-platform`. That is a **cohort** identifier, not a device identifier: every Chrome-on-Windows English browser produces the same value, so "the same fingerprint across several agents" would have flagged ordinary unrelated users as sharing a device. It was also **unsalted**, so the small input space was enumerable by dictionary attack.
+   **Fixed:** the fingerprint is now an **HMAC-SHA256 of a first-party device id** — 128 bits of *our* randomness, kept by the browser in an HttpOnly cookie (`cc_device_id`), keyed with a server secret (`DEVICE_FINGERPRINT_SECRET`). The header-derived value is **no longer stored at all**; the raw user agent is still recorded in its own column, so a human reviewer can see the browser profile without the table carrying a machine-wide pseudo-identifier. **If `DEVICE_FINGERPRINT_SECRET` is not configured, NO fingerprint is stored** — fail-closed, because a wrong fingerprint is worse than none: it would make E4's signal fire on unrelated users. The warning is emitted once so the misconfiguration is visible.
+   **The spoofability is real and is stated here, not buried:** a user can copy the cookie to another browser, so a shared-device match is a **signal to review, never a verdict**. E4 must say so on the screen.
+
+### The MINORs and the NIT
+
+3. **The background work was not lifecycle-bound.** A detached promise is not guaranteed to finish when the response completes on a serverless runtime. **Fixed:** the Proxy now hands the write to **`event.waitUntil()`** and the Route Handlers to **`after()`** — the two hooks Next.js 16 documents for exactly this (`node_modules/next/dist/docs/.../proxy.md`, `.../after.md`). `after()` throws outside a request scope (a unit test, a script), so the service falls back to a detached promise rather than turning logging into a crash — and the failure stays visible.
+4. **Several claimed behaviours were not actually proven by the tests.** **Fixed:** the suite now reads the login response **body** after the route call (so replacing `response.clone()` with `response.json()` would fail), submits an **email** in the failed-login test (so "without guessing the actor" is actually exercised), covers the **rate-limit rejection** path, and asserts an `AppError`'s status **and** its `errors` array survive the `apiHandler` restructuring. The forged-field test is renamed to say what it proves: the forged value is **not reachable through the public contract** — the route deletion plus the resolver's validation are the real anti-forgery proof.
+5. **The canonical resolver could discard a valid configured address.** `clientIpDetails` chose the first non-empty candidate *before* comparing it with `TRUSTED_PROXY_HEADER`, so with `x-real-ip` configured and an `x-forwarded-for` also present the result was `unknown` even though the configured header held a valid address. **Fixed:** the candidate whose source **is** the configured header wins. This loses evidence, never accepts a forged one — and an address from an unconfigured header is still refused.
+6. **The TRUNCATE guard covered the parent, not the partitions.** PostgreSQL clones **row** triggers to a partition but **not statement** triggers, so `TRUNCATE app.access_logs_2027_03` by the owner bypassed the guard while every check against the parent still looked healthy. **Fixed:** migration 0081 now installs the guard on **every partition** as well (read from the catalog, so it covers the partitions E5 creates later — E5 must apply the same guard when it creates a partition), and the file was re-applied to the live database. Proven live: `TRUNCATE` on the parent **and** on a partition are both rejected.
+7. **NIT — the repository typed `event` as `string`.** The shared `AccessEvent` type now closes that boundary, so an invalid value cannot compile at the lower layer either.
+8. **NIT — the plan said migration 0081 would be applied after the review.** It was applied before, and this line is corrected.
+
+### The new live gate
+
+`npm run verify:access-log` (**33 checks**) now proves E1 against the real database: the catalog, the partition-level guards, the write and the closed vocabulary, and the **pool isolation**.
+
+---
+
+## 15. Where this plan lives
 
 | File | What it holds |
 |---|---|
