@@ -279,8 +279,17 @@ try {
 
       await lockB.query("BEGIN");
       bOpen = true;
-      await lockB.query("SET LOCAL lock_timeout = '3s'");
-      await lockB.query("SET LOCAL statement_timeout = '5s'");
+      // These timeouts are deliberately GENEROUS. The check below is about
+      // the lock ORDER — B must block on the migration's first global lock
+      // and then proceed once it is released. A 3-second `lock_timeout` made
+      // the check a race: on a loaded machine the observation loop plus the
+      // release could take longer than the timeout, and PostgreSQL then
+      // cancelled B's wait with "canceling statement due to lock timeout" —
+      // a FLAKE that failed the gate without any money defect. The wait is
+      // still bounded (the loop gives up after 2 seconds and the timeouts
+      // below still stop a genuine deadlock), so the gate cannot hang.
+      await lockB.query("SET LOCAL lock_timeout = '30s'");
+      await lockB.query("SET LOCAL statement_timeout = '60s'");
       const bPid = (await lockB.query("select pg_backend_pid() as pid")).rows[0].pid;
 
       let bSettled = false;
