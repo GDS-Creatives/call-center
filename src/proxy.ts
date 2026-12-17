@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { logAccessInBackground } from "@/server/services/access-log";
 
 // ── Redirect map: old URL → new URL ────────────────────────────────────
 // Phase A declutter: every removed nav item redirects to its new location.
@@ -52,6 +53,19 @@ function isStaticAsset(pathname: string): boolean {
   return pathname.startsWith("/_next") || pathname.startsWith("/favicon") || pathname.includes(".");
 }
 
+/**
+ * Record the page-navigation/access decision made by the proxy.
+ *
+ * The proxy runs before the downstream route, so it deliberately records no
+ * response status: it knows the request and the decision, not the route's
+ * final HTTP result. API requests are excluded because `apiHandler` records
+ * their final status and duration instead.
+ */
+function logProxyAccess(request: NextRequest): void {
+  if (request.nextUrl.pathname.startsWith("/api/")) return;
+  logAccessInBackground({ request, event: "request" });
+}
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -59,30 +73,10 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // ── Access logging (fire-and-forget, never blocks) ──
-  // Skip the access-log endpoint itself to avoid recursion, and skip static assets.
-  if (!pathname.startsWith("/api/v1/access-log")) {
-    void (async () => {
-      try {
-        const ip =
-          request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-          request.headers.get("x-real-ip") ??
-          "unknown";
-        const ua = request.headers.get("user-agent") ?? "unknown";
-        await fetch(new URL("/api/v1/access-log", request.url), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ path: pathname, ip, userAgent: ua }),
-        }).catch(() => {});
-      } catch {
-        // Never throw
-      }
-    })();
-  }
-
   // ── Redirects (Phase A declutter) ──
   const target = REDIRECTS[pathname];
   if (target) {
+    logProxyAccess(request);
     return NextResponse.redirect(new URL(target, request.url), 302);
   }
 
@@ -109,14 +103,17 @@ export function proxy(request: NextRequest) {
     if (!sessionCookie) {
       const loginUrl = new URL("/login", request.url);
       loginUrl.searchParams.set("redirect", pathname);
+      logProxyAccess(request);
       return NextResponse.redirect(loginUrl);
     }
   }
 
   if (isAuthPath(pathname) && sessionCookie) {
+    logProxyAccess(request);
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
+  logProxyAccess(request);
   return response;
 }
 

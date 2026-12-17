@@ -1,7 +1,7 @@
 # PLAN — Phase E: Logs & Agent 360
 
 **Date:** 16 December 2026
-**Status:** ⏸️ Not started — the build plan is written and ready.
+**Status:** 🟡 **E1 implemented (2026-12-17)** — migration 0081 written, the internal writer and its call sites landed, and the unauthenticated public route deleted. E2–E5 not started. The orchestrator applies migration 0081 to the live database after the independent review.
 **Live queue:** `docs/WORKPLAN.md` → "Phase E" (E1–E5).
 **Master spec:** `docs/plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md` §F5 (logs + Agent 360).
 **Depends on:** migrations **0081** (`access_logs`) and **0082** (`webhook_events`) — both numbers are already reserved in `scripts/check-migrations.cjs`.
@@ -29,7 +29,7 @@ Three things make it hard, and they are the whole design:
 |---|---|
 | `app.access_logs` | **Does not exist.** |
 | `app.webhook_events` | **Does not exist.** |
-| `src/app/api/v1/access-log/route.ts` | **Exists — and is a problem.** It is an **unauthenticated** public route that accepts a client-supplied IP and user agent and only writes to the console. `src/proxy.ts` posts to it, trusting `x-forwarded-for` / `x-real-ip` directly. **Anyone can POST a forged IP to it, and the IP it records is whatever the caller said.** Phase E replaces it with an internal writer that resolves the IP itself. |
+| `src/app/api/v1/access-log/route.ts` | **DELETED in E1 (2026-12-17).** It was an **unauthenticated** public route that accepted a client-supplied IP and user agent and only wrote to the console. `src/proxy.ts` posted to it, trusting `x-forwarded-for` / `x-real-ip` directly. **Anyone could POST a forged IP to it, and the IP it recorded was whatever the caller said.** E1 replaced it with an internal writer that resolves the IP itself. |
 | `src/server/rate-limit.ts` → `clientIpDetails()` | **The canonical IP resolver.** Resolves the address, the source header and the trust flag from `TRUSTED_PROXY_HEADER`. Reuse it; never write a second resolver. |
 | `app.audit_logs` | Exists, is authoritative for caller reveals and admin credits, and carries `ip_address` + `user_agent` (migration 0089). **Phase E must not turn it into a competing log source.** |
 | `src/server/services/admin-finance.ts` | The canonical money read/export. Payment exports carry **no IP** today. |
@@ -299,7 +299,7 @@ scripts/check-migrations.cjs              — RESERVED_VERSIONS drops "0081" and
 scripts/lib/migration-markers.cjs         — the 0081 + 0082 applied markers
 ```
 
-### Delete
+### Deleted (shipped in E1)
 
 ```
 src/app/api/v1/access-log/route.ts        — the unauthenticated, client-IP-accepting route

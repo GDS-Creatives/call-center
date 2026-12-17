@@ -63,6 +63,8 @@ async function probeMarkers(pool) {
     ["0086", funcs.has("wallet_pot_lock")],
     ["0087", funcs.has("wallet_entries_restitch_after_statement")],
     ["0088", funcs.has("wallet_entries_append_only") && funcs.has("wallet_entries_restitch_after_statement")],
+    // Phase E1 — the append-only access-evidence log.
+    ["0081", tables.has("access_logs") && funcs.has("access_logs_append_only") && funcs.has("access_logs_no_truncate") && indexes.has("access_logs_created_brin_idx")],
     // Phase C7 — the post-buffer caller-ID deduction.
     ["0090", cols.has("app.calls.caller_reveal_state") && cols.has("app.calls.buffer_charge_cents") && indexes.has("idx_calls_reveal_pending")],
     ["0091", funcs.has("wallet_entries_no_truncate")],

@@ -3,6 +3,7 @@ import { AppError, AuthError, ForbiddenError } from "./errors";
 import type { Role, Resource, Action } from "./services/permission-data";
 import { hasPermission } from "./services/permission-data";
 import { query, queryOne } from "./db";
+import { accessActorFromContext, logAccessInBackground } from "./services/access-log";
 
 // Simple in-memory auth cache with TTL
 const authCache = new Map<string, { ctx: AuthContext; expiry: number }>();
@@ -236,9 +237,11 @@ export async function resolveAuth(headers: Headers): Promise<AuthContext | null>
 export function apiHandler(handler: ApiHandler, options: ApiHandlerOptions = {}): ApiHandler {
   const { auth = true, resource, action, allowHead = false } = options;
   return async (req, context) => {
-    try {
-      let authCtx: Partial<AuthContext> = {};
+    const startedAt = Date.now();
+    let authCtx: Partial<AuthContext> = {};
+    let response: NextResponse;
 
+    try {
       if (auth) {
         const resolved = await resolveAuth(req.headers);
         if (!resolved) throw new AuthError();
@@ -251,14 +254,28 @@ export function apiHandler(handler: ApiHandler, options: ApiHandlerOptions = {})
         }
       }
 
-      return await handler(req, { ...context, ...authCtx });
+      response = await handler(req, { ...context, ...authCtx });
     } catch (error) {
       if (error instanceof AppError) {
-        return fail(error.message, error.status, error.errors);
+        response = fail(error.message, error.status, error.errors);
+      } else {
+        console.error("Unhandled API error:", error);
+        response = fail("Internal server error", 500);
       }
-      console.error("Unhandled API error:", error);
-      return fail("Internal server error", 500);
     }
+
+    // This is the API surface where the FINAL status and duration are known.
+    // The evidence write is fire-and-forget: a slow or failed log insert must
+    // never delay or break the request it describes.
+    logAccessInBackground({
+      request: req,
+      event: "request",
+      actor: accessActorFromContext(authCtx),
+      status: response.status,
+      durationMs: Math.max(0, Date.now() - startedAt),
+    });
+
+    return response;
   };
 }
 

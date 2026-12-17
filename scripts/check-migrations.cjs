@@ -20,7 +20,6 @@ const MIGRATIONS_DIR = path.resolve(__dirname, "..", "supabase", "migrations");
 // file does not exist yet). The file lint allows these gaps so a planned
 // phase does not break the check; every other number must be contiguous.
 const RESERVED_VERSIONS = new Set([
-  "0081", // Phase E — access_logs
   "0082", // Phase E — webhook_events
   "0083", // Phase G — identity / phone verification
 ]);

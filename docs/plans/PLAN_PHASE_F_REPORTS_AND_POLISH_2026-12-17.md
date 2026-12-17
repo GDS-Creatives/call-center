@@ -206,7 +206,7 @@ The `sold` disposition already exists (`src/server/constants.ts`) and maps a lea
 
 ```
 npm run typecheck          # 0 errors
-npx vitest run             # green — baseline 1609 passed / 5 skipped / 179 files, never below
+npx vitest run             # green — baseline 1626 passed / 5 skipped / 180 files, never below
 npm run build              # clean
 npm run lint:ui            # PASS, and every Phase F file at ZERO inline styles
 npm run audit:docs         # 0 broken references

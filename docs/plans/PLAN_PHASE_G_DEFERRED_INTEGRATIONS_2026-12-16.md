@@ -316,7 +316,7 @@ The reason it is last is not that it is unimportant — it is that **each G item
 ## 8. The Phase G gate
 
 1. `npx tsc --noEmit` → **0 errors**
-2. `npx vitest run` → green — baseline **1609 passed / 5 skipped / 179 files**, never below it
+2. `npx vitest run` → green — baseline **1626 passed / 5 skipped / 180 files**, never below it
 3. `npm run build` → clean
 4. `npm run lint:ui` → not worse than the baseline
 5. `npm run audit:docs` → 0 broken references
