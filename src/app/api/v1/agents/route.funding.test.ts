@@ -48,11 +48,25 @@ const { GET } = await import("./route");
 const selfAgent = {
   id: "agent-self",
   user_id: "user-self",
+  effective_user_id: "user-self",
   agency_id: "agency-1",
 };
 const otherAgent = {
   id: "agent-other",
   user_id: "user-other",
+  effective_user_id: "user-other",
+  agency_id: "agency-1",
+};
+/**
+ * THE LIVE CASE that broke ownership: the agent row has NO `agents.user_id`
+ * (the membership owns the login), and the caller's id is the effective
+ * owner. On the live database 2 of the 20 active agents look exactly like
+ * this, and matching on `user_id` alone hid them from their OWN row.
+ */
+const membershipOwnedAgent = {
+  id: "agent-membership-owned",
+  user_id: null,
+  effective_user_id: "user-self",
   agency_id: "agency-1",
 };
 
@@ -121,6 +135,44 @@ describe("GET /api/v1/agents funding visibility", () => {
     ]) {
       expect(Object.hasOwn(other, field)).toBe(false);
     }
+  });
+
+  it("shows funding on a MEMBERSHIP-OWNED agent's own row (agents.user_id is NULL)", async () => {
+    // THE LIVE DEFECT this test locks down. On the live database 2 of the 20
+    // active agents have `agents.user_id = NULL` and a membership owner
+    // instead. Matching on `user_id` alone hid those agents from their OWN
+    // roster row — so they could not see their own balance or their own lock
+    // state, and nobody could see it either (not the agency head, who sees
+    // the agency but not a missing row, and not an admin, who never saw it
+    // because the row was omitted).
+    findManyMock.mockResolvedValue({
+      rows: [membershipOwnedAgent, otherAgent],
+      pagination: { page: 1, limit: 25, total: 2, totalPages: 1 },
+    });
+    listFundingStatesMock.mockResolvedValue(
+      new Map([
+        [membershipOwnedAgent.id, fundingState(membershipOwnedAgent.id, 750)],
+        [otherAgent.id, fundingState(otherAgent.id, 9900)],
+      ]),
+    );
+
+    const response = await get();
+    const body = (await response.json()) as {
+      data: Array<Record<string, unknown>>;
+    };
+    const [mine, other] = body.data;
+
+    expect(response.status).toBe(200);
+    // The owner's row IS in the funding query…
+    expect(listFundingStatesMock).toHaveBeenCalledWith([
+      membershipOwnedAgent.id,
+    ]);
+    // …and it carries the money fields.
+    expect(mine.funding_balance_cents).toBe(750);
+    expect(mine.funding_locked).toBe(false);
+    expect(mine.funding_lock_enforced).toBe(false);
+    // The other agent's row still carries nothing.
+    expect(Object.hasOwn(other, "funding_balance_cents")).toBe(false);
   });
 
   it("shows agency-wide funding to an agency head", async () => {

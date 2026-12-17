@@ -3,6 +3,31 @@ import { queryOne, query } from "@/server/db";
 import { presenceFreshSql } from "@/lib/presence";
 import type { PoolClient } from "pg";
 
+/**
+ * THE canonical effective owner of an agent row.
+ *
+ * An agent can be created two ways: with a **membership** (the normal path —
+ * the membership owns the login) or with `agents.user_id` alone (a
+ * pending-at-sign-up row that has no membership yet). `agents.user_id` is
+ * therefore **not** the authoritative owner: on the live database, 2 of the
+ * 20 active agents have `agents.user_id = NULL` and a membership owner
+ * instead. An ownership check that reads `agents.user_id` alone therefore
+ * HIDES those agents from their own roster row and addresses their notices
+ * to an id no user matches.
+ *
+ * The membership wins; the agent's own column is the fallback for the
+ * pending-at-sign-up rows that have no membership yet. This is the same
+ * precedence the repository already uses for `user_name` / `user_email`
+ * (`COALESCE(u.name, u2.name)`) and the same one the mail code uses
+ * (`agentIdentity()` joins memberships).
+ *
+ * This expression is THE definition: it is exported and used **verbatim** by
+ * every query that needs to know who owns an agent, so the roster's
+ * self-authorization and the funding sweep's notice addressee cannot drift
+ * apart. It expects the aliases `m` (memberships) and `a` (agents).
+ */
+export const AGENT_EFFECTIVE_OWNER_SQL = "COALESCE(m.user_id, a.user_id)";
+
 export interface AgentRow {
   id: string;
   agency_id: string | null;
@@ -35,6 +60,13 @@ export interface AgentRow {
 export interface AgentWithUser extends AgentRow {
   user_name: string;
   user_email: string;
+  /**
+   * The canonical owner id (`AGENT_EFFECTIVE_OWNER_SQL`): the membership's
+   * user when there is one, else the agent's own `user_id`. **Ownership
+   * checks must use this**, never `user_id` alone — on the live database
+   * `agents.user_id` is NULL for membership-owned agents.
+   */
+  effective_user_id: string | null;
 }
 
 export class AgentRepository extends BaseRepository<AgentRow> {
@@ -49,7 +81,7 @@ export class AgentRepository extends BaseRepository<AgentRow> {
     const where = agencyId ? `a.id = $1 AND a.agency_id = $2` : `a.id = $1`;
     const params = agencyId ? [id, agencyId] : [id];
     const row = await queryOne<AgentWithUser>(
-      `SELECT a.*, COALESCE(u.name, u2.name, '') as user_name, COALESCE(u.email, u2.email, '') as user_email
+      `SELECT a.*, ${AGENT_EFFECTIVE_OWNER_SQL} as effective_user_id, COALESCE(u.name, u2.name, '') as user_name, COALESCE(u.email, u2.email, '') as user_email
        FROM app.agents a
        LEFT JOIN app.memberships m ON m.id = a.membership_id
        LEFT JOIN "user" u ON u.id = m.user_id
@@ -153,7 +185,7 @@ export class AgentRepository extends BaseRepository<AgentRow> {
       LEFT JOIN app.memberships m ON m.id = a.membership_id
       LEFT JOIN "user" u ON u.id = m.user_id
       LEFT JOIN "user" u2 ON u2.id = a.user_id`;
-    const selectClause = `a.*, COALESCE(u.name, u2.name, '') as user_name, COALESCE(u.email, u2.email, '') as user_email`;
+    const selectClause = `a.*, ${AGENT_EFFECTIVE_OWNER_SQL} as effective_user_id, COALESCE(u.name, u2.name, '') as user_name, COALESCE(u.email, u2.email, '') as user_email`;
 
     const countResult = await queryOne<{ count: string }>(
       `SELECT COUNT(*) as count ${joinClause} ${where}`,

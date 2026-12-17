@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { query } from "@/server/db";
 import { agents, walletEntries } from "@/server/repositories";
+import { AGENT_EFFECTIVE_OWNER_SQL } from "@/server/repositories/agents";
 import { notifications } from "@/server/repositories/notifications";
 import { effectiveBalanceSql } from "@/server/repositories/wallet-entries";
 import {
@@ -239,8 +240,14 @@ export function fundingNoticeId(topic: string, agentId: string, cycle: string): 
 interface FundingStateRow {
   agent_id: string;
   agency_id: string | null;
-  /** The signed-in user the agent row belongs to — the notice addressee. */
-  user_id: string | null;
+  /**
+   * The canonical owner id (`COALESCE(m.user_id, a.user_id)`) — the signed-in
+   * user the agent row belongs to, and the notice addressee. **Not**
+   * `agents.user_id`: on the live database that column is NULL for
+   * membership-owned agents, so using it alone addressed their funding
+   * notices to an id no user matches.
+   */
+  effective_user_id: string | null;
   balance_cents: string | number;
   last_funding_at: string | null;
   clock_start: string | null;
@@ -284,10 +291,12 @@ export async function sweepFundingLocks(): Promise<FundingLockSweepResult> {
     // from the same function the app reads — so the sweep and the app can
     // never disagree about who is locked.
     states = await query<FundingStateRow>(
-      `SELECT f.agent_id, f.agency_id, a.user_id, f.balance_cents, f.last_funding_at,
+      `SELECT f.agent_id, f.agency_id, ${AGENT_EFFECTIVE_OWNER_SQL} AS effective_user_id,
+              f.balance_cents, f.last_funding_at,
               f.clock_start, f.days_since_funding, f.funding_locked
          FROM app.agent_funding_state f
          JOIN app.agents a ON a.id = f.agent_id
+         LEFT JOIN app.memberships m ON m.id = a.membership_id
         WHERE a.approval_status = 'approved'`,
     );
   } catch (e) {
@@ -340,7 +349,7 @@ export async function sweepFundingLocks(): Promise<FundingLockSweepResult> {
     // every agency viewer. When the agent row has no user (a profile with no
     // signed-in account), the agent id is used as the addressee token: no user
     // matches it, so only a platform admin ever sees the notice.
-    const addressee = state.user_id ?? agentId;
+    const addressee = state.effective_user_id ?? agentId;
 
     // The day-10 warning: the notice period before the lock.
     const inWarningWindow =

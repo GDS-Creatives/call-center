@@ -42,15 +42,21 @@ export const GET = apiHandler(async (req, context) => {
   // head, or the agent on their own row may see it. Hidden rows omit every
   // funding field rather than returning zero/false, so "not visible" can never
   // be mistaken for "no balance" or "not locked".
+  //
+  // OWNERSHIP: the comparison uses `effective_user_id` — the canonical owner
+  // (`COALESCE(m.user_id, a.user_id)`), NOT `agents.user_id`. On the live
+  // database 2 of the 20 active agents have `agents.user_id = NULL` and a
+  // membership owner instead; matching on `user_id` alone hid those agents
+  // from their OWN roster row.
   const canViewAgencyFunding = isAdmin || context.isHead === true;
-  const fundingRows = rows.filter(
-    (r) => canViewAgencyFunding || (!!context.user?.id && r.user_id === context.user.id),
-  );
+  const isOwnRow = (r: { effective_user_id?: string | null; user_id?: string | null }) =>
+    !!context.user?.id &&
+    (r.effective_user_id ?? r.user_id ?? null) === context.user.id;
+  const fundingRows = rows.filter((r) => canViewAgencyFunding || isOwnRow(r));
   const funding = await listFundingStates(fundingRows.map((r) => r.id));
   const fundingLockEnforced = isFundingLockEnforced();
   const enriched = rows.map((r) => {
-    const canViewFunding =
-      canViewAgencyFunding || (!!context.user?.id && r.user_id === context.user.id);
+    const canViewFunding = canViewAgencyFunding || isOwnRow(r);
     if (!canViewFunding) return r;
 
     const state = funding.get(r.id);

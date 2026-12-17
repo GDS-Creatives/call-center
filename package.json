@@ -22,6 +22,7 @@
     "verify:money:replay": "node scripts/verify-migration-replay.mjs",
     "verify:credits": "tsx scripts/verify-admin-credits.ts",
     "verify:reconciliation": "tsx scripts/verify-reconciliation.ts",
+    "verify:consent-rls": "tsx scripts/verify-consent-rls.ts",
     "worker": "tsx src/worker/index.ts",
     "gateway": "tsx src/gateway/index.ts",
     "lint:ui": "node scripts/lint-ui.mjs",
