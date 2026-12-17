@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { query } from "@/server/db";
 import { agents, walletEntries } from "@/server/repositories";
-import { AGENT_EFFECTIVE_OWNER_SQL } from "@/server/repositories/agents";
 import { notifications } from "@/server/repositories/notifications";
 import { effectiveBalanceSql } from "@/server/repositories/wallet-entries";
 import {
@@ -291,12 +290,11 @@ export async function sweepFundingLocks(): Promise<FundingLockSweepResult> {
     // from the same function the app reads — so the sweep and the app can
     // never disagree about who is locked.
     states = await query<FundingStateRow>(
-      `SELECT f.agent_id, f.agency_id, ${AGENT_EFFECTIVE_OWNER_SQL} AS effective_user_id,
+      `SELECT f.agent_id, f.agency_id, f.effective_user_id,
               f.balance_cents, f.last_funding_at,
               f.clock_start, f.days_since_funding, f.funding_locked
          FROM app.agent_funding_state f
          JOIN app.agents a ON a.id = f.agent_id
-         LEFT JOIN app.memberships m ON m.id = a.membership_id
         WHERE a.approval_status = 'approved'`,
     );
   } catch (e) {
@@ -466,7 +464,7 @@ export async function listFundingStates(agentIds: string[]): Promise<Map<string,
   if (!agentIds.length) return out;
   try {
     const rows = await query<FundingStateRow>(
-      `SELECT agent_id, agency_id, balance_cents, last_funding_at, clock_start, days_since_funding, funding_locked, funding_warning
+      `SELECT agent_id, agency_id, effective_user_id, balance_cents, last_funding_at, clock_start, days_since_funding, funding_locked, funding_warning
          FROM app.agent_funding_state
         WHERE agent_id = ANY($1::uuid[])`,
       [agentIds],

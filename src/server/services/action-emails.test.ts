@@ -9,9 +9,21 @@ vi.mock("@/server/services/notify", () => ({
   notify: vi.fn(),
 }));
 
+vi.mock("@/server/email", () => ({
+  sendEmail: vi.fn(),
+}));
+
 import { queryOne } from "@/server/db";
+import { sendEmail } from "@/server/email";
+import { AGENT_EFFECTIVE_OWNER_SQL } from "@/server/repositories/agents";
 import { notify } from "@/server/services/notify";
-import { sendAgentApproved, sendAgentWelcome, sendMemberAdded, membershipEmail } from "./action-emails";
+import {
+  sendAgentApproved,
+  sendAgentWelcome,
+  sendMemberAdded,
+  membershipEmail,
+  sendFundingLockNotice,
+} from "./action-emails";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -58,5 +70,33 @@ describe("action-emails", () => {
   it("membershipEmail returns null on missing rows without throwing", async () => {
     vi.mocked(queryOne).mockResolvedValueOnce(null);
     await expect(membershipEmail("nope")).resolves.toBeNull();
+  });
+
+  it("resolves an agents.user_id fallback for the funding notice when there is no membership", async () => {
+    // A pending-at-sign-up agent can have agents.user_id set and no
+    // membership. The old INNER JOINs made that owner unresolvable, so the
+    // funding notice was correctly written but no mail was sent.
+    vi.mocked(queryOne)
+      .mockResolvedValueOnce({ user_id: "fallback-user", name: "Fallback Owner" })
+      .mockResolvedValueOnce({ email: "fallback-owner@example.test" });
+
+    await sendFundingLockNotice({
+      agencyId: "agency-1",
+      agentId: "agent-without-membership",
+      daysSinceFunding: 14,
+    });
+
+    const [identitySql, identityParams] = vi.mocked(queryOne).mock.calls[0] as [string, unknown[]];
+    expect(identitySql).toContain(AGENT_EFFECTIVE_OWNER_SQL);
+    expect(identitySql).toContain("LEFT JOIN app.memberships m ON m.id = a.membership_id");
+    expect(identitySql).toContain(`LEFT JOIN "user" u ON u.id = ${AGENT_EFFECTIVE_OWNER_SQL}`);
+    expect(identitySql).toContain("WHERE a.id = $1");
+    expect(identityParams).toEqual(["agent-without-membership"]);
+
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ to: "fallback-owner@example.test" }),
+    );
+    expect(notify).not.toHaveBeenCalled();
   });
 });

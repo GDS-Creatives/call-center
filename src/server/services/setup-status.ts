@@ -1,6 +1,9 @@
 import { queryOne } from "@/server/db";
 import { walletEntries } from "@/server/repositories";
-import type { AgentRow } from "@/server/repositories/agents";
+import {
+  AGENT_EFFECTIVE_OWNER_SQL,
+  type AgentRow,
+} from "@/server/repositories/agents";
 import { fundingStatus, onlineBlockers } from "@/server/services/agent-funding";
 
 export interface SetupStatus {
@@ -55,31 +58,34 @@ async function getSetupAggregates(agent: AgentRow): Promise<SetupAggregates | nu
        EXISTS (
          SELECT 1
          FROM app.onboarding_bookings b
-         WHERE (b.agent_id = $1 OR b.user_id = $3)
+         WHERE (b.agent_id = a.id OR b.user_id = ${AGENT_EFFECTIVE_OWNER_SQL})
            AND b.status IN ('pending', 'confirmed')
        ) AS onboarding_booked,
        (
          SELECT COUNT(*)::int
          FROM app.tutorials t
-         WHERE t.agency_id = $2
+         WHERE t.agency_id = a.agency_id
            AND t.published = true
            AND t.deleted_at IS NULL
        ) AS tutorial_count,
        (
          SELECT COUNT(*)::int
          FROM app.tutorial_progress tp
-         WHERE tp.user_id = $3
+         WHERE tp.user_id = ${AGENT_EFFECTIVE_OWNER_SQL}
            AND tp.completed = true
            AND EXISTS (
              SELECT 1
              FROM app.tutorials t
              WHERE t.id = tp.tutorial_id
-               AND t.agency_id = $2
+               AND t.agency_id = a.agency_id
                AND t.published = true
                AND t.deleted_at IS NULL
            )
-       ) AS completed_tutorial_count`,
-    [agent.id, agent.agency_id, agent.user_id],
+       ) AS completed_tutorial_count
+     FROM app.agents a
+     LEFT JOIN app.memberships m ON m.id = a.membership_id
+     WHERE a.id = $1`,
+    [agent.id],
   ).catch(() => null);
 }
 

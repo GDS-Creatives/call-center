@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { AGENT_EFFECTIVE_OWNER_SQL } from "@/server/repositories/agents";
+
 import {
   FUNDING_LOCK_DAYS,
   FUNDING_WARNING_DAYS,
@@ -264,5 +266,17 @@ describe("the drift guard — migration 0092 and the TypeScript agree", () => {
   it("exposes the state as a READ-ONLY view, never a writable table", () => {
     expect(sql).toContain("create or replace view app.agent_funding_state");
     expect(sql).not.toContain("create table app.agent_funding_state");
+  });
+
+  it("carries the canonical owner in the view, appended after the existing columns", () => {
+    // The owner and the funding state now come from ONE database view. The
+    // column is appended last so CREATE OR REPLACE VIEW can repair the
+    // already-applied live view without changing an existing column.
+    expect(sql.toLowerCase()).toContain(AGENT_EFFECTIVE_OWNER_SQL.toLowerCase());
+    expect(sql).toMatch(/coalesce\(m\.user_id, a\.user_id\) as effective_user_id/i);
+    expect(sql).toMatch(/left join app\.memberships m on m\.id = a\.membership_id/i);
+    expect(sql.indexOf("as effective_user_id")).toBeGreaterThan(
+      sql.indexOf("as funding_warning"),
+    );
   });
 });

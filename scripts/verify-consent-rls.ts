@@ -228,23 +228,28 @@ async function main() {
       String(noTruncate?.def ?? ""),
     );
 
-    const grants = await client.query(
+    // Capture the live privilege state BEFORE this gate grants anything. The
+    // final assertion is a before/after comparison: a rollback must restore
+    // the EXACT state that existed before the gate, whatever that state was.
+    const grantsBefore = await client.query(
       `SELECT
+         has_schema_privilege('authenticated', 'app', 'USAGE') AS auth_app_usage,
+         has_schema_privilege('anon', 'app', 'USAGE') AS anon_app_usage,
          has_table_privilege('anon', 'app.fee_consent_events', 'INSERT') AS anon_insert,
          has_table_privilege('authenticated', 'app.fee_consent_events', 'INSERT') AS auth_insert,
          has_table_privilege('public', 'app.fee_consent_events', 'INSERT') AS public_insert`,
     );
     check(
       "the anon role cannot append consent evidence",
-      grants.rows[0]?.anon_insert === false,
+      grantsBefore.rows[0]?.anon_insert === false,
     );
     check(
       "the authenticated role cannot append consent evidence",
-      grants.rows[0]?.auth_insert === false,
+      grantsBefore.rows[0]?.auth_insert === false,
     );
     check(
       "the PUBLIC role cannot append consent evidence",
-      grants.rows[0]?.public_insert === false,
+      grantsBefore.rows[0]?.public_insert === false,
     );
 
     // -----------------------------------------------------------------------
@@ -463,19 +468,30 @@ async function main() {
 
     const grantsAfter = await client.query(
       `SELECT
-         has_schema_privilege('authenticated', 'app', 'USAGE') AS app_usage,
+         has_schema_privilege('authenticated', 'app', 'USAGE') AS auth_app_usage,
+         has_schema_privilege('anon', 'app', 'USAGE') AS anon_app_usage,
          has_table_privilege('authenticated', 'app.fee_consent_events', 'INSERT') AS auth_insert,
          has_table_privilege('anon', 'app.fee_consent_events', 'INSERT') AS anon_insert`,
     );
     check(
-      "the temporary schema grant was rolled back",
-      grantsAfter.rows[0]?.app_usage === false,
-      `app_usage=${grantsAfter.rows[0]?.app_usage}`,
+      "the authenticated schema privilege is exactly as it was before the gate",
+      grantsAfter.rows[0]?.auth_app_usage === grantsBefore.rows[0]?.auth_app_usage,
+      `before=${grantsBefore.rows[0]?.auth_app_usage} after=${grantsAfter.rows[0]?.auth_app_usage}`,
+    );
+    check(
+      "the anon schema privilege is exactly as it was before the gate",
+      grantsAfter.rows[0]?.anon_app_usage === grantsBefore.rows[0]?.anon_app_usage,
+      `before=${grantsBefore.rows[0]?.anon_app_usage} after=${grantsAfter.rows[0]?.anon_app_usage}`,
     );
     check(
       "the temporary INSERT grant was rolled back",
-      grantsAfter.rows[0]?.auth_insert === false && grantsAfter.rows[0]?.anon_insert === false,
-      `auth=${grantsAfter.rows[0]?.auth_insert} anon=${grantsAfter.rows[0]?.anon_insert}`,
+      grantsAfter.rows[0]?.auth_insert === grantsBefore.rows[0]?.auth_insert,
+      `before=${grantsBefore.rows[0]?.auth_insert} after=${grantsAfter.rows[0]?.auth_insert}`,
+    );
+    check(
+      "the anon INSERT privilege is exactly as it was before the gate",
+      grantsAfter.rows[0]?.anon_insert === grantsBefore.rows[0]?.anon_insert,
+      `before=${grantsBefore.rows[0]?.anon_insert} after=${grantsAfter.rows[0]?.anon_insert}`,
     );
   } catch (e) {
     console.error("\nVERIFY ERROR:", (e as Error).message);

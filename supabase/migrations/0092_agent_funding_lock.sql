@@ -1,6 +1,25 @@
 -- 0092: the agent funding lock — 14 days without funding locks the agent out
 -- of routing, with a day-10 warning first (Phase D8).
 --
+-- FILE CORRECTION AFTER APPLY (the live database already applied the
+-- original version of this file)
+-- ------------------------------------------------------------------------
+-- This file was corrected after it had been applied to the live database. The
+-- original `app.agent_funding_state` view carried the balance, funding clock
+-- and lock verdict, but not the agent's canonical owner. The TypeScript row
+-- type declared `effective_user_id`, while the roster query did not select it.
+--
+-- The correction appends `effective_user_id` to the END of the view and joins
+-- the agent's membership, so the owner is `coalesce(m.user_id, a.user_id)`:
+-- the membership owner when present, with `agents.user_id` as the fallback for
+-- a pending-at-sign-up row that has no membership yet. Appending the column
+-- keeps `CREATE OR REPLACE VIEW` compatible with the already-applied view;
+-- no existing column changes name, type or position.
+--
+-- This is a read-only correction: it adds no table, no writable state and no
+-- money movement. `CREATE OR REPLACE VIEW` is idempotent, so the corrected file
+-- can be re-applied safely to repair the live view.
+--
 -- THE CONTRACT (client decision 2026-12-10, D-15)
 -- ------------------------------------------------
 --   "an agent with no funding for 14 days is locked out of routing, with a
@@ -134,8 +153,14 @@ select
   (
     coalesce(b.balance_cents, 0) <= 0
     and now() - coalesce(f.last_funding_at, a.created_at) >= interval '10 days'
-  ) as funding_warning
+  ) as funding_warning,
+  -- The canonical owner: the membership's login when the agent has one,
+  -- otherwise the agent's own login for a pending-at-sign-up row. This is
+  -- appended last so CREATE OR REPLACE VIEW can repair the already-applied
+  -- view without changing any existing column's name, type or position.
+  coalesce(m.user_id, a.user_id) as effective_user_id
 from app.agents a
+left join app.memberships m on m.id = a.membership_id
 cross join lateral (
   select app.agent_last_funding_at(a.id) as last_funding_at
 ) f
@@ -149,4 +174,4 @@ left join lateral (
 where a.deleted_at is null;
 
 comment on view app.agent_funding_state is
-  'D8: read-only funding state per agent (balance, funding clock, day count, lock). Derived from the append-only ledger — a view, so it can never be written. The 14-day threshold mirrors FUNDING_LOCK_DAYS in the app.';
+  'D8: read-only funding state per agent (balance, funding clock, day count, lock, canonical owner). Derived from the append-only ledger — a view, so it can never be written. The 14-day threshold mirrors FUNDING_LOCK_DAYS in the app.';

@@ -12,6 +12,7 @@ import {
   walletTopupEmail,
 } from "@/server/email-templates";
 import { sendEmail } from "@/server/email";
+import { AGENT_EFFECTIVE_OWNER_SQL } from "@/server/repositories/agents";
 import { notify } from "@/server/services/notify";
 
 function dashboardUrl(path = "/dashboard"): string {
@@ -159,10 +160,10 @@ export async function sendMemberAdded(opts: { agencyId: string; userId: string }
 /** Agent's login identity for receipts. Never throws. */
 async function agentIdentity(agentId: string): Promise<{ userId: string | null; name: string | null }> {
   try {
-    const row = await queryOne<{ user_id: string; name: string | null }>(
-      `SELECT m.user_id, u.name FROM app.agents a
-        JOIN app.memberships m ON m.id = a.membership_id
-        JOIN "user" u ON u.id = m.user_id
+    const row = await queryOne<{ user_id: string | null; name: string | null }>(
+      `SELECT ${AGENT_EFFECTIVE_OWNER_SQL} AS user_id, u.name FROM app.agents a
+        LEFT JOIN app.memberships m ON m.id = a.membership_id
+        LEFT JOIN "user" u ON u.id = ${AGENT_EFFECTIVE_OWNER_SQL}
        WHERE a.id = $1`,
       [agentId],
     );

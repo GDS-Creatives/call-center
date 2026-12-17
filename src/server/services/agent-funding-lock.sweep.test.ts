@@ -66,8 +66,11 @@ vi.mock("@/server/services/action-emails", () => ({
   sendFundingUnlockNotice: unlockMailMock,
 }));
 
-import { sweepFundingLocks, FUNDING_NOTICE_TOPICS } from "./agent-funding-lock";
-import { AGENT_EFFECTIVE_OWNER_SQL } from "@/server/repositories/agents";
+import {
+  listFundingStates,
+  sweepFundingLocks,
+  FUNDING_NOTICE_TOPICS,
+} from "./agent-funding-lock";
 
 interface NoticeCall {
   id: string;
@@ -173,9 +176,10 @@ describe("the funding sweep", () => {
     // active agents have `agents.user_id = NULL` and a membership owner
     // instead. When the sweep read `agents.user_id`, their notice was
     // addressed to the AGENT UUID — an id no user matches — so the notice
-    // fell back to "visible to every viewer in the agency" (an outbox row
-    // whose `payload.userId` matches no signed-in user is shown to the whole
-    // agency by `findForViewer()`).
+    // was HIDDEN from its intended owner. `findForViewer()` requires the
+    // addressee to match the viewer (a non-matching addressee is EXCLUDED),
+    // so the impact was a silent miss, not a broadcast: the owner never saw
+    // the funding warning that was meant for them.
     mockSweep([
       fundingRow({ agent_id: "agent-membership-owned", effective_user_id: "user-membership-owner" }),
     ]);
@@ -186,12 +190,9 @@ describe("the funding sweep", () => {
     expect(call.payload.userId).not.toBe("agent-membership-owned");
   });
 
-  it("selects the CANONICAL owner in SQL, not agents.user_id", async () => {
-    // The sweep's own query must join the membership and select
-    // `COALESCE(m.user_id, a.user_id)` — the exported constant itself, so a
-    // future edit that swapped the expression back to `a.user_id` (the
-    // defect this file locks down) fails HERE rather than silently in
-    // production.
+  it("reads the CANONICAL owner from the funding view, not from agents.user_id", async () => {
+    // The view now owns both the funding state and the canonical owner, so
+    // the sweep must not recompute the owner with a second join or expression.
     mockSweep([fundingRow()]);
     await sweepFundingLocks();
 
@@ -199,12 +200,22 @@ describe("the funding sweep", () => {
       .map(([sql]) => String(sql))
       .find((sql) => sql.includes("agent_funding_state"));
     expect(fundingSql).toBeDefined();
-    expect(fundingSql).toContain(AGENT_EFFECTIVE_OWNER_SQL);
-    expect(fundingSql).toContain("LEFT JOIN app.memberships m");
-    // The raw agent column must not be selected as a STANDALONE item (it may
-    // only appear inside the canonical COALESCE as the fallback).
-    const selectList = fundingSql!.slice(0, fundingSql!.indexOf("FROM"));
-    expect(selectList).not.toMatch(/(^|,)\s*a\.user_id\s*(,|$)/);
+    expect(fundingSql).toContain("f.effective_user_id");
+    expect(fundingSql).not.toContain("LEFT JOIN app.memberships m");
+  });
+
+  it("selects effective_user_id in listFundingStates so the row type is honest", async () => {
+    mockSweep([fundingRow({ effective_user_id: "canonical-owner" })]);
+
+    const states = await listFundingStates(["agent-1"]);
+
+    expect(states.get("agent-1")?.effective_user_id).toBe("canonical-owner");
+    const fundingSql = queryMock.mock.calls
+      .map(([sql]) => String(sql))
+      .find((sql) => sql.includes("agent_funding_state"));
+    expect(fundingSql).toBeDefined();
+    expect(fundingSql).toContain("effective_user_id");
+    expect(fundingSql).not.toMatch(/select\s+\*/i);
   });
 
   it("is a no-op when the notice already exists", async () => {

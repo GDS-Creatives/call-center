@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/server/db", () => ({
+  query: vi.fn(),
   queryOne: vi.fn(),
 }));
 
@@ -18,7 +19,10 @@ vi.mock("@/server/services/agent-funding", () => ({
 import { queryOne } from "@/server/db";
 import { walletEntries } from "@/server/repositories";
 import { fundingStatus, onlineBlockers } from "@/server/services/agent-funding";
-import type { AgentRow } from "@/server/repositories/agents";
+import {
+  AGENT_EFFECTIVE_OWNER_SQL,
+  type AgentRow,
+} from "@/server/repositories/agents";
 import { getSetupStatus } from "./setup-status";
 
 const agentFixture = (overrides: Partial<AgentRow> = {}): AgentRow => ({
@@ -188,7 +192,7 @@ describe("getSetupStatus", () => {
     expect(sql).toContain("t.deleted_at IS NULL");
     expect(sql).toContain("tp.completed = true");
     expect(sql).not.toContain("required");
-    expect(params).toEqual(["agent-1", "agency-1", "user-1"]);
+    expect(params).toEqual(["agent-1"]);
   });
 
   it("treats a user-linked booking as booked even when agent_id is null", async () => {
@@ -218,9 +222,9 @@ describe("getSetupStatus", () => {
     expect(cancelledUserBooking.onboarding_booked).toBe(false);
 
     const [sql, params] = vi.mocked(queryOne).mock.calls[0] as [string, unknown[]];
-    expect(sql).toContain("(b.agent_id = $1 OR b.user_id = $3)");
+    expect(sql).toContain(`(b.agent_id = a.id OR b.user_id = ${AGENT_EFFECTIVE_OWNER_SQL})`);
     expect(sql).toContain("b.status IN ('pending', 'confirmed')");
-    expect(params).toEqual(["agent-1", "agency-1", "user-1"]);
+    expect(params).toEqual(["agent-1"]);
   });
 
   it("treats pending and confirmed onboarding bookings as booked, but not cancelled", async () => {
@@ -252,5 +256,57 @@ describe("getSetupStatus", () => {
     const [sql] = vi.mocked(queryOne).mock.calls[0] as [string, unknown[]];
     expect(sql).toContain("b.status IN ('pending', 'confirmed')");
     expect(sql).not.toContain("'cancelled'");
+  });
+
+  it("uses the membership owner for onboarding and tutorials when agents.user_id is null", async () => {
+    // THE LIVE SHAPE: an approved agent can have agents.user_id = NULL and a
+    // non-NULL membership owner. Reading agents.user_id alone lost both the
+    // onboarding booking and the completed tutorial rows.
+    const agent = agentFixture({
+      user_id: null,
+      membership_id: "membership-owner",
+    });
+    vi.mocked(queryOne).mockResolvedValueOnce({
+      onboarding_booked: true,
+      tutorial_count: 1,
+      completed_tutorial_count: 1,
+    });
+
+    const status = await getSetupStatus(agent);
+
+    expect(status.onboarding_booked).toBe(true);
+    expect(status.training_done).toBe(true);
+
+    const [sql, params] = vi.mocked(queryOne).mock.calls[0] as [string, unknown[]];
+    expect(sql).toContain("LEFT JOIN app.memberships m ON m.id = a.membership_id");
+    expect(sql).toContain(`b.user_id = ${AGENT_EFFECTIVE_OWNER_SQL}`);
+    expect(sql).toContain(`tp.user_id = ${AGENT_EFFECTIVE_OWNER_SQL}`);
+    expect(sql).toContain("WHERE a.id = $1");
+    expect(params).toEqual(["agent-1"]);
+  });
+
+  it("keeps agents.user_id as the owner fallback when there is no membership", async () => {
+    // A pending-at-sign-up row has no membership, so the canonical owner
+    // expression must fall back to the agent's own login id.
+    const agent = agentFixture({
+      user_id: "fallback-user",
+      membership_id: null,
+    });
+    vi.mocked(queryOne).mockResolvedValueOnce({
+      onboarding_booked: true,
+      tutorial_count: 1,
+      completed_tutorial_count: 1,
+    });
+
+    const status = await getSetupStatus(agent);
+
+    expect(status.onboarding_booked).toBe(true);
+    expect(status.training_done).toBe(true);
+
+    const [sql, params] = vi.mocked(queryOne).mock.calls[0] as [string, unknown[]];
+    expect(sql).toContain(AGENT_EFFECTIVE_OWNER_SQL);
+    expect(AGENT_EFFECTIVE_OWNER_SQL).toContain("a.user_id");
+    expect(sql).toContain("LEFT JOIN app.memberships m ON m.id = a.membership_id");
+    expect(params).toEqual(["agent-1"]);
   });
 });
