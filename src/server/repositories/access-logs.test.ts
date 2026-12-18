@@ -31,7 +31,7 @@ vi.mock("@/server/db", () => ({
   transaction: vi.fn(),
 }));
 
-import { appendAccessLog } from "./access-logs";
+import { appendAccessLog, accessLogs, buildAccessLogWhere } from "./access-logs";
 import { ACCESS_LOG_POOL_LIMITS } from "@/server/access-log-db";
 
 beforeEach(() => {
@@ -122,5 +122,57 @@ describe("the access-evidence write path", () => {
     });
 
     expect(row.ip).toBe("unknown");
+  });
+});
+
+/**
+ * The read path RESOLVES the actor.
+ *
+ * The writer never invents an agent id (`accessActorFromContext` stores
+ * `agentId: null`), so a filter on `l.agent_id` alone could never match an
+ * API row, and every API row showed no agent. The resolution is the recorded
+ * membership first, then the recorded user, and it is AMBIGUITY-SAFE: a user
+ * who owns more than one agent stays unattributed rather than guessed.
+ */
+describe("the access-evidence read path", () => {
+  it("filters on the RESOLVED agent, not on the column the writer leaves null", () => {
+    const where = buildAccessLogWhere({ agent_id: "agent-1" });
+
+    expect(where.sql).toContain("COALESCE(am.id, au.id, l.agent_id::text)");
+    expect(where.sql).not.toContain("l.agent_id = ");
+    expect(where.params).toEqual(["agent-1"]);
+  });
+
+  it("resolves the agent from the membership, then the user, and never guesses", async () => {
+    sharedQueryMock.mockResolvedValue({ rows: [] });
+
+    await accessLogs.findMany({ agent_id: "agent-1" }, { page: 1, limit: 25 });
+
+    const [sql] = sharedQueryMock.mock.calls[0] as unknown as [string];
+    // The membership path is the primary resolution.
+    expect(sql).toContain("a.membership_id = l.membership_id");
+    // The user path is the login-evidence fallback and only applies when the
+    // row carries NO membership.
+    expect(sql).toContain("l.membership_id IS NULL");
+    expect(sql).toContain("a.user_id::text = l.user_id");
+    // Both paths are ambiguity-safe: exactly one match or no match at all.
+    expect(sql.match(/HAVING count\(\*\) = 1/g)).toHaveLength(2);
+    // The canonical owner rule: the membership owns the login, the agent's own
+    // user is the fallback.
+    expect(sql).toContain("COALESCE(m.user_id::text, am.user_id, au.user_id, l.user_id)");
+  });
+
+  it("projects the resolved agent id and name, not the raw nullable column", async () => {
+    sharedQueryMock.mockResolvedValue({ rows: [] });
+
+    await accessLogs.findMany({}, { page: 1, limit: 25 });
+
+    const rowQuery = sharedQueryMock.mock.calls
+      .map((call) => (call as unknown as [string])[0])
+      .find((sql) => sql.includes("SELECT l.id::text"));
+    expect(rowQuery).toBeDefined();
+    expect(rowQuery).toContain("COALESCE(am.id, au.id, l.agent_id::text) AS agent_id");
+    expect(rowQuery).toContain("COALESCE(u.name, '') AS agent_name");
+    expect(rowQuery).not.toContain("COALESCE(u.name, u2.name, '') AS agent_name");
   });
 });

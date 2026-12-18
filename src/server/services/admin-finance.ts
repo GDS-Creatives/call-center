@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isIP } from "node:net";
 import { query } from "@/server/db";
 import { AppError } from "@/server/errors";
 import { LEDGER_TYPES } from "@/server/services/admin-credits";
@@ -72,6 +73,8 @@ export interface FinanceFilters {
   kind?: (typeof FINANCE_FEE_KINDS)[number];
   mode?: (typeof FINANCE_PAYMENT_MODES)[number];
   call_id?: string;
+  /** Exact checkout-customer IP filter for the Payments view. */
+  ip?: string;
 }
 
 export interface FinanceWhere {
@@ -141,6 +144,9 @@ export const EXPORT_COLUMNS: Record<FinanceView, FinanceExportColumn[]> = {
     { key: "stripe_session", label: "Stripe Session" },
     { key: "payment_intent", label: "Payment Intent" },
     { key: "payment_id", label: "Payment ID" },
+    { key: "checkout_ip", label: "Checkout IP" },
+    { key: "checkout_ip_source", label: "Checkout IP Source" },
+    { key: "checkout_ip_trusted", label: "Checkout IP Trusted" },
   ],
 };
 
@@ -166,6 +172,7 @@ const universalFinanceSchema = z.object({
   kind: z.string().optional(),
   mode: z.string().optional(),
   call_id: z.string().optional(),
+  ip: z.string().trim().max(64, "ip must be at most 64 characters").optional(),
 });
 
 const isoDatePattern = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/;
@@ -289,6 +296,12 @@ export function parseFinanceFilters(searchParams: URLSearchParams): { filters: F
     filters.mode = parsed.data.mode
       ? parseEnumValue(parsed.data.mode, "mode", FINANCE_PAYMENT_MODES)
       : "live";
+    if (parsed.data.ip) {
+      if (isIP(parsed.data.ip) === 0) invalid(`Invalid ip "${parsed.data.ip}". Use a valid IPv4 or IPv6 address`);
+      filters.ip = parsed.data.ip;
+    }
+  } else if (parsed.data.ip) {
+    invalid(`ip is not supported for the ${view} view`);
   }
 
   return { filters };
@@ -395,6 +408,7 @@ export function buildPaymentsWhere(filters: FinanceFilters): FinanceWhere {
   if (filters.status) bind(conditions, params, (p) => `p.status = ${p}`, filters.status);
   if (filters.from) bind(conditions, params, (p) => `p.created_at >= ${p}`, filters.from);
   if (filters.to) bind(conditions, params, (p) => `p.created_at <= ${p}`, filters.to);
+  if (filters.ip) bind(conditions, params, (p) => `p.ip_address = ${p}::inet`, filters.ip);
   // No `p.call_id`: `app.payments` has no call column. The filter is rejected
   // at parse time for this view, so it can never reach the SQL.
 
@@ -473,6 +487,7 @@ const PAYMENTS_SELECT = `
   SELECT p.id::text, p.agency_id::text, p.agent_id::text, p.plan_id::text, p.stripe_session_id,
          p.stripe_payment_intent_id, p.amount_cents::text AS amount_cents, p.fee_cents::text AS fee_cents,
          p.currency, p.livemode, p.status,
+         p.ip_address::text AS ip_address, p.ip_source, p.ip_trusted,
          p.created_at, p.completed_at,
          a.display_code AS agent_code,
          COALESCE(u.name, u2.name, '') AS agent_name,
@@ -689,6 +704,9 @@ export function buildFinanceExportRows(
       stripe_session: rowText(row, "stripe_session_id"),
       payment_intent: rowText(row, "stripe_payment_intent_id"),
       payment_id: rowText(row, "id"),
+      checkout_ip: rowText(row, "ip_address"),
+      checkout_ip_source: rowText(row, "ip_source"),
+      checkout_ip_trusted: row.ip_trusted === true ? "true" : "false",
     };
   });
 }

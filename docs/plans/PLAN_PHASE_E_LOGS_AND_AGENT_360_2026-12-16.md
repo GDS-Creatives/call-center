@@ -477,7 +477,45 @@ The Retreaver and ping routes had **no route-level regression suite** at all, so
 
 ---
 
-## 16. Where this plan lives
+## 16. E3 — the independent review, and what it changed
+
+E3 shipped on 2026-12-18. The independent review came back **FAIL — 3 MAJOR + 1 MINOR**. Every finding was confirmed genuine and is now closed at source.
+
+### The three MAJORs
+
+1. **The Calls list API leaked caller PII.** `calls.findManyFiltered()` selects `c.*`, and `app.calls` carries the caller-number **escrow** (`caller_number_encrypted`), the **HMAC search key** (`caller_number_hash`), the **partial-search key** (`caller_number_last4`), the **unkeyed** caller hash (`from_hash`), the **dialled** number (`to_number`) and the routing/qualification snapshots. The canonical Calls API strips or gates those fields; the log centre returned the raw rows and the route serialised them — a second reader that handed out what the first one withholds.
+   **Fixed at source:** the log centre now names the fields it may show. `CALL_LOG_SAFE_FIELDS` is the allowlist, `CALL_LOG_FORBIDDEN_FIELDS` is the list of names that must never appear, and `projectCallLogRow()` is applied to **both** the list and the export, so the two can never diverge.
+
+2. **The Access tab's agent filter could never match, and the agent identity was missing.** The writer deliberately stores `agent_id = NULL` — `AuthContext` does not expose an agent id, so the writer refuses to invent one — but the read path filtered on `l.agent_id` and joined the agent **through** it. Every API row was unattributed and every agent filter returned nothing.
+   **Fixed at source:** the reader now **resolves** the actor from the evidence the row actually carries:
+   - `am` — the agent whose **membership** is the recorded membership (`app.agents.membership_id` is UNIQUE; a `HAVING count(*) = 1` guard keeps the row unattributed if that ever stops being true);
+   - `au` — the **login-evidence** fallback, a row that records a user but no membership because the session does not exist yet. It applies the canonical ownership rule **in reverse** (`COALESCE(membership.user_id, agents.user_id)`), over the UNION of both shapes — on the live database a membership-owned agent has `agents.user_id = NULL`, so only the membership branch can find it. The two branches are UNIONed, not UNION ALLed, so an agent matching both is counted once, and the count guard leaves the row **unattributed rather than guessed** when the user owns more than one agent;
+   - `u` — the canonical owner, the same `COALESCE(m.user_id, agent.user_id)` rule the rest of the app uses.
+
+   The filter and the projected `agent_id` use the **same expression**, so the filter and the displayed identity can never disagree.
+
+3. **The Calls order was not total.** `safeCallOrderBy()` emitted one column, so rows that share the sort column — in particular the many rows whose `started_at` is NULL — had no stable order. Offset pagination could repeat or drop a row and the 5,000-row export cut-off could move between two identical exports.
+   **Fixed at source:** the canonical helper now appends the `id` tiebreaker in the same direction, and both the inner CTE and the outer query carry it.
+
+### The MINOR
+
+**The Payments tab silently diverged from the canonical finance query.** It forced `mode: "all"` while `admin-finance` defaults to `mode: "live"`, so the same visible filters returned a different row set than the finance page — including test-mode payments the finance view excludes. **Fixed:** the mode is now an **explicit, visible** filter (Live / Test / Live-and-test) that is **passed through unchanged**; when it is not set, the canonical finance default applies. The mode is rejected on the other three tabs, and the URL builder is tab-aware so it can never send one the API would refuse.
+
+### The new live gate
+
+`npm run verify:admin-logs` (**24 checks**) proves E3 against the real database. The Access path uses LATERAL joins and casts between TEXT and UUID columns, and a mocked vitest suite can only prove the **string** was assembled — only PostgreSQL can prove it accepts it. The gate therefore runs the **exact SQL the repository sends** (`buildAccessLogReadQuery` is exported for this) on the **same connection** its test rows were written on, inside **one rolled-back transaction**:
+
+- a row that records only the **membership** resolves to its agent;
+- a **login** row that records only the **user** resolves to the user's agent;
+- the agent filter matches the **resolved** agent, and an unrelated agent filter returns nothing;
+- the gate leaves **no** rows behind;
+- the Calls projection drops every forbidden field and keeps what the tab shows;
+- two identical live list runs return the **same rows in the same order**, and the order carries the tiebreaker;
+- the Payments mode reaches the canonical finance query and is honoured (live → only live-mode, test → only test-mode, all → at least both).
+
+---
+
+## 17. Where this plan lives
 
 | File | What it holds |
 |---|---|

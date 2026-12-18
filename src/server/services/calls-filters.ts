@@ -72,11 +72,18 @@ export function safeCallSortBy(sortBy?: string): string {
 /**
  * @param alias relation to prefix the column with, e.g. "limited" in the outer
  *   query. Omit it when the sort column is already in scope unqualified.
+ *
+ * The `id` tiebreaker is MANDATORY. Without it, rows that share the sort
+ * column (in particular the many rows whose `started_at` is NULL) have no
+ * stable order, so offset pagination can repeat or drop a row and an export
+ * cut-off can move between two identical exports. `id` is the primary key and
+ * is never NULL, so the total order is deterministic in both directions.
  */
 export function safeCallOrderBy(sortBy?: string, order?: "asc" | "desc", alias?: string): string {
   const direction = order === "asc" ? "ASC" : "DESC";
   const column = safeCallSortBy(sortBy);
-  return `${alias ? `${alias}.` : ""}${column} ${direction} NULLS LAST`;
+  const prefix = alias ? `${alias}.` : "";
+  return `${prefix}${column} ${direction} NULLS LAST, ${prefix}id ${direction}`;
 }
 
 function trimmed(params: URLSearchParams, key: string): string | undefined {

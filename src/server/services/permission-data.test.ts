@@ -82,7 +82,7 @@ describe("canAccessRoute", () => {
 });
 
 describe("getPermittedResources", () => {
-  it("admin has all 16 resources", () => {
+  it("admin has all 17 resources", () => {
     const resources = getPermittedResources("admin");
     expect(resources).toContain("agents");
     expect(resources).toContain("users");
@@ -91,7 +91,9 @@ describe("getPermittedResources", () => {
     expect(resources).toContain("features");
     expect(resources).toContain("skills");
     expect(resources).toContain("publishers");
-    expect(resources.length).toBe(16);
+    // 16 + `logs` (the Phase E3 log centre resource).
+    expect(resources).toContain("logs");
+    expect(resources.length).toBe(17);
   });
 
   it("publisher has only 2 resources", () => {

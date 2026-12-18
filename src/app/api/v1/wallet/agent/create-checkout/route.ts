@@ -4,6 +4,7 @@ import { getAppBaseUrl } from "@/server/app-url";
 import { payments } from "@/server/repositories/payments";
 import { stripeFeeCents } from "@/lib/format";
 import { agents } from "@/server/repositories";
+import { clientIpDetails } from "@/server/rate-limit";
 import { z } from "zod";
 
 const checkoutSchema = z.object({
@@ -64,6 +65,7 @@ export const POST = apiHandler(async (req, { membership, agencyId }) => {
   });
 
   try {
+    const checkoutIp = clientIpDetails(req);
     await payments.create({
       agency_id: agencyId,
       agent_id: agent.id,
@@ -73,6 +75,10 @@ export const POST = apiHandler(async (req, { membership, agencyId }) => {
       // Unknown Stripe mode fails closed to test (never leaks into live
       // revenue); the webhook/reconcile stamps the truth when known.
       livemode: session.livemode ?? false,
+      // This is the CUSTOMER's checkout address, not a webhook delivery IP.
+      ip_address: checkoutIp.ip === "unknown" ? null : checkoutIp.ip,
+      ip_source: checkoutIp.source,
+      ip_trusted: checkoutIp.trusted,
     });
   } catch (e) {
     // The Stripe session already exists and is payable — a missing app row

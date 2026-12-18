@@ -21,6 +21,9 @@ const MIGRATIONS_DIR = path.resolve(__dirname, "..", "supabase", "migrations");
 // phase does not break the check; every other number must be contiguous.
 const RESERVED_VERSIONS = new Set([
   "0083", // Phase G — identity / phone verification
+  "0094", // Phase G — agreement signatures
+  "0095", // Phase G — integration sync log
+  "0096", // Phase G — publisher provisioning
 ]);
 
 function checkFiles() {

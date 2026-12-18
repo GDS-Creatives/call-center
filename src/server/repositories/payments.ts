@@ -15,6 +15,12 @@ export interface PaymentRow {
   /** Mirrors Stripe session.livemode — false = test-mode money. */
   livemode: boolean;
   status: string;
+  /** Customer address captured at checkout creation; NULL when unresolved. */
+  ip_address?: string | null;
+  /** The trusted-proxy header source used when the checkout IP was captured. */
+  ip_source?: string | null;
+  /** Whether the checkout IP was resolved through the trusted proxy contract. */
+  ip_trusted?: boolean;
   created_at: string;
   completed_at: string | null;
 }
@@ -29,11 +35,31 @@ export class PaymentRepository {
     fee_cents?: number;
     currency?: string;
     livemode?: boolean;
+    /** Customer IP captured at checkout; NULL when no trusted address resolved. */
+    ip_address?: string | null;
+    ip_source?: string | null;
+    ip_trusted?: boolean;
   }, client?: PoolClient): Promise<PaymentRow> {
     const row = await queryOne<PaymentRow>(
-      `INSERT INTO app.payments (agency_id, agent_id, plan_id, stripe_session_id, amount_cents, fee_cents, currency, livemode)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
-      [data.agency_id, data.agent_id ?? null, data.plan_id ?? null, data.stripe_session_id, data.amount_cents, data.fee_cents ?? 0, data.currency ?? "usd", data.livemode ?? true],
+      `INSERT INTO app.payments (
+         agency_id, agent_id, plan_id, stripe_session_id, amount_cents,
+         fee_cents, currency, livemode, ip_address, ip_source, ip_trusted
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::inet, $10, $11)
+       RETURNING *`,
+      [
+        data.agency_id,
+        data.agent_id ?? null,
+        data.plan_id ?? null,
+        data.stripe_session_id,
+        data.amount_cents,
+        data.fee_cents ?? 0,
+        data.currency ?? "usd",
+        data.livemode ?? true,
+        data.ip_address ?? null,
+        data.ip_source ?? null,
+        data.ip_trusted ?? false,
+      ],
       client,
     );
     return row!;

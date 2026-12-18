@@ -118,6 +118,12 @@ describe("parseFinanceFilters", () => {
     expect(filters("view=payments&mode=test").mode).toBe("test");
     expect(filters("view=payments&mode=all").mode).toBe("all");
   });
+
+  it("accepts only a real IP for the checkout-IP filter", () => {
+    expect(filters("view=payments&ip=203.0.113.10").ip).toBe("203.0.113.10");
+    expectBadQuery(() => filters("view=payments&ip=999.1.1.1"), "valid IPv4 or IPv6");
+    expectBadQuery(() => filters("view=ledger&ip=203.0.113.10"), "ip is not supported");
+  });
 });
 
 describe("finance WHERE builders", () => {
@@ -156,6 +162,12 @@ describe("finance WHERE builders", () => {
     expect(test.params).toEqual([false]);
     expect(all.sql).not.toContain("livemode");
     expect(all.params).toEqual([]);
+  });
+
+  it("binds the checkout IP as a PostgreSQL inet value", () => {
+    const where = buildPaymentsWhere(filters("view=payments&mode=all&ip=203.0.113.10"));
+    expect(where.sql).toContain("p.ip_address = $1::inet");
+    expect(where.params).toEqual(["203.0.113.10"]);
   });
 
   it("keeps every user value out of the SQL string", () => {
@@ -209,6 +221,14 @@ describe("listFinance", () => {
     expect(countCall?.[1]).toEqual(where.params);
     expect(rowCall?.[1]?.slice(0, where.params.length)).toEqual(where.params);
     expect(String(rowCall?.[0])).toContain("we.created_at DESC, we.id DESC");
+  });
+
+  it("selects the captured checkout IP in the canonical Payments query", async () => {
+    await listFinance(filters("view=payments"));
+    const rowCall = queryMock.mock.calls.find(([sql]) => String(sql).includes("ORDER BY"));
+    expect(String(rowCall?.[0])).toContain("p.ip_address::text AS ip_address");
+    expect(String(rowCall?.[0])).toContain("p.ip_source");
+    expect(String(rowCall?.[0])).toContain("p.ip_trusted");
   });
 
   it("returns every money column as a number even when Postgres sends a bigint as a string", async () => {
@@ -292,6 +312,27 @@ describe("finance exports", () => {
     expect(rows[0].due).toBe("2026-12-20");
     expect(rows[0].created).toBe("2026-12-15T10:00:00.000Z");
     expect(rows[0].charged_at).toBe("");
+  });
+
+  it("labels the customer address as a checkout IP, not a delivery IP", () => {
+    const rows = buildFinanceExportRows("payments", [
+      {
+        id: "payment-1",
+        ip_address: "203.0.113.10",
+        ip_source: "x-forwarded-for",
+        ip_trusted: true,
+        amount_cents: 1000,
+        fee_cents: 0,
+        currency: "usd",
+        livemode: true,
+        status: "completed",
+      },
+    ]);
+
+    expect(rows[0].checkout_ip).toBe("203.0.113.10");
+    expect(rows[0].checkout_ip_source).toBe("x-forwarded-for");
+    expect(rows[0].checkout_ip_trusted).toBe("true");
+    expect(rows[0]).not.toHaveProperty("delivery_ip");
   });
 
   it("says so when the export was cut at the cap", async () => {
@@ -416,6 +457,9 @@ describe("EXPORT_COLUMNS", () => {
       "Stripe Session",
       "Payment Intent",
       "Payment ID",
+      "Checkout IP",
+      "Checkout IP Source",
+      "Checkout IP Trusted",
     ]);
   });
 });

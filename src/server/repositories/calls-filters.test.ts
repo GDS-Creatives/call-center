@@ -176,8 +176,15 @@ describe("Calls Hub tenant scope and sorting", () => {
     expect(safeCallSortBy("started_at")).toBe("started_at");
     expect(safeCallSortBy("ended_at")).toBe("ended_at");
     expect(safeCallSortBy("started_at; DROP TABLE app.calls")).toBe("started_at");
-    expect(safeCallOrderBy("state", "asc")).toBe("state ASC NULLS LAST");
-    expect(safeCallOrderBy("state", "asc", "limited")).toBe("limited.state ASC NULLS LAST");
+    expect(safeCallOrderBy("state", "asc")).toBe("state ASC NULLS LAST, id ASC");
+    expect(safeCallOrderBy("state", "asc", "limited")).toBe(
+      "limited.state ASC NULLS LAST, limited.id ASC",
+    );
+    // The tiebreaker is mandatory: without it, rows that share the sort
+    // column have no stable order and offset pagination can repeat a row.
+    expect(safeCallOrderBy("started_at", "desc")).toBe(
+      "started_at DESC NULLS LAST, id DESC",
+    );
   });
 });
 
@@ -199,8 +206,8 @@ describe("CallRepository.findManyFiltered", () => {
     expect(sql).not.toContain("campaign-injection");
     expect(sql).not.toContain("agent-injection");
     expect(sql).not.toContain("DROP TABLE app.calls; --");
-    expect(sql).toContain("ORDER BY started_at DESC NULLS LAST");
-    expect(sql).toContain("ORDER BY limited.started_at DESC NULLS LAST");
+    expect(sql).toContain("ORDER BY started_at DESC NULLS LAST, id DESC");
+    expect(sql).toContain("ORDER BY limited.started_at DESC NULLS LAST, limited.id DESC");
     expect(sql).toContain("LIMIT $3 OFFSET $4");
     expect(sql).toContain("campaign_name");
     expect(sql).toContain("agent_name");

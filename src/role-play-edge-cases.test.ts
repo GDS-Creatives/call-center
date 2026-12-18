@@ -172,8 +172,9 @@ describe("Role-play: Admin (platform owner)", () => {
   it("admin can recharge wallet", () => {
     expect(hasPermission(role, "wallet", "recharge")).toBe(true);
   });
-  it("admin has 16 resources", () => {
-    expect(getPermittedResources(role).length).toBe(16);
+  it("admin has 17 resources", () => {
+    // 16 + `logs` (the Phase E3 log centre resource).
+    expect(getPermittedResources(role).length).toBe(17);
   });
   it("admin passes any requirePermission", () => {
     expect(() => requirePermission(role, "wallet", "manage")).not.toThrow();

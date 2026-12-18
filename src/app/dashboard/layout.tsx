@@ -322,7 +322,7 @@ const adminNavGroups = [
   },
   {
     label: "Logs", items: [
-      { label: "Access Logs", href: "/dashboard/admin/logs", icon: "09" },
+      { label: "Logs", href: "/dashboard/admin/logs", icon: "09" },
     ]
   },
   {

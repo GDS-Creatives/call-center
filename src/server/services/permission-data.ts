@@ -4,7 +4,7 @@ export type Resource =
   | "agents" | "leads" | "calls" | "wallet" | "revenue"
   | "reports" | "cms" | "settings" | "support"
   | "membership" | "affiliate" | "agency" | "users"
-  | "features" | "skills" | "publishers" | "publisher-portal";
+  | "features" | "skills" | "publishers" | "publisher-portal" | "logs";
 
 export type Action =
   | "create" | "read" | "update" | "delete"
@@ -20,7 +20,7 @@ export const permissionMatrix: Record<Role, Partial<Record<Resource, Action[]>>>
     agents: ["manage"], leads: ["manage"], calls: ["manage"], wallet: ["manage"],
     revenue: ["view"], reports: ["manage"], cms: ["manage"], settings: ["manage"],
     support: ["manage"], membership: ["manage"], affiliate: ["manage"], agency: ["view", "manage"], users: ["manage"],
-    features: ["manage"], skills: ["manage"], publishers: ["manage"],
+    features: ["manage"], skills: ["manage"], publishers: ["manage"], logs: ["manage"],
   },
   agent: {
     agents: ["view", "update"], leads: ["view"], calls: ["view", "accept", "update"], wallet: ["view", "recharge"],
@@ -36,7 +36,7 @@ const routeMap: Record<string, Resource> = {
   agents: "agents", leads: "leads", calls: "calls", wallet: "wallet",
   revenue: "revenue", reports: "reports", cms: "cms", settings: "settings",
   support: "support", membership: "membership", affiliate: "affiliate",
-  agency: "agency", users: "users",
+  agency: "agency", users: "users", logs: "logs",
 };
 
 export function hasPermission(role: Role, resource: Resource, action: Action): boolean {
