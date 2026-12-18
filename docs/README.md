@@ -11,6 +11,7 @@ docs/
 ├── WORKPLAN.md                        ← the live queue (Phases 0→F + G)
 ├── PROGRESS.md                        ← the append-only log
 ├── client/                            ← client-facing documents
+├── legal/                             ← legal documents (privacy policy draft)
 ├── plans/                             ← specs & design records
 ├── reports/                           ← technical progress reports
 └── research/                          ← reference research
@@ -36,6 +37,8 @@ docs/
 | File | What it is |
 |---|---|
 | `client/DRAFT_CLIENT_ASK_2026-12-15.md` | **Ready-to-send message asking the client for everything we need from their side** — the 10DLC business paperwork (EIN, legal name, address, 3 sample SMS) + Telnyx access, the five one-line confirmations, the `TRUSTED_PROXY_HEADER` setting, and the four Phase G credentials |
+| `client/DRAFT_CLIENT_MESSAGE_2026-12-18.md` | **The current ready-to-send message to the client** — built from their 2026-12-17 replies. It shares the **privacy policy draft** for review with the four blanks and the 11 TBC questions spelled out, **re-explains the caller-ID charge in plain language** (no implementation words — their complaint was ours), asks the **new B6 question** (whose balance a monthly fee is charged from), re-asks the **urgent 10DLC paperwork** their reply skipped, lists the two deployment values (**C1 `TRUSTED_PROXY_HEADER`**, **C2 `DEVICE_FINGERPRINT_SECRET`**), and confirms what changed because of their answers (leaderboard ships, **no timestamp**, the side-notification format, and the opt-in safety default on the public sign-up site) |
+| `client/CLIENT_REPLIES_REPORT_2026-12-17.md` | **The client's 2026-12-17 answers, recorded and explained** — B1 (we draft the privacy policy), B2 (leaderboard yes + the new showcase scope), B3 (**no timestamp at all**), B4 (**the caller-ID charge re-explained in plain language** — the client did not understand the implementation wording, so it is re-asked without a single implementation word), B5/B6 still open, plus the plain-language re-ask of A1, A2, C1 and C2 |
 | `client/CLIENT_GUIDE_2026-12-15.md` | **How Coverage Calls works now — the diagram guide.** The whole app in plain language: the call journey end to end, the buffer-crossing reveal-and-charge, the money model (one append-only ledger, one pot per agent/agency), and a walkthrough of all three dashboards (Admin, Agent, Publisher) with ASCII diagrams |
 | `client/CLIENT_PHASE_REPORT_2026-12-15.md` | **Phase-by-phase delivery report** — for every phase (0 → G), exactly what is done, what is left and what it is waiting on; the 72% progress table, the quality-check table, the bugs the verification caught, and the full client ask list |
 | `client/CLIENT_UPDATE_2026-12-12.md` | **Current client update** (Phase D1/D2/D3/D7 shipped — single wallet per agent, running balance, pool retired; audited admin credits incl. bulk CSV import; the ledger reconciliation view; **Phase C7 — the atomic caller-ID reveal-and-charge**; what is still needed) |
@@ -46,6 +49,12 @@ docs/
 | `client/CLIENT_HANDOVER_GUIDE.md` | Platform handover guide (all three dashboards, every page, test scripts, money rules, FAQ, glossary) |
 | `client/US_OTP_VERIFICATION_CLIENT_NOTE.md` | 10DLC / SMS OTP context — the client input needed to unblock B0 |
 
+## `legal/` — legal documents
+
+| File | What it is |
+|---|---|
+| `legal/PRIVACY_POLICY_DRAFT_2026-12-17.md` | **The privacy policy DRAFT, written for the client to review.** The client asked us to draft it ("Share the draft with me"), so this is the B1 deliverable. Plain language, 10 numbered sections, 2,252 words. It lists **every** place the software records something (sign-in history, the action's IP address, a one-way device fingerprint, call recordings, the revealed caller number, wallet and payment records, the payment-provider webhook evidence), the four placeholders the client must fill (`[LEGAL_ENTITY_NAME]`, `[REGISTERED_ADDRESS]`, `[PRIVACY_EMAIL]`, `[JURISDICTION]`), and **11 explicit TBC items** (TBC-01…TBC-11). **It is a draft — not a published policy.** The consent machinery stays fail-closed (`FEE_CONSENT_POLICY_APPROVED = false`) until the client approves a final version and we publish that exact version string to the CMS. |
+
 ## `plans/` — specs & design records
 
 | File | What it is |
@@ -53,7 +62,7 @@ docs/
 | `plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md` | **The master spec.** Decisions, flows, Phases 0–F + G, §10 decisions register. This is what `WORKPLAN.md` implements. |
 | `plans/PLAN_C7_BUFFER_CHARGE_2026-12-14.md` | **The Phase C7 plan** — the atomic buffer-crossing caller-ID charge: the client's contract, decisions D1–D9 (D6 = a subscription covers the call), the slices, and the risks. |
 | `plans/PLAN_PHASE_E_LOGS_AND_AGENT_360_2026-12-16.md` | **The Phase E plan** — the log centre and Agent 360: the `access_logs` and `webhook_events` migrations (0081, 0082), the honest IP resolver, the one canonical writer per evidence kind, the four Admin Logs tabs, Agent 360's six tabs and the derived fraud rules, and the 180-day purge + storage guard. **Four reviewable slices.** |
-| `plans/PLAN_PHASE_F_REPORTS_AND_POLISH_2026-12-17.md` | **The Phase F plan** — the five-tab report host, the training video, the empty-state/copy pass, the 375px mobile pass, the per-file inline-style sweep and Closed Sale. It also carries the live finding that the Admin Reports export returns **an empty file to an admin**, ignores the selected range and sums **every** invoice status while the screen counts only paid ones. |
+| `plans/PLAN_PHASE_F_REPORTS_AND_POLISH_2026-12-17.md` | **The Phase F plan** — the five-tab report host, the training video, the empty-state/copy pass, the 375px mobile pass, the per-file inline-style sweep, **Closed Sale (F6 — the leaderboard ships with NO timestamp, per the client's 2026-12-17 answer)** and **the Closed Sale marketing showcase (F7 — admin-added showcase sales, the three-field side notification, the public sign-up-page social proof with a per-agent opt-in, the agent portal display)**. It also carries the live finding that the Admin Reports export returns **an empty file to an admin**, ignores the selected range and sums **every** invoice status while the screen counts only paid ones. |
 | `plans/PLAN_PHASE_G_DEFERRED_INTEGRATIONS_2026-12-16.md` | **The Phase G plan** — the six deferred integrations (Didit identity, PandaDoc e-sign, Meta Pixel/CAPI, GoHighLevel, publisher provisioning, the agreement evidence trail): the four governing rules, the build order, the exact migrations (0083, 0094, 0095, 0096), the flags, the risks, and the client asks. **Runs last, after Phase F.** |
 | `plans/script-framework-extracted.txt` | Raw text extraction of the client's Final Expense sales-script framework (source material, not a spec) |
 

@@ -2,8 +2,8 @@
 
 **Date:** 17 December 2026
 **Status:** ⏸️ Not started — the build plan is written and ready.
-**Live queue:** `docs/WORKPLAN.md` → "Phase F" (F1–F6).
-**Master spec:** `docs/plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md` §F (F1–F6) + `docs/client/CLIENT_DECISIONS_2026-12-10.md` (the F6 decisions).
+**Live queue:** `docs/WORKPLAN.md` → "Phase F" (F1–F7).
+**Master spec:** `docs/plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md` §F (F1–F6) + `docs/client/CLIENT_DECISIONS_2026-12-10.md` (the F6 decisions) + `docs/client/CLIENT_REPLIES_REPORT_2026-12-17.md` (the 2026-12-17 answers that closed D-40/D-41 and created F7).
 **Effort:** ~5 dev-days.
 
 > **The headline finding.** Phase F is not "polish". Underneath F1's five-tab report host there is a **live money-reporting defect**: the Admin Reports export returns **an empty file to a platform admin**, because the query filters `WHERE c.agency_id = $1` with an admin's `agencyId = null` — and `c.agency_id = NULL` matches no row. Worse, the same export **ignores the range the user selected** (it hard-codes 30 days), **sums invoice totals across every invoice status** while the screen counts only *paid* ones, and has **no row cap and no truncation signal** — so the file an admin downloads can disagree with the numbers on the screen. Phase F fixes that first, because a report that contradicts the ledger is the one defect this phase must never ship.
@@ -150,30 +150,83 @@ This is the largest F item and the one with the most client decisions attached.
 
 The `sold` disposition already exists (`src/server/constants.ts`) and maps a lead to `converted`. The admin disposition review page exists. The outbox + notification infrastructure exists. What does **not** exist: a Closed Sale contract, an entry path, a feed, a toast, a timestamp disclosure, or a leaderboard.
 
-### What the client answered (2026-12-10)
+### What the client answered
 
-**Both** a **new admin entry** *and* a **status change on an existing lead**, plus **agent-recorded sales**, a **platform-wide notification feed** — *"Congratulations to \<agent\>…"*, visible to **every agent on next login** — with **relative timestamps randomised within 2 min – 7 h** (stable per sale), **plus a leaderboard**.
+**On 2026-12-10:** **Both** a **new admin entry** *and* a **status change on an existing lead**, plus **agent-recorded sales**, a **platform-wide notification feed** — *"Congratulations to \<agent\>…"*, visible to **every agent on next login** — with **relative timestamps randomised within 2 min – 7 h** (stable per sale), **plus a leaderboard**.
 
-### What is still open
+**On 2026-12-17 (the latest answers, which override parts of the above):**
 
 | Decision | Status | Consequence for the build |
 |---|---|---|
-| **D-41 — the leaderboard** | **Not approved.** | The feed and the notification ship **independently**. **No ranking is shipped** until the client says yes. |
-| **D-40 — the timestamp disclosure** | **Not confirmed.** | The relative timestamp is randomised and stable per sale. Whether the **exact** timestamp is disclosed (and to whom) is **not decided** — so the exact timestamp is **not exposed** in the feed yet. |
+| **D-41 — the leaderboard** | **CLOSED — the client said "Yes."** | The leaderboard **ships** in F6. It is no longer held back as a switch. |
+| **D-40 — the timestamp disclosure** | **CLOSED — "closed sale timestamp should not be shown on the leaderboard."** | **No timestamp appears anywhere on the leaderboard.** The randomised 2 min – 7 h mechanism is **not used there**, and **no disclosure line is needed** — there is no time to disclose. |
+
+The client's exact wording on the announcement: *"Anyone who closes a sale should [see it]. It should first shown as a Side Notification that example 'John closed an FE policy with AP'… we need to show this on the sign up site as a form of marketing. We need to also show this on agent portal."*
+
+**The announcement format is therefore fixed:** **first name + policy type + carrier, and nothing else.** No time, no amount, no agency name, no policy number. The canonical shape is `"John closed an FE policy with AP"`.
+
+> **Why the format is a security rule, not a copy preference.** A Closed Sale announcement is built from a lead, and a lead carries PII (caller number, name, premium, carrier, notes). The format is the boundary that decides what leaves the system: **three non-identifying fields**, so a public surface can show it safely. The build must render the announcement from **those three fields only** and must never interpolate the rest of the lead.
 
 ### The build
 
-1. **The contract.** The existing `sold` disposition is mapped explicitly to the client's "Closed" — rather than inventing a parallel concept. The disposition row gains the missing facts the client's model needs: the **product**, the **carrier**, and the **sale timestamp**.
+1. **The contract.** The existing `sold` disposition is mapped explicitly to the client's "Closed" — rather than inventing a parallel concept. The disposition row gains the missing facts the client's model needs: the **product (policy type)**, the **carrier**, and the **sale timestamp**.
+   - The sale timestamp is **recorded** (it is the fact the leaderboard orders by, and the admin needs it) but it is **never displayed** on the leaderboard, the side notification, the sign-up site, or the agent portal.
 2. **Two entry paths.** The **admin entry** (new) and the **status change on an existing lead** — plus **agent-recorded sales**, which is a third path and needs its own permission: an agent may record a sale for **their own** lead, never for another agent's.
 3. **The feed.** A platform-wide feed row ("Congratulations to \<agent\>…"), delivered through the **existing outbox** so it is exactly-once and viewer-scoped — and visible to every agent **on next login**.
 4. **The toast.** Fires on the disposition becoming Closed.
-5. **The relative timestamp.** Randomised within **2 min – 7 h**, **stable per sale** — the randomisation is derived from the sale id (a hash), so it is stable across reloads and devices without a stored random value.
+5. **The side notification.** The client's format: *"John closed an FE policy with AP"*. It appears as a side notification when the sale closes, on the **public sign-up site**, and in the **agent portal**. It is rendered from the **three-field announcement**, never from the raw lead.
+6. **The leaderboard.** Ranks agents by closed sales. **No timestamp column, no time filter, no "closed 3h ago"** — the client was explicit. The ranking basis must be stated on the surface (count of closed sales), and the ordering must be stable (ties broken by name, so the order does not jitter between reloads).
 
 **Money:** a Closed Sale **does not move money**. It is a disposition and a notification. The invoice/ledger paths are untouched.
 
 ---
 
-## 9. The build order — six slices
+## 8b. F7 — Closed Sale marketing showcase (NEW, from the client's 2026-12-17 reply)
+
+F7 is the **new scope** the client added alongside the leaderboard "yes":
+
+> *"apart from agents the admin can add closed sales reports and showcase it to agents as the form of marketing"* … *"we need to make it so the admin can create some agents and put it so it showcases the success of agents."*
+
+### The four capabilities
+
+| # | Capability | What it means |
+|---|---|---|
+| **F7-a** | **Admin-added showcase sale** | The admin can add a showcase sale **by hand** — not tied to a real sale event. This is the client's "admin can add closed sales reports". It is a **marketing record**, not a lead and not a disposition. |
+| **F7-b** | **The side notification** | The client's format fires on close: *"John closed an FE policy with AP"*. (This is the shared mechanism with F6 — F7 defines it, F6 consumes it.) |
+| **F7-c** | **Public social proof on the sign-up site** | The same line appears on the **public** sign-up page as marketing. **This is the one place in the whole platform where a real person's name leaves the signed-in perimeter.** |
+| **F7-d** | **Admin-created agents showcasing success** | The admin can create an agent and put it on the showcase, so the leaderboard and the public page can show a success story. |
+
+### The rule that governs F7
+
+**A real agent's name is never published without an explicit opt-in.**
+
+The client asked for the showcase to be marketing on the sign-up site, and we are not blocking on it — we are implementing the **safer default** and telling the client it is one line to change:
+
+- The announcement carries **first name only** (the client's own example), **policy type**, and **carrier**. **No timestamp**, no amount, no agency, no last name, no image.
+- A **showcase entry is opt-in per agent** and **removable on request** — an agent can ask to be removed and their name stops appearing.
+- The **admin-added showcase sale (F7-a)** is an **admin-created marketing record**, so it is **not a real person's data** and needs no opt-in — but it still renders through the **same three-field formatter**, so it cannot smuggle a free-text string into the public surface.
+- The **public surface reads a dedicated, denormalised projection** — never a lead, never a disposition, never a wallet row. The projection holds exactly the three display fields plus the opt-in flag.
+
+### F7's own risks
+
+| Risk | Why it matters | What we do |
+|---|---|---|
+| **A public page leaks an agent's name** | It is the only surface that publishes to the internet. | **Opt-in required**, first name only, three fields only, removable. |
+| **An admin "showcase sale" becomes a way to publish arbitrary text** | A free-text field on a public page is an injection and a liability. | The admin entry is **structured** (agent, policy type, carrier) and is **rendered through the same formatter** — no free-text field reaches the public page. |
+| **A showcase sale is mistaken for a real sale** | It would corrupt the leaderboard and any conversion reporting. | Showcase entries are **flagged as showcase** in the source of truth and are **excluded from money, conversion rates and the closed-sale counts** unless the client explicitly asks otherwise. |
+| **The showcase becomes a second source of truth for sales** | Two writable truths for "how many sales did we close" is exactly the pattern this project forbids. | The **leaderboard counts real closed sales only**. Showcase entries are a **separate, clearly-labelled** marketing set. |
+
+### F7 acceptance
+
+- The public sign-up page shows a showcase line in exactly the client's format, and **shows no agent's name** without an opt-in.
+- **No timestamp** appears on the sign-up page, the leaderboard, the side notification, or the agent portal.
+- A showcase entry the admin adds by hand renders correctly and is **not counted** as a closed sale in the leaderboard.
+- An agent removed from the showcase **stops appearing** on the public page and in the agent portal.
+- The announcement is built from **three fields only** — proven by a test that asserts a lead containing a phone number, a name and notes produces an announcement containing **none** of them.
+
+---
+
+## 9. The build order — seven slices
 
 | Slice | What | Why it is its own slice |
 |---|---|---|
@@ -181,7 +234,8 @@ The `sold` disposition already exists (`src/server/constants.ts`) and maps a lea
 | **F1b** | The five-tab host, the panels, the per-tab exports, the nav items | A UI layer over a service that is already proven. |
 | **F2 + F3** | The training video + the shared empty-state/copy pass | Independent of each other; both are small and share the primitives. |
 | **F4 + F5** | The browser mobile pass + the per-file inline-style sweep | Both need the finished screens, and both are verified in a real browser. |
-| **F6** | The Closed Sale contract, the entry paths, the feed, the toast | The largest item, and the one with the open client decisions — built so the **open parts are switches**, not blockers. |
+| **F6** | The Closed Sale contract, the entry paths, the feed, the toast, the leaderboard | The largest item. **D-41 and D-40 are both closed**, so the leaderboard ships with **no timestamp**. |
+| **F7** | The showcase set: the admin-added showcase sale, the three-field formatter, the public sign-up projection, the opt-in | It **depends on F6's announcement format**, and it is the only slice that publishes to the internet — so it gets its own gate. |
 
 **Nothing in Phase F moves money.** The four live money gates are re-run after Phase F, **one at a time**.
 
@@ -196,7 +250,8 @@ The `sold` disposition already exists (`src/server/constants.ts`) and maps a lea
 | `reports-scope.test.ts` | An agent cannot read another agent's or the agency's aggregate numbers; a publisher sees only its own. |
 | `setup-status.test.ts` (extended) | **Zero published tutorials is NOT "training done"**; completing the video marks step 4 done. |
 | `empty-state.test.ts` | No dashboard surface ships a bare "No data" string; `EmptyState` renders the icon; `DataTable`'s default empty state is the shared one. |
-| `closed-sale.test.ts` | The disposition contract; the agent may record a sale **only for their own** lead; the feed row is written **once**; the relative timestamp is **stable per sale** and inside the 2 min – 7 h window; **the leaderboard is absent** while D-41 is open. |
+| `closed-sale.test.ts` | The disposition contract; the agent may record a sale **only for their own** lead; the feed row is written **once**; the **leaderboard ships** and shows **no timestamp**; the announcement is exactly *"John closed an FE policy with AP"*; the leaderboard order is **stable** across reloads. |
+| `showcase.test.ts` (new, F7) | The **three-field formatter** emits only first name + policy type + carrier — a lead containing a phone number, a full name and notes produces an announcement containing **none** of them; a **showcase entry is not counted** as a closed sale; the public projection returns **only opted-in** agents; an agent removed from the showcase **disappears** from the public page and the agent portal; the admin-added showcase sale **never renders free text**. |
 | `lint-ui` (extended) | A per-file inline-style regression **fails** the gate. |
 | Playwright (375/768/1280px) | No horizontal scroll; the FilterBar collapses to a sheet; tap targets ≥44px. |
 
@@ -233,7 +288,9 @@ python scripts/graphify-update.py
 | **An unbounded export** | A large range produces a file with no cap. | The D5 pattern — 5,000-row cap + `X-Export-Truncated`. |
 | **A training gate that passes itself** | Zero tutorials currently reads as "training complete". | Zero tutorials is **"not started"**, and the setup card says so. |
 | **A lint gate that cannot see a regression** | An aggregate baseline lets one file regress while another improves. | The gate learns to fail **per file**. |
-| **Shipping a leaderboard the client did not approve** | Ranking agents is a product decision, not an implementation detail. | **D-41 stays open** → the feed and the toast ship; the ranking does not. |
+| **A leaderboard with a time on it** | The client said plainly that the timestamp **should not be shown**. | The leaderboard ships with **no timestamp column and no relative time**; a test asserts the string never reaches the surface. |
+| **Publishing a real agent's name without consent** | The sign-up page is the only surface that leaves the signed-in perimeter, and it is marketing. | **Opt-in per agent**, **first name only**, **three fields only**, removable on request, and the public surface reads a **denormalised projection** rather than a lead. |
+| **A showcase sale becoming a second sales truth** | Two writable truths for "how many sales did we close" is the pattern this project forbids. | The leaderboard counts **real closed sales only**; showcase entries are a **separate, labelled** marketing set that never enters money or conversion counts. |
 
 ---
 
@@ -243,7 +300,9 @@ python scripts/graphify-update.py
 - **No settlement recalculation.** The D7 judge owns the verdict, the three eras stay authoritative, and the persisted `buffer_charge_cents` still wins over a mutable current price.
 - **No new admin nav group.** Reports already exists; F1 adds an item inside it and keeps the admin at 14 groups.
 - **No Phase E or Phase G work.** The Admin Logs slot (`/dashboard/admin/logs`) is Phase E's; the Compliance slot (`/dashboard/admin/compliance`) is Phase G1's. **Both stay dead links until their own phase ships** — F does not fill either.
-- **No leaderboard.** D-41 is open.
+- **No timestamp on any Closed Sale surface.** The sale timestamp is **recorded** but **never displayed** on the leaderboard, the side notification, the sign-up site, or the agent portal. The randomised-relative-timestamp mechanism from the 2026-12-10 plan is **not used** — the client's 2026-12-17 answer replaced it.
+- **No free text on the public sign-up page.** The admin-added showcase sale is **structured** (agent, policy type, carrier), not a text box, so nothing arbitrary can reach the internet.
+- **No publication without consent.** A real agent's name appears on the public sign-up site **only** with an explicit opt-in, and only as a first name.
 
 ---
 
