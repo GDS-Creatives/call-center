@@ -26,6 +26,8 @@
     "verify:access-log": "tsx scripts/verify-access-log.ts",
     "verify:webhook-log": "tsx scripts/verify-webhook-log.ts",
     "verify:admin-logs": "tsx scripts/verify-admin-logs.ts",
+    "verify:fee-autocharge": "tsx scripts/verify-fee-autocharge.ts",
+    "verify:fee-autocharge:selftest": "tsx scripts/verify-fee-autocharge.selftest.ts",
     "worker": "tsx src/worker/index.ts",
     "gateway": "tsx src/gateway/index.ts",
     "lint:ui": "node scripts/lint-ui.mjs",

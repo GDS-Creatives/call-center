@@ -13,6 +13,13 @@ import { attachBossErrorGuard } from "@/server/services/boss";
 import { ensureBufferCharge, sweepPendingBufferCalls } from "@/server/services/buffer-charge";
 import { BUFFER_CHARGE_QUEUE, enqueueBufferCharge } from "@/server/services/buffer-queue";
 import { sweepFundingLocks } from "@/server/services/agent-funding-lock";
+import { feeAutochargeConfig } from "@/domain/fee-autocharge";
+import {
+  FEE_AUTOCHARGE_QUEUE,
+  FEE_AUTOCHARGE_SWEEP_QUEUE,
+  processFeeAutochargeJobs,
+  sweepFeeAutocharge,
+} from "@/server/services/fee-autocharge-queue";
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) throw new Error("DATABASE_URL is required for call-worker");
@@ -50,6 +57,8 @@ async function main() {
     BUFFER_CHARGE_QUEUE,
     "sweep-buffer-charges",
     "sweep-funding-locks",
+    FEE_AUTOCHARGE_SWEEP_QUEUE,
+    FEE_AUTOCHARGE_QUEUE,
   ]) {
     await boss.createQueue(name);
   }
@@ -80,6 +89,10 @@ async function main() {
   // money and never unlocks anybody: the lock is a predicate over the
   // append-only ledger, recomputed on every read.
   await boss.schedule("sweep-funding-locks", "10 3 * * *");
+
+  // D6 slice 2: discovery never debits. It sends one isolated charge job
+  // per due fee; each job alone owns its bounded retry history.
+  await boss.schedule(FEE_AUTOCHARGE_SWEEP_QUEUE, feeAutochargeConfig().sweepCron);
 
   if (process.env.RETREAVER_API_KEY && process.env.RETREAVER_COMPANY_ID) {
     await boss.schedule("sync-retreaver-calls", "*/10 * * * *");
@@ -290,6 +303,33 @@ async function main() {
       }
     }
   });
+
+  await boss.work(FEE_AUTOCHARGE_SWEEP_QUEUE, { localConcurrency: 1 }, async (jobs) => {
+    for (const job of jobs) {
+      try {
+        const result = await sweepFeeAutocharge({ boss });
+        console.info(JSON.stringify({ event: "fee_autocharge_sweep_completed", jobId: job.id, ...result }));
+      } catch (error) {
+        console.error(JSON.stringify({
+          event: "fee_autocharge_failed",
+          jobId: job.id,
+          outcome: "sweep_failed",
+          reason: String(error).slice(0, 200),
+        }));
+      }
+    }
+  });
+
+  await boss.work(
+    FEE_AUTOCHARGE_QUEUE,
+    {
+      localConcurrency: 6,
+      perJobResults: true,
+      notify: true,
+      pollingIntervalSeconds: 0.5,
+    },
+    async (jobs) => processFeeAutochargeJobs(jobs),
+  );
 
   console.info("call-worker ready");
 }

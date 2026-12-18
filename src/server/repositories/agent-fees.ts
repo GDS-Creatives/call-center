@@ -30,6 +30,89 @@ export class AgentFeeRepository {
     return row!;
   }
 
+  /** Read one fee without taking a row lock. */
+  async findById(id: string, client?: PoolClient): Promise<AgentFeeRow | null> {
+    return queryOne<AgentFeeRow>(
+      "SELECT * FROM app.agent_fees WHERE id = $1",
+      [id],
+      client,
+    );
+  }
+
+  /** Lock one fee row and re-read it inside the caller's transaction. */
+  async lockById(id: string, client?: PoolClient): Promise<AgentFeeRow | null> {
+    return queryOne<AgentFeeRow>(
+      "SELECT * FROM app.agent_fees WHERE id = $1 FOR UPDATE",
+      [id],
+      client,
+    );
+  }
+
+  /** Read the agent facts that decide whether a fee may be debited. */
+  async findAgentForCharge(
+    agentId: string,
+    client?: PoolClient,
+  ): Promise<{ id: string; agency_id: string | null; deleted_at: string | null } | null> {
+    return queryOne<{ id: string; agency_id: string | null; deleted_at: string | null }>(
+      `SELECT id::text AS id,
+              agency_id::text AS agency_id,
+              deleted_at::text AS deleted_at
+         FROM app.agents
+        WHERE id = $1`,
+      [agentId],
+      client,
+    );
+  }
+
+  /**
+   * Update the fee projection to `charged` without touching its invoice.
+   *
+   * The predicate keeps the projection conditional on `pending`; the caller
+   * has already locked the row.
+   */
+  async markCharged(id: string, client?: PoolClient): Promise<AgentFeeRow | null> {
+    return queryOne<AgentFeeRow>(
+      `UPDATE app.agent_fees
+          SET status = 'charged', charged_at = now(), updated_at = now()
+        WHERE id = $1 AND status = 'pending'
+        RETURNING *`,
+      [id],
+      client,
+    );
+  }
+
+  /**
+   * Read one keyset page of due, uncharged fees.
+   *
+   * The due-date comparison uses the DATABASE's UTC date. The existing
+   * deterministic wallet key is excluded in the same query, so the sweep
+   * never enqueues a fee whose money already moved.
+   */
+  async findDueForAutocharge(
+    afterId: string | null,
+    limit: number,
+    client?: PoolClient,
+  ): Promise<Array<{ id: string; agent_id: string; amount_cents: number | string }>> {
+    return query<{ id: string; agent_id: string; amount_cents: number | string }>(
+      `SELECT f.id::text AS id,
+              f.agent_id::text AS agent_id,
+              f.amount_cents::text AS amount_cents
+         FROM app.agent_fees f
+        WHERE f.status = 'pending'
+          AND f.due_date <= (now() AT TIME ZONE 'UTC')::date
+          AND ($1::uuid IS NULL OR f.id > $1::uuid)
+          AND NOT EXISTS (
+                SELECT 1
+                  FROM app.wallet_entries we
+                 WHERE we.idempotency_key = 'agent_fee_' || f.id::text
+              )
+        ORDER BY f.id ASC
+        LIMIT $2`,
+      [afterId, limit],
+      client,
+    );
+  }
+
   async findPendingByAgency(agencyId: string): Promise<AgentFeeRow[]> {
     return query<AgentFeeRow>(
       "SELECT * FROM app.agent_fees WHERE agency_id = $1 AND status = 'pending' ORDER BY due_date ASC, created_at ASC",

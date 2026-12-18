@@ -6,6 +6,10 @@ import Link from "next/link";
 import { showToast } from "@/lib/use-toast";
 import AdminCreatives from "@/components/admin-creatives";
 import BlogManager from "./blog-manager";
+import {
+  buildPrivacyPolicyContent,
+  PrivacyPolicyVersionRequiredError,
+} from "./privacy-content";
 
 interface CmsSection {
   id: string;
@@ -66,6 +70,7 @@ export default function AdminCmsPage() {
   const [faqItems, setFaqItems] = useState<FaqItem[]>([]);
   const [testimonialItems, setTestimonialItems] = useState<TestimonialItem[]>([]);
   const [bodyText, setBodyText] = useState("");
+  const [privacyPolicyVersion, setPrivacyPolicyVersion] = useState("");
   const [preview, setPreview] = useState(false);
   const [tab, setTab] = useState<"sections" | "ads" | "blog">("sections");
 
@@ -147,6 +152,10 @@ export default function AdminCmsPage() {
       setContentText(JSON.stringify(c, null, 2));
     } else if (s.slug === "privacy" || s.slug === "terms") {
       setBodyText(String((c as { body?: unknown }).body ?? (typeof c === "string" ? c : "")));
+      const publishedVersion = (c as { policy_version?: unknown }).policy_version;
+      setPrivacyPolicyVersion(
+        s.slug === "privacy" && typeof publishedVersion === "string" ? publishedVersion : "",
+      );
       setContentText(JSON.stringify(c, null, 2));
     } else {
       setContentText(JSON.stringify(c, null, 2));
@@ -161,7 +170,11 @@ export default function AdminCmsPage() {
     if (activeSlug === "testimonials") {
       return { items: testimonialItems.filter((it) => it.name.trim() || it.quote.trim()).map((it) => ({ name: it.name.trim(), role: it.role.trim(), quote: it.quote.trim() })) };
     }
-    if (activeSlug === "privacy" || activeSlug === "terms") {
+    if (activeSlug === "privacy") {
+      const existing = getSection(activeSlug)?.content;
+      return buildPrivacyPolicyContent(bodyText, existing, privacyPolicyVersion);
+    }
+    if (activeSlug === "terms") {
       return { body: bodyText };
     }
     try {
@@ -174,7 +187,16 @@ export default function AdminCmsPage() {
 
   async function save() {
     if (!activeSlug) return;
-    const content = buildContent();
+    let content: Record<string, unknown> | null;
+    try {
+      content = buildContent();
+    } catch (error) {
+      if (error instanceof PrivacyPolicyVersionRequiredError) {
+        showToast(error.message, "error");
+        return;
+      }
+      throw error;
+    }
     if (content === null && activeSlug !== "faq" && activeSlug !== "testimonials" && activeSlug !== "privacy" && activeSlug !== "terms") return;
     const finalContent = content as Record<string, unknown>;
     setSaving(true);
@@ -268,6 +290,7 @@ export default function AdminCmsPage() {
 
   const isStructuredFaq = activeSlug === "faq";
   const isTestimonials = activeSlug === "testimonials";
+  const isPrivacy = activeSlug === "privacy";
   const isBody = activeSlug === "privacy" || activeSlug === "terms";
 
   return (
@@ -499,6 +522,30 @@ export default function AdminCmsPage() {
 
               {isBody && (
                 <div className="stack u-gap-var-space-2">
+                  {isPrivacy && (
+                    <div className="stack u-gap-var-space-2">
+                      <label
+                        htmlFor="privacy-policy-version"
+                        className="text-muted u-font-size-var-text-xs u-font-weight-700"
+                      >
+                        Policy version
+                      </label>
+                      <input
+                        id="privacy-policy-version"
+                        className="input u-font-family-var-mono u-font-size-var-text-xs"
+                        value={privacyPolicyVersion}
+                        onChange={(e) => setPrivacyPolicyVersion(e.target.value)}
+                        placeholder="e.g. 2026-12-19"
+                        aria-describedby="privacy-policy-version-help"
+                      />
+                      <span
+                        id="privacy-policy-version-help"
+                        className="text-muted u-font-size-var-text-xs"
+                      >
+                        Required for first publication. Leave unchanged for a body-only edit.
+                      </span>
+                    </div>
+                  )}
                   <div className="stack-h u-justify-content-space-between u-align-items-center">
                     <span className="text-muted u-font-size-var-text-xs">Markdown supported: # ## ###, **bold**, *italic*, - lists, [links](https://...)</span>
                     <button className="btn btn-sm btn-secondary u-font-size-var-text-xs" onClick={() => setPreview((v) => !v)}>

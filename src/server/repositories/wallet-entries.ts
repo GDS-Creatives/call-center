@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { BaseRepository } from "./base";
 import { query, queryOne } from "@/server/db";
 import type { PoolClient } from "pg";
@@ -83,6 +84,57 @@ export class WalletEntryRepository extends BaseRepository<WalletEntryRow> {
     return super.create(data, client);
   }
 
+  /**
+   * Find the ledger row for one deterministic idempotency key.
+   *
+   * The unique key is the fee writer's money-proof anchor. This read is made
+   * under the fee-row lock, so a duplicate request cannot race a debit.
+   */
+  async findByIdempotencyKey(
+    idempotencyKey: string,
+    client?: PoolClient,
+  ): Promise<WalletEntryRow | null> {
+    return queryOne<WalletEntryRow>(
+      "SELECT * FROM app.wallet_entries WHERE idempotency_key = $1",
+      [idempotencyKey],
+      client,
+    );
+  }
+
+  /**
+   * Append one monthly-fee debit.
+   *
+   * `running_balance` is intentionally absent: the database maintains it.
+   * The deterministic idempotency key remains the final race guard.
+   */
+  async insertFeeCharge(
+    data: {
+      agencyId: string;
+      agentId: string;
+      amountCents: number;
+      providerReference: string;
+      idempotencyKey: string;
+    },
+    client?: PoolClient,
+  ): Promise<WalletEntryRow | null> {
+    return queryOne<WalletEntryRow>(
+      `INSERT INTO app.wallet_entries
+         (id, agency_id, agent_id, type, amount_cents, currency, call_id, provider_reference, idempotency_key)
+       VALUES ($1::uuid, $2::uuid, $3::uuid, 'charge', $4::bigint, 'USD', NULL, $5, $6)
+       ON CONFLICT (idempotency_key) DO NOTHING
+       RETURNING *`,
+      [
+        crypto.randomUUID(),
+        data.agencyId,
+        data.agentId,
+        data.amountCents,
+        data.providerReference,
+        data.idempotencyKey,
+      ],
+      client,
+    );
+  }
+
   async sumByAgency(agencyId: string, client?: PoolClient): Promise<number> {
     const rows = await query<{ total: string }>(
       "SELECT COALESCE(SUM(amount_cents), 0) as total FROM app.wallet_entries WHERE agency_id = $1 AND agent_id IS NULL",
@@ -115,7 +167,7 @@ export class WalletEntryRepository extends BaseRepository<WalletEntryRow> {
    */
   async lockPot(agencyId: string, agentId: string | null, client?: PoolClient): Promise<void> {
     await query(
-      "select app.wallet_pot_lock($1, $2)",
+      "SELECT app.wallet_pot_lock($1, $2)",
       [agencyId, agentId],
       client,
     );

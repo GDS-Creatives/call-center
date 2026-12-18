@@ -1,4 +1,5 @@
 import { queryOne } from "@/server/db";
+import type { PoolClient } from "pg";
 
 export interface FeeConsentEventRow {
   id: string;
@@ -77,6 +78,7 @@ export async function appendConsentEvent(input: AppendConsentEventInput): Promis
 export async function findCurrentConsent(
   agentId: string,
   policyVersion: string,
+  client?: PoolClient,
 ): Promise<FeeConsentEventRow | null> {
   return queryOne<FeeConsentEventRow>(
     `SELECT * FROM app.fee_consent_events
@@ -84,5 +86,6 @@ export async function findCurrentConsent(
       ORDER BY "sequence" DESC
       LIMIT 1`,
     [agentId, policyVersion],
+    client,
   );
 }

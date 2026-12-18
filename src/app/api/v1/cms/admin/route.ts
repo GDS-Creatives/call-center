@@ -31,12 +31,31 @@ export const PATCH = apiHandler(async (req, { membership }) => {
   const slug = url.searchParams.get("slug");
   if (!slug) return fail("slug query param required", 400);
   const body = validate(updateCmsSectionSchema, await req.json());
-  const row = await cmsSections.update(slug, {
-    title: body.title,
-    content: body.content,
-    active: body.active,
-    updated_by: membership?.id ?? null,
-  });
+  let row;
+  if (slug === "privacy" && body.content !== undefined) {
+    const policyBody = body.content.body;
+    const policyVersion = body.content.policy_version;
+    if (typeof policyBody !== "string" || !policyBody.trim()) {
+      return fail("Privacy Policy body is required", 422);
+    }
+    if (typeof policyVersion !== "string" || !policyVersion.trim()) {
+      return fail("Privacy Policy version is required", 422);
+    }
+    row = await cmsSections.updatePrivacyPolicy(slug, {
+      title: body.title,
+      body: policyBody,
+      policyVersion: policyVersion.trim(),
+      active: body.active,
+      updated_by: membership?.id ?? null,
+    });
+  } else {
+    row = await cmsSections.update(slug, {
+      title: body.title,
+      content: body.content,
+      active: body.active,
+      updated_by: membership?.id ?? null,
+    });
+  }
   if (!row) return fail("Section not found", 404);
   return ok(row, "Section updated");
 }, { resource: "cms", action: "manage" });

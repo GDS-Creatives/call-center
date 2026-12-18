@@ -7,6 +7,7 @@ import {
 } from "@/domain/fee-consent";
 import { AppError } from "@/server/errors";
 import type { ClientIpSource } from "@/server/rate-limit";
+import type { PoolClient } from "pg";
 import { cmsSections } from "@/server/repositories/cms-sections";
 import {
   appendConsentEvent,
@@ -99,17 +100,18 @@ export function evaluateFeeConsentPolicy(
  * There is NO published-version field in the CMS today, so the version is
  * read from the `content.policy_version` key of that same jsonb object.
  *
- * TODO(D6 / client ask B1): the CMS admin editor still round-trips the
- * privacy section as `{ body }` ONLY (Admin → CMS → `buildContent()`), and
- * the section API replaces `content` wholesale — so a version stored inside
- * `content` would be wiped by the next policy edit, and there is no admin
- * field that publishes it. The CMS half (a version field that survives an
- * edit) is therefore NOT implemented here: the machinery below fails closed
- * until the client approves the revised policy and the CMS can publish the
- * matching version. The server-side half is complete.
+ * The CMS publication path preserves `content.policy_version` across a
+ * body-only save. The optional transaction client lets the canonical money
+ * writer resolve the live publication and the current consent in the SAME
+ * transaction as the fee and ledger decisions.
  */
-export async function feeConsentPolicyState(): Promise<FeeConsentPolicyState> {
-  const section = await cmsSections.findBySlug("privacy").catch(() => null);
+export async function feeConsentPolicyState(client?: PoolClient): Promise<FeeConsentPolicyState> {
+  // A caller-owned transaction needs the database error to escape: an
+  // infrastructure failure is retryable, not evidence that the policy is
+  // absent. The public consent path still fails closed on a read error.
+  const section = client
+    ? await cmsSections.findBySlug("privacy", client)
+    : await cmsSections.findBySlug("privacy").catch(() => null);
   const content = (section?.content ?? {}) as Record<string, unknown>;
   const body = typeof content.body === "string" ? content.body : "";
   const publishedVersion =
@@ -239,12 +241,18 @@ export interface FeeConsentResolution {
  */
 export async function resolveCurrentFeeConsent(
   agentId: string,
-  options: { policyVersion?: string; policy?: FeeConsentPolicyState } = {},
+  options: {
+    policyVersion?: string;
+    policy?: FeeConsentPolicyState;
+    client?: PoolClient;
+  } = {},
 ): Promise<FeeConsentResolution> {
-  const policy = options.policy ?? (await feeConsentPolicyState());
+  const policy = options.policy ?? (await feeConsentPolicyState(options.client));
   const policyVersion = options.policyVersion ?? policy.version;
 
-  const event = await findCurrentConsent(agentId, policyVersion);
+  const event = options.client
+    ? await findCurrentConsent(agentId, policyVersion, options.client)
+    : await findCurrentConsent(agentId, policyVersion);
   const consented = event?.consented === true;
   const mayCharge = policy.active && consented;
 

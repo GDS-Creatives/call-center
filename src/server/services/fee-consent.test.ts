@@ -217,6 +217,18 @@ describe("recordFeeConsent", () => {
   });
 });
 
+describe("transaction-client-aware policy and consent reads", () => {
+  it("reads the CMS publication and current consent on the caller's transaction client", async () => {
+    const client = { query: vi.fn() };
+    const policy = await feeConsentPolicyState(client as never);
+    await resolveCurrentFeeConsent("agent-1", { client: client as never });
+
+    expect(policy.active).toBe(true);
+    expect(findCmsSectionMock).toHaveBeenCalledWith("privacy", client);
+    expect(findCurrentConsentMock).toHaveBeenCalledWith("agent-1", "2026-12-15", client);
+  });
+});
+
 describe("resolveCurrentFeeConsent", () => {
   it("never allows a charge without a valid consent", async () => {
     findCurrentConsentMock.mockResolvedValue(null);
@@ -322,7 +334,7 @@ describe("resolveCurrentFeeConsent", () => {
   });
 });
 
-describe("evaluateFeeConsentPolicy", () => {
+describe("CMS publication regression: evaluateFeeConsentPolicy", () => {
   const approved = { approved: true, approvedVersion: "2026-12-15" };
 
   it("accepts an active, non-empty page that publishes the approved version", () => {

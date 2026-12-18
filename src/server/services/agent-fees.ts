@@ -1,3 +1,4 @@
+import { feeAgentWalletDebitEnabled } from "@/domain/fee-autocharge";
 import { query, transaction } from "@/server/db";
 import { agentFees } from "@/server/repositories/agent-fees";
 import { sendWeeklyInvoice } from "@/server/services/invoice-delivery";
@@ -64,6 +65,14 @@ export async function generateWeeklyInvoices(sinceDate: Date = new Date(Date.now
   feesIncluded: number;
   emailsSent: number;
 }> {
+  // D6 mutual exclusion: agent-wallet debit mode and the legacy agency
+  // weekly invoice must never claim the same fee. While agent-wallet mode
+  // is OFF the legacy path below is unchanged. While it is ON this generator
+  // claims NO new fee and leaves every existing invoice untouched.
+  if (feeAgentWalletDebitEnabled()) {
+    return { invoices: 0, feesIncluded: 0, emailsSent: 0 };
+  }
+
   const since = sinceDate.toISOString().slice(0, 10);
 
   // Claim-first under one transaction: FOR UPDATE SKIP LOCKED means a
