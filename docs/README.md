@@ -72,6 +72,7 @@ docs/
 | File | What it is |
 |---|---|
 | `reports/PHASE_B_PROGRESS_REPORT.md` | **Technical progress report** (Phases 0→B: every file, every test, every bug fixed) |
+| `reports/PROGRESS_REPORT_2026-12-18.md` | **The 2026-12-18 progress report** — where the platform stands (**44/55 core tasks, 80%**): the E3 admin log centre shipped with its **3 MAJOR + 1 MINOR** review-fix round closed, the client's 2026-12-17 answers turned into shipped deliverables, the D6 fee-debit build plan written and its implementation in build, E4's plan in flight, the full verification gate, the untouched money state, the client blockers, and what was deliberately **not** done |
 
 ## `research/` — reference only, no code was built from these
 

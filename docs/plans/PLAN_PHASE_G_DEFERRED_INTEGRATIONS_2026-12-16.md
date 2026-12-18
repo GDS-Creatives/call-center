@@ -1,7 +1,7 @@
 # PLAN — Phase G: Deferred Integrations
 
-**Date:** 16 December 2026
-**Status:** ⏸️ **Deferred to the very end** — runs after Phase F is closed and verified.
+**Date:** 16 December 2026 · **amended 18 December 2026**
+**Status:** ⏸️ **Deferred to the very end** — runs after Phase F is closed and verified — **with one agreed exception: G1 is pulled ahead of Phase F (2026-12-18).**
 **Client instruction (2026-12-07):** *"keep didit, esign, metapixel, ghl and publisher new changes at end bcz we will do first what was agreed in plan first."*
 **Live queue:** `docs/WORKPLAN.md` → "Phase G" (the task table, the order, the gate).
 **Master spec:** `docs/plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md` §F6 (identity), §F5 (logs + Agent 360).
@@ -14,6 +14,19 @@
 Phase G is the six integrations the client explicitly pushed to the end of the build. None of them is part of the product's core loop (calls → routing → reveal → charge → invoice → reconcile), and every one of them is **net-new surface area** that carries a provider dependency and a PII or money-evidence surface of its own.
 
 The reason it is last is not that it is unimportant — it is that **each G item is only safe to build once the thing it sits on top of has stopped moving.** G1 records identity verdicts and shows them on the go-live checklist (Phase B) and on Agent 360 (Phase E). G2 gates card entry (Phase B/D). G6 reads access logs (Phase E) and call tracking (Phase C). Building them first would mean building against interfaces that are still changing.
+
+### The one exception — G1 is built first (2026-12-18)
+
+**G1 (Didit identity verification + the Compliance queue + the Settings toggle) is pulled AHEAD of Phase F.** Everything else in this plan is unchanged, and G2–G6 still run after Phase F exactly as the client asked.
+
+The reasons, each verified against the code rather than assumed:
+
+1. **G1 is the only G item with no credential blocker to *build*.** G2 needs the PandaDoc API key, the template id, the agreement document and a decision on whether agency admins also sign; G3 needs the Pixel id + CAPI token; G4 needs the GHL API key + location id; G5 needs the DID budget model. G1 needs a Didit account + workflow id only to **test live**, not to write the code.
+2. **Its dependency has already landed.** G1 sits on E2's `app.webhook_events` table, and E2 is shipped and live-verified. `"didit"` is **already** in the E2 source vocabulary (`src/server/services/webhook-log.ts:37`) with its own provider-event-id validator (line 727) — so a Didit delivery is recorded as evidence with **no Phase E change**.
+3. **It makes E4 better, not worse.** E4's Compliance tab is specified to ship as an empty state **populated by G1**. Building G1 first means Agent 360 ships with a real redacted verdict instead of a placeholder, and — per the cross-phase rule — **G1 never has to rewrite E4**: the two meet at exactly one seam, the canonical identity-verification read.
+4. **It fills a reserved dead nav slot.** `/dashboard/admin/compliance` is already in the admin rail. G1 makes the link resolve and **does not change the nav count**.
+
+**What this exception does not change:** the four rules below still govern G1 exactly as they govern every other G item; G1's flag `identity_verification_enabled` still defaults **OFF**; **nothing in G moves money**; the platform owns every decision; verdicts not artifacts; and "all flags off → the app behaves exactly as today" remains a real gate. Nothing in G can block or roll back Phases 0–F.
 
 **The four rules that govern every G item**
 
@@ -68,6 +81,11 @@ The reason it is last is not that it is unimportant — it is that **each G item
 ## 3. The order we would build it in
 
 ```
+   ┌─────────────────────┐
+   │ G1  Didit identity  │ ← PULLED AHEAD OF F (2026-12-18)
+   │ + Compliance queue  │   needs only E2 (shipped)
+   └──────────┬──────────┘
+              ▼
    Phase F closes
         │
         ├──────────────────┬──────────────────┬──────────────────┐
@@ -82,11 +100,6 @@ The reason it is last is not that it is unimportant — it is that **each G item
                                     │                            │
                                     ▼                            │
                          ┌────────────────────┐                  │
-                         │ G1 Didit identity  │ ← needs E2      │
-                         │ + Compliance queue │   (webhook_events)
-                         └──────────┬─────────┘                  │
-                                    ▼                            │
-                         ┌────────────────────┐                  │
                          │ G2 PandaDoc e-sign │ ← the hard gate │
                          │ + signature record │   before card entry
                          └──────────┬─────────┘                  │
@@ -98,7 +111,7 @@ The reason it is last is not that it is unimportant — it is that **each G item
                                                     Phase G gate → ship
 ```
 
-**G3, G4 and G5 depend on nothing inside Phase G**, so they can be built **in parallel** with each other — and, if the client wants them early, they can even be started while Phase F is still being polished. G1 needs E2 (the `webhook_events` table that records every provider delivery). G2 is the client's hard gate, so it gets its own full review round. **G6 is last** because it is the evidence view that reads what G2, E1 and E4 wrote — there is nothing for it to show until they exist.
+**G3, G4 and G5 depend on nothing inside Phase G**, so they can be built **in parallel** with each other — and, if the client wants them early, they can even be started while Phase F is still being polished. G1 needs E2 (the `webhook_events` table that records every provider delivery) — **and E2 has shipped**, so G1 no longer waits for Phase F (pulled ahead 2026-12-18; see §1). G2 is the client's hard gate, so it gets its own full review round. **G6 is last** because it is the evidence view that reads what G2, E1 and E4 wrote — there is nothing for it to show until they exist.
 
 ---
 
@@ -108,13 +121,13 @@ The reason it is last is not that it is unimportant — it is that **each G item
 
 **Goal.** An agent's identity is verified before they go live, when the platform is configured to require it. The platform stores the **verdict**, never the documents.
 
-**Why deferred.** Client instruction, 7 Dec 2026. It was originally Phase B (spec B6/B7) and was moved out, so **there is no identity check at all today** — nothing blocks an agent from going live. This must be stated to the client at launch so nobody expects an identity gate.
+**Why deferred.** Client instruction, 7 Dec 2026. It was originally Phase B (spec B6/B7) and was moved out, so **there is no identity check at all today** — nothing blocks an agent from going live. This must be stated to the client at launch so nobody expects an identity gate. **Update 2026-12-18:** G1 is the **one** item pulled ahead of Phase F (see §1) — it still ships behind `IDENTITY_VERIFICATION_ENABLED`, so **there is still no identity check at launch** unless the client turns it on.
 
 **What we build.**
 
 | Piece | Detail |
 |---|---|
-| **Migration `0083`** | `app.identity_verifications` — `id, user_id, agent_id, agency_id, provider text default 'didit', session_id text unique, workflow_id text, status text ('pending'\|'approved'\|'declined'\|'review'\|'expired'), decision jsonb (redacted — no document images), ip inet, created_at, decided_at`. RLS = `agency_isolation` (the money/PII pattern — **not** `allow_all`, the same defect the D6 consent table had and which was caught in review). Index on `(agent_id, created_at desc)` and on `status`. **`0083` is the number already reserved for exactly this** — `scripts/check-migrations.cjs` `RESERVED_VERSIONS` must drop `"0083"` when the file lands, or the contiguity check will fail. |
+| **Migration `0083`** | `app.identity_verifications` — `id, user_id, agent_id, agency_id, provider text default 'didit', session_id text unique, workflow_id text, status text ('pending'\|'approved'\|'declined'\|'review'\|'expired'), decision jsonb (redacted — no document images), ip inet, created_at, decided_at`. RLS = `agency_isolation` (the money/PII pattern — **not** `allow_all`, the same defect the D6 consent table had and which was caught in review). Index on `(agent_id, created_at desc)` and on `status`. **`0083` is the number already reserved for exactly this** — `scripts/check-migrations.cjs` `RESERVED_VERSIONS` must drop `"0083"` when the file lands, or the contiguity check will fail. **⚠ Because G1 now builds first, `0083` lands OUT OF ORDER** — the live database is already at **0097** (0094–0096 stay reserved for G2/G4/G5). The migration is self-contained (a new table plus its RLS and indexes), but the apply must be proven to apply an out-of-order file and record it in `schema_migrations`, and `npm run check:migrations` must PASS afterwards with the file present and recorded. |
 | **The session endpoint** | `POST /api/v1/me/identity/session` — server-side calls Didit (`POST https://verification.didit.me/v3/session/` with `x-api-key`, `workflow_id`, `vendor_data = user.id`, `callback`), stores the `pending` row, returns Didit's `url` for the redirect. **The API key never reaches the browser.** |
 | **The webhook** | `src/app/api/webhooks/didit/route.ts` (not yet written) — verifies Didit's signature, then writes the `approved` / `declined` / `review` row. **A delivery is also a `webhook_events` row** (Phase E's E2 table) — including a declined one, because that is the fraud signal. |
 | **The go-live gate** | `src/server/services/setup-status.ts` — replace `IDENTITY_STATUS = "not_required"` with the real status. **The existing comment is the contract:** the gate only appears when the Phase G implementation exists. `ON + require → blocked until approved`. |
@@ -266,7 +279,16 @@ The reason it is last is not that it is unimportant — it is that **each G item
 | — | G3 | **none** | Meta events are fire-and-forget; no table. |
 | — | G6 | **none** | The panel reads three existing tables; a fourth would be a second copy of the truth. |
 
-**Numbering rule.** 0081 and 0082 stay reserved for Phase E (`access_logs`, `webhook_events`). After 0083 lands, `RESERVED_VERSIONS` = `{ "0081", "0082" }` and the numbering is contiguous from 0001 → 0096. `npm run check:migrations` must PASS after each of these.
+**Numbering rule.** 0081 and 0082 have **landed** (Phase E — `access_logs`, `webhook_events`) and 0097 has landed (Phase E3 — the checkout-IP columns), so the live database is at **0097**. 0083 stays reserved for G1 until its file exists, and 0094–0096 stay reserved for G2/G4/G5.
+
+**⚠ The out-of-order consequence of building G1 first (2026-12-18).** G1's `0083` will be applied **after** 0097 is already recorded. That is acceptable **only** because the file is self-contained (a new table, its RLS and its indexes — no dependency on a later migration), and it must be proven:
+
+1. `scripts/check-migrations.cjs` `RESERVED_VERSIONS` drops `"0083"` when the file lands. The contiguity check then expects 0001→0097 **minus** {0094, 0095, 0096}, with `0083` present in its sorted position — 94 files.
+2. The apply must succeed on the live database and **record** 0083 in `schema_migrations`; the check fails loudly while 0083 is on disk but unrecorded.
+3. `scripts/lib/migration-markers.cjs` gains an 0083 marker (the table + its RLS policy), so a hand-applied database can be adopted safely.
+4. `npm run migrate:dry-run` must PASS before the live apply.
+
+**D6's conditional `0098`** still comes after 0097, so the two do not collide.
 
 ---
 

@@ -1,6 +1,6 @@
 Hi [Client name],
 
-Thanks for the replies — all three of them are answered and we have already changed the build to match. There is one thing I need to explain again because I used the wrong words last time, and one urgent thing that got skipped. Everything else is on us.
+**Thanks for the replies — all three of them are answered and we have already changed the build to match. There is one thing I need to explain again because I used the wrong words last time, and one urgent thing that got skipped. Everything else is on us.**
 
 ---
 
@@ -101,9 +101,21 @@ If you would rather those two agents received it as a straight credit, say so an
 
 ---
 
+## 8. One thing we moved ahead of plan: the identity check
+
+You asked us to keep the five integrations (identity check, e-sign, Meta Pixel, GoHighLevel, publisher setup) for the end, and **we have kept them there** — except for **one**: we have started the **identity verification** piece early.
+
+**Why that one and not the others:** the identity check is the only one of the five we can build without anything from you. The other four are each waiting on a key or an account that only you can create. The identity check also fills a screen we had already reserved (the Compliance screen in the admin area), and it lets the per-agent view show a **real** verification result instead of a placeholder.
+
+**It is still switched off.** Nothing changes for agents until you turn it on, and **there is still no identity check blocking anyone from going live** unless you ask for one.
+
+**One thing we will need from you, and only for testing:** a **Didit account** (didit.me) and the **workflow id** from it. We can build and review the whole thing before that arrives.
+
+---
+
 ## Where we are
 
-**About 76% of the build is shipped and verified.** Live and proven: the whole money phase (single wallet per agent, audited admin credits with bulk import, the reconciliation screen that proves the money adds up, the caller-ID charge, and the funding lock), the **access-logs** evidence, and the **webhook-delivery evidence** — every payment-provider delivery, including the failures and the duplicates, is now recorded and independently reviewed. In build right now: the **logs centre** (four tabs: Access, Webhooks, Payments, Calls, each with a download), **Agent 360** (one screen per agent showing what they did, from where, and what it cost them), the **reports** rebuild, and the fee auto-charge.
+**About 80% of the build is shipped and verified.** Live and proven: the whole money phase (single wallet per agent, audited admin credits with bulk import, the reconciliation screen that proves the money adds up, the caller-ID charge, and the funding lock), the **access-logs** evidence, the **webhook-delivery evidence** — every payment-provider delivery, including the failures and the duplicates, is now recorded and independently reviewed — and the **logs centre** (four tabs: Access, Webhooks, Payments, Calls, each with a download). In build right now: the **fee auto-charge**, **Agent 360** (one screen per agent showing what they did, from where, and what it cost them), the **reports** rebuild, and the identity check.
 
 **The single thing that would move us furthest is the SMS paperwork in section 4** — everything else is in parallel.
 
