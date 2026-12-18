@@ -21,18 +21,23 @@ interface AppCallCandidate {
 /**
  * Opportunistic link at ingestion time (called right after a Retreaver record
  * is stored): match an unmatched app call by caller_hash + dialed_hash (hashed
- * via pgcrypto digest on the DB side) within the time window. Returns true when
- * linked. Safe to call when the app call hasn't arrived yet — the scheduled
- * reconciliation job catches those later.
+ * via pgcrypto digest on the DB side) within the time window.
+ *
+ * It also returns the AGENT the call was assigned to, because that is the
+ * one piece of tenant identity the Retreaver delivery evidence needs and the
+ * Retreaver payload itself does not carry: the agent is only known once the
+ * provider's call and the app's call are the same call. Safe to call when
+ * the app call hasn't arrived yet — the scheduled reconciliation job catches
+ * those later, and the agent id is then simply null.
  */
 export async function tryLinkRetreaverCall(input: {
   retreaverId: string;
   callerHash: string;
   dialedHash: string;
   startTime: string;
-}): Promise<boolean> {
+}): Promise<{ linked: boolean; agentId: string | null }> {
   const res = await pool.query(
-    `SELECT c.id
+    `SELECT c.id, c.agent_id
      FROM app.calls c
      WHERE c.retreaver_call_id IS NULL
        AND c.from_hash = $1
@@ -44,9 +49,10 @@ export async function tryLinkRetreaverCall(input: {
      LIMIT 1`,
     [input.callerHash, input.dialedHash, input.startTime],
   );
-  if (res.rowCount === 0) return false;
+  if (res.rowCount === 0) return { linked: false, agentId: null };
   await linkPair(res.rows[0].id as string, input.retreaverId);
-  return true;
+  const agentId = typeof res.rows[0].agent_id === "string" ? res.rows[0].agent_id : null;
+  return { linked: true, agentId };
 }
 
 /**

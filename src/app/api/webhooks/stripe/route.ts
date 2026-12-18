@@ -3,24 +3,216 @@ import { getStripe, getWebhookSecret } from "@/server/stripe";
 import { payments } from "@/server/repositories/payments";
 import { agentSubscriptions } from "@/server/repositories";
 import { creditTopupPayment, findOrCreateTopupPayment, reversePaymentCredit } from "@/server/services/payment-credit";
+import { recordWebhookDelivery } from "@/server/services/webhook-log";
 
 export const runtime = "nodejs";
 
+/**
+ * WHAT THE DELIVERY LOOKED LIKE — collected while the webhook runs, so the
+ * evidence row can be written afterwards without changing any business
+ * branch.
+ *
+ * The writer never decides anything: it records what happened. The one rule
+ * it enforces is that an UNVERIFIED delivery may never claim an event id.
+ */
+interface StripeDeliveryFacts {
+  errored: boolean;
+  actedOn: boolean;
+  verified: boolean;
+  eventType: string | null;
+  providerEventId: string | null;
+  relatedType: string | null;
+  relatedId: string | null;
+  agentId: string | null;
+  agencyId: string | null;
+  payload: unknown;
+}
+
+/** Parse a body for the allowlisted fragment only. Never throws. */
+function parseForRedaction(rawBody: string): unknown {
+  try {
+    return JSON.parse(rawBody);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * THE DELIVERY EVIDENCE.
+ *
+ * The row is written AFTER the money branch has run, and the provider's
+ * response is returned only after the write has settled. That ordering is
+ * the acceptance test: a bad signature must leave a row with
+ * `status = 'error'` BEFORE the 401 goes back to Stripe — and it must never
+ * change what Stripe is told. A failed evidence write is warned about, not
+ * thrown: the provider's answer is what stops a retry storm, and the money
+ * branch has already run.
+ */
 export async function POST(request: Request) {
+  const facts: StripeDeliveryFacts = {
+    errored: false,
+    actedOn: false,
+    verified: false,
+    eventType: null,
+    providerEventId: null,
+    relatedType: null,
+    relatedId: null,
+    agentId: null,
+    agencyId: null,
+    payload: null,
+  };
+
+  // THE SIGNATURE IS CHECKED FIRST — exactly as the original route did.
+  // The original returned the 401 WITHOUT reading the body, so an
+  // unauthenticated caller could not make us buffer an arbitrary body, and
+  // a missing signature could never depend on whether the body was
+  // readable. Moving the read before this check would have changed both.
   const sig = request.headers.get("stripe-signature");
-  if (!sig) return NextResponse.json({ error: "Missing stripe-signature" }, { status: 401 });
+  if (!sig) {
+    facts.errored = true;
+    const response = NextResponse.json({ error: "Missing stripe-signature" }, { status: 401 });
+    await recordWebhookDelivery({
+      request,
+      source: "stripe",
+      errored: true,
+      actedOn: false,
+      verified: false,
+      eventType: null,
+      providerEventId: null,
+      responseCode: response.status,
+      rawBody: null,
+      payload: null,
+      headers: request.headers,
+    }).catch(() => undefined);
+    return response;
+  }
+
+  // The body is read ONCE. The raw bytes are the hash's input and the
+  // signature's input — re-serialising a parsed body would break the
+  // signature check, so the same string is used for both.
+  //
+  // A BODY-READ FAILURE IS NOT A NEW BEHAVIOUR. Before the evidence writer
+  // existed, the body was read INSIDE the same try as the signature check,
+  // so a body that could not be read produced the "Invalid signature" 401.
+  // That is exactly what happens here: the failure is caught, the 401 is
+  // returned unchanged, and an error row records the attempt (with no raw
+  // body, because there was none).
+  let rawBody: string | null = null;
+  let bodyReadFailed = false;
+  try {
+    rawBody = await request.text();
+  } catch {
+    bodyReadFailed = true;
+  }
+
+  if (bodyReadFailed) {
+    facts.errored = true;
+    const response = NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+    await recordWebhookDelivery({
+      request,
+      source: "stripe",
+      errored: true,
+      actedOn: false,
+      verified: false,
+      eventType: null,
+      providerEventId: null,
+      responseCode: response.status,
+      rawBody: null,
+      payload: null,
+      headers: request.headers,
+    }).catch(() => undefined);
+    return response;
+  }
+
+  let response: NextResponse;
+  try {
+    response = await runStripeWebhook(sig, rawBody as string, facts);
+  } catch (error) {
+    // The money branch threw. The provider must still be told the truth,
+    // and the attempt must still leave a row — an exception that skipped
+    // the writer would be a delivery with NO evidence at all, which is
+    // exactly the hole this feature exists to close.
+    facts.errored = true;
+    await recordWebhookDelivery({
+      request,
+      source: "stripe",
+      errored: true,
+      actedOn: facts.actedOn,
+      verified: facts.verified,
+      eventType: facts.eventType,
+      providerEventId: facts.providerEventId,
+      responseCode: 500,
+      rawBody,
+      payload: facts.payload,
+      headers: request.headers,
+      relatedType: facts.relatedType,
+      relatedId: facts.relatedId,
+      agentId: facts.agentId,
+      agencyId: facts.agencyId,
+    }).catch(() => undefined);
+    throw error;
+  }
+
+  await recordWebhookDelivery({
+    request,
+    source: "stripe",
+    // THE RESPONSE STATUS IS THE TRUTH. A delivery that answers the provider
+    // with a non-2xx FAILED — Stripe retries it, and a row marked `ok` for a
+    // 404 or a 500 would contradict what the provider was told. Deriving
+    // this from the status means no branch can forget to set it: the three
+    // "Payment not found" 404s, the failed reversal and the bad-signature
+    // 401s are all covered by one rule.
+    errored: facts.errored || response.status >= 400,
+    actedOn: facts.actedOn,
+    verified: facts.verified,
+    eventType: facts.eventType,
+    providerEventId: facts.providerEventId,
+    responseCode: response.status,
+    rawBody,
+    payload: facts.payload,
+    headers: request.headers,
+    relatedType: facts.relatedType,
+    relatedId: facts.relatedId,
+    agentId: facts.agentId,
+    agencyId: facts.agencyId,
+  }).catch(() => undefined);
+
+  return response;
+}
+
+async function runStripeWebhook(
+  sig: string,
+  rawBody: string,
+  facts: StripeDeliveryFacts,
+): Promise<NextResponse> {
+  // The signature is READ and CHECKED by the CALLER (the route above),
+  // which returns the "Missing stripe-signature" 401 before ever reaching
+  // this function. There is deliberately no second check here: two checks
+  // would be two places for the behaviour to drift, and this branch was
+  // unreachable.
 
   let webhookSecret: string;
   let event;
   try {
     webhookSecret = await getWebhookSecret();
-    const payload = await request.text();
-    event = (await getStripe()).webhooks.constructEvent(payload, sig, webhookSecret);
+    event = (await getStripe()).webhooks.constructEvent(rawBody, sig, webhookSecret);
   } catch {
+    // A bad signature is an ERROR delivery, and it is recorded as one.
+    // The body is unverified, so it may not claim an event id — but the
+    // allowlisted fragment and the payload hash still show exactly what was
+    // sent, which is the fraud evidence.
+    facts.errored = true;
+    facts.payload = parseForRedaction(rawBody);
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   }
 
+  facts.verified = true;
+  facts.eventType = event?.type ?? null;
+  facts.providerEventId = event?.id ?? null;
+  facts.payload = event;
+
   if (event.type === "checkout.session.completed") {
+    facts.actedOn = true;
     const session = event.data.object as {
       id: string;
       payment_intent: string | null;
@@ -28,6 +220,11 @@ export async function POST(request: Request) {
       amount_total: number | null;
       livemode: boolean | null;
     };
+
+    facts.relatedType = "stripe_session";
+    facts.relatedId = session.id;
+    facts.agentId = session.metadata?.agent_id ?? null;
+    facts.agencyId = session.metadata?.agency_id ?? null;
 
     if (session.metadata?.type === "agent_wallet_topup") {
       const found = await findOrCreateTopupPayment({
@@ -162,6 +359,7 @@ export async function POST(request: Request) {
   }
 
   if (event.type === "charge.refunded" || event.type === "charge.dispute.funds_withdrawn") {
+    facts.actedOn = true;
     // Money-back out: reverse the wallet credit (or cancel the sub) so
     // a refund-after-spend cannot double-spend. Unknown/ancient charges ack
     // cleanly (no retry storm); partial refunds reverse only their slice.
@@ -172,6 +370,9 @@ export async function POST(request: Request) {
       amount?: number | null;
       amount_refunded?: number | null;
     };
+
+    facts.relatedType = "stripe_charge";
+    facts.relatedId = obj.id;
     try {
       const stripe = await getStripe();
       let paymentIntentId = typeof obj.payment_intent === "string" ? obj.payment_intent : null;
@@ -206,6 +407,8 @@ export async function POST(request: Request) {
         console.warn(`[stripe-webhook] ${event.type} for unknown payment_intent ${paymentIntentId.slice(0, 12)} — acknowledged without action`);
         return NextResponse.json({ received: true });
       }
+      facts.agentId = payment.agent_id ?? null;
+      facts.agencyId = payment.agency_id ?? null;
       const amount = amountCents ?? payment.amount_cents;
       const out = await reversePaymentCredit(payment, {
         reversalId,
@@ -215,6 +418,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ received: true, reversed: out.reversed, shortfall_cents: out.shortfall_cents });
     } catch (e) {
       console.error(`[stripe-webhook] ${event.type} reversal failed: ${String(e).slice(0, 200)}`);
+      // The route answers 500, so the delivery FAILED. The evidence must
+      // say so — a row marked 'ok' for a failed reversal would be a lie.
+      facts.errored = true;
       return NextResponse.json({ error: "Reversal failed" }, { status: 500 });
     }
   }
@@ -222,6 +428,9 @@ export async function POST(request: Request) {
   if (event.type === "charge.dispute.created") {
     // Funds not pulled yet — admin visibility only. The actual clawback is
     // handled at charge.dispute.funds_withdrawn above.
+    facts.actedOn = true;
+    facts.relatedType = "stripe_dispute";
+    facts.relatedId = String((event.data.object as { id?: unknown })?.id ?? "") || null;
     console.warn(`[stripe-webhook] dispute opened: ${String((event.data.object as { id?: unknown })?.id ?? "unknown")} — watch for funds_withdrawn`);
     return NextResponse.json({ received: true });
   }

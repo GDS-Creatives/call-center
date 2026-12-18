@@ -183,11 +183,47 @@ export async function syncRetreaverCalls(options: { maxPages?: number; sinceDays
   return { stored, skipped, truncated: pages >= maxPages };
 }
 
-export async function handleRetreaverWebhook(req: Request): Promise<{ stored: boolean }> {
-  const url = new URL(req.url);
-  const token = url.searchParams.get("token");
+/**
+ * THE RETREAVER TOKEN CHECK — one source of truth.
+ *
+ * The webhook route needs to know whether a delivery was AUTHENTICATED before
+ * it records the evidence: an unauthenticated body may never claim a
+ * provider event id (otherwise anyone could POST a forged delivery naming a
+ * real event id and inflate its repeat count). The service needs the same
+ * check to reject the request. So both call THIS function — there is exactly
+ * one comparison of the shared secret in the codebase.
+ *
+ * The token may arrive in the query string or in the body, so the caller
+ * resolves it and passes the value in.
+ */
+export function isValidRetreaverToken(token: string | null | undefined): boolean {
   const expected = process.env.RETREAVER_WEBHOOK_SECRET;
-  if (!expected || token !== expected) {
+  if (!expected) return false;
+  return typeof token === "string" && token === expected;
+}
+
+/**
+ * The outcome of a Retreaver webhook.
+ *
+ * `agencyId`, `campaignId`, `publisherId` and `agentId` are the ids the
+ * delivery was RESOLVED to. They are returned so the evidence writer can
+ * record the tenant the delivery belongs to — the evidence table carries a
+ * tenant dimension (RLS `agency_isolation`), so a row with a null agency
+ * could never be seen by an agency-scoped reader. The provider-facing
+ * response is unchanged.
+ */
+export interface RetreaverWebhookResult {
+  stored: boolean;
+  agencyId: string | null;
+  campaignId: string | null;
+  publisherId: string | null;
+  /** The agent the call was assigned to, once the call could be linked. */
+  agentId: string | null;
+}
+
+export async function handleRetreaverWebhook(req: Request): Promise<RetreaverWebhookResult> {
+  const url = new URL(req.url);
+  if (!isValidRetreaverToken(url.searchParams.get("token"))) {
     throw new Error("Invalid Retreaver webhook token");
   }
 
@@ -205,7 +241,7 @@ export async function handleRetreaverWebhook(req: Request): Promise<{ stored: bo
   const uuid = fields.uuid;
   if (!uuid) throw new Error("Missing uuid in Retreaver webhook payload");
   if (!fields.status && fields.payout === undefined) {
-    return { stored: false };
+    return { stored: false, agencyId: null, campaignId: null, publisherId: null, agentId: null };
   }
 
   const call: RetreaverCallRecord = {
@@ -237,7 +273,7 @@ export async function handleRetreaverWebhook(req: Request): Promise<{ stored: bo
 
   const { agencyId, campaignId, publisherId } = await resolveCallTargets(call);
   if (!agencyId) {
-    return { stored: false };
+    return { stored: false, agencyId: null, campaignId: null, publisherId: null, agentId: null };
   }
   const { callerHash, dialedHash, startTime } = linkableFields(call);
   const storedRow = await retreaverCalls.upsertByUuid({
@@ -251,8 +287,20 @@ export async function handleRetreaverWebhook(req: Request): Promise<{ stored: bo
     startTime,
     raw: { caller_zip: call.caller_zip, caller_state: call.caller_state, caller_city: call.caller_city, afid: call.afid, cid: call.cid, sid: call.sid },
   });
+  // The assigned AGENT is only known once the provider's call and the app's
+  // call are linked — the Retreaver payload does not carry it. The link is
+  // opportunistic, so the agent id may be null (the scheduled reconciliation
+  // job links the rest later); the delivery evidence simply records what it
+  // knows.
+  let agentId: string | null = null;
   if (storedRow && callerHash && dialedHash && startTime) {
-    await tryLinkRetreaverCall({ retreaverId: storedRow.id, callerHash, dialedHash, startTime }).catch(() => undefined);
+    const link = await tryLinkRetreaverCall({
+      retreaverId: storedRow.id,
+      callerHash,
+      dialedHash,
+      startTime,
+    }).catch(() => ({ linked: false, agentId: null }));
+    agentId = link.agentId;
   }
-  return { stored: true };
+  return { stored: true, agencyId, campaignId, publisherId, agentId };
 }

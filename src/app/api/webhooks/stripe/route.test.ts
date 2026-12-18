@@ -12,6 +12,17 @@ const {
   setLivemodeMock: vi.fn(),
 }));
 
+// The webhook evidence writer is a separate concern from the money. It is
+// mocked here so these tests stay about the money, and so they never touch
+// a database. Its own behaviour is proved in webhook-log.test.ts.
+const recordWebhookDeliveryMock = vi.hoisted(() =>
+  vi.fn(async (_input: Record<string, unknown>) => ({ status: "ok", deliveryCount: 1 })),
+);
+
+vi.mock("@/server/services/webhook-log", () => ({
+  recordWebhookDelivery: recordWebhookDeliveryMock,
+}));
+
 const fakeEvent: {
   type: string;
   data: { object: { id: string; payment_intent: string | null; metadata: Record<string, string>; amount_total: number; livemode?: boolean | null } };

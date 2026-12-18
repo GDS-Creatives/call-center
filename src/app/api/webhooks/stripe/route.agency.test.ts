@@ -58,6 +58,17 @@ vi.mock("@/server/services/offer-wallet-sync", () => ({
   syncOfferWalletPauses: syncMock,
 }));
 
+// The webhook evidence writer is a separate concern from the money. It is
+// mocked here so these tests stay about the money, and so they never touch
+// a database. Its own behaviour is proved in webhook-log.test.ts.
+const recordWebhookDeliveryMock = vi.hoisted(() =>
+  vi.fn(async (_input: Record<string, unknown>) => ({ status: "ok", deliveryCount: 1 })),
+);
+
+vi.mock("@/server/services/webhook-log", () => ({
+  recordWebhookDelivery: recordWebhookDeliveryMock,
+}));
+
 process.env.STRIPE_WEBHOOK_SECRET = "whsec_test";
 
 const { POST } = await import("@/app/api/webhooks/stripe/route");

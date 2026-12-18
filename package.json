@@ -24,6 +24,7 @@
     "verify:reconciliation": "tsx scripts/verify-reconciliation.ts",
     "verify:consent-rls": "tsx scripts/verify-consent-rls.ts",
     "verify:access-log": "tsx scripts/verify-access-log.ts",
+    "verify:webhook-log": "tsx scripts/verify-webhook-log.ts",
     "worker": "tsx src/worker/index.ts",
     "gateway": "tsx src/gateway/index.ts",
     "lint:ui": "node scripts/lint-ui.mjs",

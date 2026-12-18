@@ -32,19 +32,22 @@ describe("tryLinkRetreaverCall (opportunistic)", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("links both directions when a matching app call exists", async () => {
-    poolQueryMock.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: "call-1" }] });
+    poolQueryMock.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: "call-1", agent_id: "agent-1" }] });
     poolQueryMock.mockResolvedValueOnce({ rowCount: 1, rows: [] });
     poolQueryMock.mockResolvedValueOnce({ rowCount: 1, rows: [] });
     poolQueryMock.mockResolvedValueOnce({ rowCount: 1, rows: [] });
 
-    const linked = await tryLinkRetreaverCall({
+    const result = await tryLinkRetreaverCall({
       retreaverId: "retr-1",
       callerHash: hashPhone("+15551234567"),
       dialedHash: hashPhone("+15559876543"),
       startTime: "2026-01-01T00:00:00Z",
     });
 
-    expect(linked).toBe(true);
+    expect(result.linked).toBe(true);
+    // The assigned agent is the tenant identity the Retreaver delivery
+    // evidence needs and the Retreaver payload does not carry.
+    expect(result.agentId).toBe("agent-1");
     expect(poolQueryMock).toHaveBeenCalledTimes(4);
     // Matching query uses the pgcrypto digest comparison + 5-min window.
     expect(poolQueryMock.mock.calls[0][0]).toContain("encode(digest(c.to_number, 'sha256'), 'hex')");
@@ -61,14 +64,15 @@ describe("tryLinkRetreaverCall (opportunistic)", () => {
   it("returns false when no app call matches", async () => {
     poolQueryMock.mockResolvedValueOnce({ rowCount: 0, rows: [] });
 
-    const linked = await tryLinkRetreaverCall({
+    const result = await tryLinkRetreaverCall({
       retreaverId: "retr-1",
       callerHash: "x",
       dialedHash: "y",
       startTime: "2026-01-01T00:00:00Z",
     });
 
-    expect(linked).toBe(false);
+    expect(result.linked).toBe(false);
+    expect(result.agentId).toBeNull();
     expect(poolQueryMock).toHaveBeenCalledTimes(1);
   });
 });

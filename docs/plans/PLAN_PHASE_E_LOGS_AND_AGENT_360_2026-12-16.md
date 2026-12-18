@@ -1,10 +1,10 @@
 # PLAN — Phase E: Logs & Agent 360
 
 **Date:** 16 December 2026
-**Status:** 🟡 **E1 implemented, applied to the live database, and reviewed (2026-12-17)** — migration 0081 written and applied (and later corrected to add the partition-level TRUNCATE guard), the internal writer and its call sites landed, and the unauthenticated public route deleted. The independent review returned FAIL with **2 MAJOR + 3 MINOR + 1 NIT**; all are now closed (see §13). E2–E5 not started.
+**Status:** 🟡 **E1 and E2 implemented, applied to the live database, and reviewed (2026-12-17)** — migration 0081 (`access_logs`) written and applied (and later corrected to add the partition-level TRUNCATE guard), the internal writer and its call sites landed, and the unauthenticated public route deleted. E1's independent review returned FAIL with **2 MAJOR + 3 MINOR + 1 NIT**; all are now closed (see §13). Migration **0082** (`webhook_events` + `webhook_event_keys`) written and applied, the evidence writer landed, and Stripe + Retreaver + the Retreaver ping instrumented. E2's independent review returned FAIL with **4 MAJOR + 4 MINOR + 1 NIT**; the fix round is complete and all are closed (see §15). The E2 live gate is **64/64 PASS** against the real database, exercising the **real writer**. E3–E5 not started.
 **Live queue:** `docs/WORKPLAN.md` → "Phase E" (E1–E5).
 **Master spec:** `docs/plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md` §F5 (logs + Agent 360).
-**Depends on:** migrations **0081** (`access_logs`) and **0082** (`webhook_events`) — both numbers are already reserved in `scripts/check-migrations.cjs`.
+**Depends on:** migrations **0081** (`access_logs`) and **0082** (`webhook_events`) — both are now written and applied; **0083** stays reserved for Phase G.
 **Effort:** ~8 dev-days.
 
 > **One important correction to the spec.** The master spec's E2 row names **Didit** as a webhook writer. Phase G owns Didit (the client's own instruction, 7 Dec 2026), so **Phase E does not build a Didit integration** — it builds the generic `webhook_events` table and the writer helper, and G1 plugs Didit into it later. Building Didit in Phase E would ship an identity check the client explicitly deferred.
@@ -114,9 +114,11 @@ app.webhook_events         -- MONTHLY PARTITIONED by created_at
   headers_redacted jsonb,
   payload_redacted jsonb,
   payload_hash text,               -- sha256 of the raw body
-  related_type text, related_id uuid,
+  related_type text, related_id text,   -- TEXT, not uuid (see below)
   agent_id uuid, agency_id uuid
 ```
+
+> **Correction to the sketch above: `related_id` is `text`, not `uuid`.** The providers' own identifiers are strings — a Stripe session is `cs_…`, a charge is `ch_…`, a Retreaver call is its own uuid-shaped string, a DID is a phone number. A `uuid` column would reject almost every real value and the writer would have to null out the one field that makes the evidence useful. `agent_id` and `agency_id` remain `uuid` because they are OUR identifiers. The ids are stored as evidence at delivery time and deliberately reference nothing (no foreign keys): the evidence must outlive the rows it points at.
 
 ### The uniqueness conflict — and how it is resolved
 
@@ -401,7 +403,81 @@ The independent review of E1 came back **FAIL** with **2 MAJOR + 3 MINOR + 1 NIT
 
 ---
 
-## 15. Where this plan lives
+## 15. E2 — the independent review, and what it changed
+
+The independent review of E2 came back **FAIL** with **4 MAJOR + 4 MINOR + 1 NIT**. The **core schema, the one-transaction write, the dedicated pool, the duplicate counter, the status precedence and the append-only guards were all confirmed sound** — the findings were about the redaction, the Stripe route's failure paths, and the fact that the acceptance test never ran the real writer against a real database.
+
+### The four MAJORs
+
+1. **The key-only allowlist could be defeated.** The first version allowed a set of **key names** and stored whatever value sat under them — so `{"metadata":{"id":"victim@example.com"}}` was stored as `metadata.id`, a card number could sit under `amount`, and a whole JSON document could sit under `id`. A key name is a **name, not a shape**, and the body is entirely caller-controlled. The Retreaver route made it worse: it copied an unauthenticated body's `status` straight into `event_type`, bypassing the redaction and the string cap entirely.
+   **Fixed:** the allowlist is now **two-dimensional** — a key must be allowed **AND** its value must match the shape that key is allowed to carry. Our own ids must be **uuids**; a provider's object id must carry one of the provider's own **prefixes** (`pi_…`, `cs_…`, `ch_…`, `cus_…`); money must be an **integer in a sane range**; a currency is **three letters**; a free-form word is a **safe token or phrase**. On top of that, **every string passes a personal-data screen** — no `@`, no run of **7+ digits**, no `://`, no leading `{` or `[`, no `+`. A value that fails its rule is **dropped, not blanked**, so it cannot be reconstructed from the stored fragment. `event_type` is validated **separately** (`safeEventType`), and an unverified Retreaver delivery carries a **fixed** type — never the caller's claim.
+2. **Moving the Stripe body read outside the try changed the original 401 behaviour.** The body was read **before** the try that wrapped the signature check, so a body that could not be read escaped as an unhandled 500 and left no evidence row. The read also preceded the missing-signature check, changing that path too.
+   **Fixed:** the route checks the **signature first**, exactly as `875fe3e` did — so a missing signature still returns `{"error":"Missing stripe-signature"}` 401 **without reading the body**, and an unauthenticated caller still cannot make us buffer an arbitrary body. A body-read failure is caught separately and still returns the original `{"error":"Invalid signature"}` 401, **and** leaves an error row with `rawBody = null`.
+3. **A failed delivery could produce no row, and a known 500 could be stored as `ok`.** The Stripe route recorded only **after** the money branch returned, so an exception from `creditTopupPayment`, subscription processing or payment creation bypassed the writer entirely. The reversal catch returned a 500 but never set `errored`, so the row was classified `ok`. Both ping routes called `evaluatePing` outside any catch.
+   **Fixed:** the money branch is wrapped so a throw sets `errored = true`, writes the 500/error evidence row, and then **rethrows the original error** — the provider's answer is unchanged. The reversal catch sets `errored = true`. `evaluatePing` runs inside a guard that records the error row and rethrows.
+4. **The acceptance test was never exercised against a real writer/database.** The route test mocked the writer; the service test mocked the database and returned a mocked `delivery_count`; the live gate executed **copied SQL** and hardcoded the second row as `duplicate`. A writer that returned `duplicate` but persisted `ok` would have passed the whole suite.
+   **Fixed:** the live gate now calls the **real `recordWebhookDelivery`** twice with the same verified event id, inside the gate's own rolled-back transaction, and asserts **two persisted delivery rows**, the **second one `duplicate`**, and **one key row with `delivery_count = 2`**. The unit suite asserts the **status actually passed to the INSERT**, not just the status returned.
+
+### The four MINORs and the NIT
+
+5. **The 8,000-character cap was not hard.** The budget counted primitive values but **not** object keys or JSON punctuation, so the serialized fragment could exceed the cap.
+   **Fixed:** the cap is now enforced against the **final serialized JSON length** (keys are removed breadth-first from the deepest object until it fits), and the test uses **many allowed keys, nested objects and arrays**.
+6. **The "never throws" contract was false when the pool connection failed.** `pool.connect()` was called **before** the try.
+   **Fixed:** the connection acquisition is **inside** the failure boundary, and the connection is released in every path — including a `BEGIN` that fails.
+7. **The live gate was not repeatable once real evidence existed.** It required the table counts to be **zero** after the rollback, and it hardcoded one partition.
+   **Fixed:** the gate compares the counts **before and after** (so it still passes once real deliveries land) and **discovers** the current partition from the catalog.
+8. **Retreaver evidence was missing the tenant identity the RLS policy needs.** The webhook route recorded no agency/agent id; the ping route recorded the agent but not the agency. Under `agency_isolation`, an agency-scoped reader could never see those rows.
+   **Fixed:** the service now returns the **resolved** agency/campaign/publisher ids internally, and the route records them — **the provider-facing response body is unchanged** (`{ stored: boolean }`).
+9. **NIT — the plan said `related_id uuid`, the schema uses `text`.** The schema is right (provider ids such as `cs_…` are strings, not uuids); the plan is corrected to match.
+
+### The SECOND review — 2 MAJOR + 7 MINOR + 2 NIT
+
+The second independent review came back **FAIL** again. Every vector the first round named was confirmed closed — the signature-first Stripe body read, the error rows for a thrown money branch, the 8 KB hard cap, the pool-acquisition boundary, the real-writer acceptance test. But the **value-shape invariant was still bypassable** through a door the first round did not test, and a **404 delivery was recorded as `ok`**.
+
+#### The two MAJORs
+
+1. **The value-shape/personal-data invariant was still bypassable — through primitive array elements, digit-bearing provider ids, and the dedicated `provider_event_id` column.**
+   - An **array element has no key**, so it was never checked against any rule: `{"data":["victim@example.com"]}`, `{"data":[4242424242424242]}` and `{"metadata":{"items":["JaneDoe"]}}` were all stored verbatim.
+   - A `provider_id` passed the **prefix** test but not the **personal-data screen**: `evt_1234567` was kept — and the prefix is no guarantee at all, because the body is caller-controlled (`pi_4242424242424242` is a well-shaped provider id that is actually a card number).
+   - `provider_event_id` bypassed the redaction **entirely**: it is its own column **and** the key of `app.webhook_event_keys`, so an authenticated Retreaver body with `uuid = "victim@example.com"` put that email in the column and incremented the authoritative repeat counter against it.
+   **Fixed at source:**
+   - A **primitive array element** now gets the strictest generic rule there is: a string must **look like an identifier** (a digit or a separator — `evt_1`, not `JaneDoe`), be a safe **token** (no spaces, so `Jane Doe` cannot slip through), and pass the personal-data screen; a number must be a sane integer **without a run of 7+ digits**; a boolean is safe. A value that does not fit is **dropped, not blanked**. An **object** element is still walked by the keyed rules at the next depth.
+   - Every `provider_id` now passes the **personal-data screen** too, so no digit run survives.
+   - `provider_event_id` gets its own **source-specific** validator (`safeProviderEventId`): **stripe** accepts only `evt_…` (the event id is the key of the counter, so only a real event id may claim it), **retreaver** accepts only an opaque token, **telnyx/didit** accept a bounded token — and every source passes the personal-data screen **first**. An id that does not fit becomes **null**: the delivery is still recorded, it simply carries no event id and **does not touch the key table** — exactly the treatment an unverified delivery gets.
+   - `related_id` and `related_type` get the same treatment (`safeRelatedId`, `safeRelatedType`): they are dedicated columns too.
+2. **A Stripe delivery that answered 404 was persisted as `status = 'ok'`.** `facts.actedOn` was set before the branch, but the three `"Payment not found"` 404 paths never set `facts.errored` — so the evidence row contradicted what Stripe was told, and Stripe retries a 404.
+   **Fixed:** the status is now derived from the **response code** — `errored: facts.errored || response.status >= 400`. **No branch can forget to set it**: the three 404s, the failed reversal and the bad-signature 401s are all covered by one rule.
+
+#### The seven MINORs and the two NITs
+
+3. **The live acceptance assertion was nondeterministic.** Both writer calls run inside one transaction, so PostgreSQL's transaction-stable `now()` gives both rows the same `created_at` — `ORDER BY created_at, id` therefore ordered by a random uuid, and the "row 0 is `ok`, row 1 is `duplicate`" assertion could fail at random.
+   **Fixed:** the gate asserts the **status multiset** (exactly one `ok` and one `duplicate`) and relies on the writer's own two return values for the delivery order.
+4. **The before/after count check could race a real delivery.** A legitimate webhook that committed between the two count queries made the gate fail even though the gate itself rolled back cleanly.
+   **Fixed:** every row the gate writes now carries a **payload hash derived from a marker that is unique to that run**, and after the rollback the gate asks for those hashes and expects **zero**. A real delivery can never carry them, so the check is exact and cannot race.
+5. **The gate hardcoded exactly four partitions and a `_12` month suffix** — from January 2027 the suffix selected a *future* partition.
+   **Fixed:** the gate requires **at least** the current four partitions and discovers the current partition from the **database clock** (`date_trunc('month', now() at time zone 'utc')`).
+6. **A failed transaction cleanup could return a poisoned client to the pool.** If `BEGIN` failed, the catch attempted `ROLLBACK TO SAVEPOINT` for a savepoint that was never created, and a failed rollback still released the client as healthy.
+   **Fixed:** the writer tracks the transaction **before** awaiting `BEGIN`, issues a plain `ROLLBACK` when it owns one, and releases the client **with the error** when the cleanup itself fails — so node-postgres destroys the connection instead of pooling it.
+7. **The Retreaver tenant identity was still incomplete.** The main result carried no agent id, and a rejected ping carried no agency id even when the campaign was resolved.
+   **Fixed:** the ingestion returns the **linked agent** id (`tryLinkRetreaverCall` now reports the agent the call was assigned to), and a **rejected** ping keeps its campaign's **agency** id — the evidence table is tenant-scoped, so a rejection without it would be invisible to an agency-scoped reader.
+8. **The Stripe prefix list dropped legitimate object ids** (`dp_` disputes, `di_` discounts, `li_` line items, `po_` payouts, `tr_` transfers, `cbtxn_` customer-balance transactions) — those ids simply vanished from the evidence.
+   **Fixed:** the list is now **complete for the instrumented event types**, with a regression fixture that asserts each id survives.
+9. **The delivery table had no agent/agency lookup index**, though E4 filters one agent's deliveries and the log centre filters one agency's.
+   **Fixed:** `webhook_events_agent_created_idx (agent_id, created_at desc)` and `webhook_events_agency_created_idx (agency_id, created_at desc)` — applied live.
+10. **NIT — an unreachable duplicate missing-signature branch** in the Stripe route was removed: the caller checks the signature first, and two checks would be two places for the behaviour to drift.
+11. **NIT — the ping POST's malformed-body edge** is now **documented and intentional**. A JSON body that is not an object is treated as an empty body, so it answers the **controlled 401** instead of the unhandled 500 the old parser produced (`body = await request.json()` assigned `null`, and the next line threw).
+
+### The new route-level suites
+
+The Retreaver and ping routes had **no route-level regression suite** at all, so the boundaries above were unproved. Each now has one next to the route (`route.webhook-log.test.ts`): the **unchanged provider-facing bodies** (`{ stored: boolean }` — never the resolved ids), the **tenant identity on the row**, the **unauthorised delivery's empty claim**, the **error row on a failed evaluation**, and the fact that **a broken evidence pipeline never changes what the provider is told**.
+
+### The live gate
+
+`npm run verify:webhook-log` (**64 checks**) proves E2 against the real database: the catalog, the partition-level guards, the closed vocabularies **in the database**, the write, the **real writer's** duplicate behaviour (asserted as a status **multiset**, so it cannot flake), the forged-delivery rule, the **marker-based** rollback proof, and the append-only guards on the parent, on **every partition**, and on the key table. Re-run after the second fix round: **64/64 PASS**.
+
+---
+
+## 16. Where this plan lives
 
 | File | What it holds |
 |---|---|

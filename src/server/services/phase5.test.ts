@@ -403,7 +403,15 @@ describe("retreaver webhook", () => {
   it("stores a forwarded call attributed by cid", async () => {
     const result = await handleRetreaverWebhook(new Request(`https://x/api/webhooks/retreaver?token=test-webhook-secret&${queryCall}`));
 
-    expect(result).toEqual({ stored: true });
+    expect(result).toEqual({
+      stored: true,
+      agencyId: "agency-1",
+      campaignId: "camp-1",
+      publisherId: "pub-1",
+      // The assigned agent is only known once the call could be linked to
+      // the app's own call record.
+      agentId: null,
+    });
     expect(repos.retreaverCalls.upsertByUuid).toHaveBeenCalledWith(
       expect.objectContaining({ uuid: "call-wh", agencyId: "agency-1", campaignId: "camp-1", publisherId: "pub-1", payoutCents: 2500 }),
     );
@@ -413,7 +421,13 @@ describe("retreaver webhook", () => {
     (repos.publishers.findByAfid as ReturnType<typeof vi.fn>).mockResolvedValue(null);
     const result = await handleRetreaverWebhook(new Request(`https://x/api/webhooks/retreaver?token=test-webhook-secret&${queryCall}`));
 
-    expect(result).toEqual({ stored: false });
+    expect(result).toEqual({
+      stored: false,
+      agencyId: null,
+      campaignId: null,
+      publisherId: null,
+      agentId: null,
+    });
     expect(repos.retreaverCalls.upsertByUuid).not.toHaveBeenCalled();
   });
 });

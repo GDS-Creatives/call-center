@@ -51,7 +51,26 @@ describe("evaluatePing", () => {
   it("rejects unknown DID with unknown_campaign", async () => {
     queryOneMock.mockResolvedValueOnce(null);
     const result = await evaluatePing({ did: "+15550000000", caller: "+13125551234" });
-    expect(result).toEqual({ decision: "reject", reason: "unknown_campaign", state: null, campaignId: null });
+    // The agency id is null only when the campaign itself was never
+    // resolved — a rejection with a known campaign carries its agency, so
+    // the evidence row is visible to an agency-scoped reader.
+    expect(result).toEqual({
+      decision: "reject",
+      reason: "unknown_campaign",
+      state: null,
+      campaignId: null,
+      agencyId: null,
+    });
+  });
+
+  it("keeps the campaign's agency on a rejection", async () => {
+    queryOneMock.mockResolvedValueOnce({ ...activeCampaign, status: "paused" });
+    const result = await evaluatePing({ did: "+15550000000", caller: "+13125551234" });
+    expect(result).toMatchObject({
+      decision: "reject",
+      reason: "campaign_paused",
+      agencyId: "agency-1",
+    });
   });
 
   it("rejects paused campaign with campaign_paused", async () => {

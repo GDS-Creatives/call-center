@@ -24,6 +24,16 @@ export type PingDecision =
       reason: PingRejectReason;
       state: string | null;
       campaignId: string | null;
+      /**
+       * The agency that OWNS the campaign, when it was resolved.
+       *
+       * A rejection is still evidence, and the evidence table carries a
+       * tenant dimension (RLS `agency_isolation`) — so a rejected ping with
+       * a known campaign but no agency id could never be seen by an
+       * agency-scoped reader. It is null only when the campaign itself was
+       * never resolved.
+       */
+      agencyId: string | null;
     };
 
 /**
@@ -86,7 +96,9 @@ export async function evaluatePing(input: {
   caller: string | null;
 }): Promise<PingDecision> {
   const e164Did = normalizeE164(input.did);
-  if (!e164Did) return { decision: "reject", reason: "unknown_campaign", state: null, campaignId: null };
+  if (!e164Did) {
+    return { decision: "reject", reason: "unknown_campaign", state: null, campaignId: null, agencyId: null };
+  }
 
   const phone = await queryOne<PingCampaignRow>(
     `SELECT c.id AS campaign_id, c.agency_id, c.status, c.target_states,
@@ -97,9 +109,17 @@ export async function evaluatePing(input: {
      WHERE pn.e164 = $1 AND pn.status = 'active'`,
     [e164Did],
   );
-  if (!phone) return { decision: "reject", reason: "unknown_campaign", state: null, campaignId: null };
+  if (!phone) {
+    return { decision: "reject", reason: "unknown_campaign", state: null, campaignId: null, agencyId: null };
+  }
   if (phone.status !== "active") {
-    return { decision: "reject", reason: "campaign_paused", state: null, campaignId: phone.campaign_id };
+    return {
+      decision: "reject",
+      reason: "campaign_paused",
+      state: null,
+      campaignId: phone.campaign_id,
+      agencyId: phone.agency_id,
+    };
   }
 
   const npa = callerStateFromNumber(input.caller);
@@ -107,7 +127,13 @@ export async function evaluatePing(input: {
 
   const allowedStates = phone.target_states ?? [];
   if (allowedStates.length > 0 && (!state || !allowedStates.includes(state))) {
-    return { decision: "reject", reason: "state_mismatch", state, campaignId: phone.campaign_id };
+    return {
+      decision: "reject",
+      reason: "state_mismatch",
+      state,
+      campaignId: phone.campaign_id,
+      agencyId: phone.agency_id,
+    };
   }
 
   const priceCents = phone.effective_price_cents ?? 10;
@@ -124,7 +150,13 @@ export async function evaluatePing(input: {
     priceCents,
   });
   if (!agentId) {
-    return { decision: "reject", reason: "no_agent_available", state, campaignId: phone.campaign_id };
+    return {
+      decision: "reject",
+      reason: "no_agent_available",
+      state,
+      campaignId: phone.campaign_id,
+      agencyId: phone.agency_id,
+    };
   }
 
   return {
