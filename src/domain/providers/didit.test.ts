@@ -25,6 +25,7 @@ beforeEach(() => {
   delete process.env.DIDIT_API_KEY;
   delete process.env.DIDIT_WORKFLOW_ID;
   delete process.env.DIDIT_WEBHOOK_SECRET;
+  delete process.env.DIDIT_WEBHOOK_SECRET_PREVIOUS;
 });
 
 afterEach(() => {
@@ -233,5 +234,99 @@ describe("Didit webhook signature verification", () => {
       ok: false,
       reason: "not_configured",
     });
+  });
+
+  it("accepts X-Signature-V2-Previous / X-Signature-Previous verified against the previous secret during rotation", () => {
+    const previous = "whsec_didit_previous";
+    const signWith = (key: string, v2: boolean) =>
+      crypto
+        .createHmac("sha256", key)
+        .update(v2 ? diditCanonicalJson(JSON.parse(body)) : body, "utf8")
+        .digest("hex");
+
+    // The primary header is signed with a different secret (rotation in
+    // flight); the previous header matches the previous secret.
+    const v2Headers = new Headers({
+      "x-signature-v2": "0".repeat(64),
+      "x-signature-v2-previous": signWith(previous, true),
+      "x-timestamp": String(now),
+    });
+    expect(
+      verifyDiditWebhookSignature({
+        rawBody: body,
+        headers: v2Headers,
+        secret,
+        previousSecret: previous,
+        nowSeconds: now,
+      }),
+    ).toEqual({ ok: true });
+
+    const rawHeaders = new Headers({
+      "x-signature-previous": signWith(previous, false),
+      "x-timestamp": String(now),
+    });
+    expect(
+      verifyDiditWebhookSignature({
+        rawBody: body,
+        headers: rawHeaders,
+        secret,
+        previousSecret: previous,
+        nowSeconds: now,
+      }),
+    ).toEqual({ ok: true });
+
+    // A valid current signature still wins.
+    const primaryHeaders = new Headers({
+      "x-signature-v2": signWith(secret, true),
+      "x-timestamp": String(now),
+    });
+    expect(
+      verifyDiditWebhookSignature({
+        rawBody: body,
+        headers: primaryHeaders,
+        secret,
+        previousSecret: previous,
+        nowSeconds: now,
+      }),
+    ).toEqual({ ok: true });
+  });
+
+  it("ignores the -Previous headers when no previous secret is configured or the signature is wrong", () => {
+    const previous = "whsec_didit_previous";
+    const v2Prev = crypto
+      .createHmac("sha256", previous)
+      .update(diditCanonicalJson(JSON.parse(body)), "utf8")
+      .digest("hex");
+    const headers = new Headers({
+      "x-signature-v2-previous": v2Prev,
+      "x-timestamp": String(now),
+    });
+    expect(verifyDiditWebhookSignature({ rawBody: body, headers, secret, nowSeconds: now })).toEqual({
+      ok: false,
+      reason: "bad_signature",
+    });
+    expect(
+      verifyDiditWebhookSignature({
+        rawBody: body,
+        headers,
+        secret,
+        previousSecret: "some-other-secret",
+        nowSeconds: now,
+      }),
+    ).toEqual({ ok: false, reason: "bad_signature" });
+    // The replay guard still applies to rotation deliveries.
+    const stale = new Headers({
+      "x-signature-v2-previous": v2Prev,
+      "x-timestamp": String(now - 301),
+    });
+    expect(
+      verifyDiditWebhookSignature({
+        rawBody: body,
+        headers: stale,
+        secret,
+        previousSecret: previous,
+        nowSeconds: now,
+      }),
+    ).toEqual({ ok: false, reason: "stale_timestamp" });
   });
 });

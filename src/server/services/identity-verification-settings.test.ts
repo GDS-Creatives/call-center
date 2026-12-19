@@ -30,6 +30,7 @@ beforeEach(() => {
   delete process.env.DIDIT_API_KEY;
   delete process.env.DIDIT_WORKFLOW_ID;
   delete process.env.DIDIT_WEBHOOK_SECRET;
+  delete process.env.DIDIT_WEBHOOK_SECRET_PREVIOUS;
 });
 
 afterEach(() => {
@@ -47,6 +48,7 @@ describe("identity verification settings — defaults and effective state", () =
       workflowId: null,
       apiKey: null,
       webhookSecret: null,
+      webhookSecretPrevious: null,
     });
     expect(getMock).toHaveBeenCalledWith("identity_verification");
   });
@@ -71,12 +73,14 @@ describe("identity verification settings — defaults and effective state", () =
     process.env.DIDIT_API_KEY = "env-api-key-9999";
     process.env.DIDIT_WORKFLOW_ID = "env-workflow";
     process.env.DIDIT_WEBHOOK_SECRET = "env-webhook-secret-8888";
+    process.env.DIDIT_WEBHOOK_SECRET_PREVIOUS = "env-webhook-secret-previous-7777";
     const runtime = await getIdentityVerificationRuntime();
     expect(runtime).toMatchObject({
       enabled: false, // stored toggle still OFF
       workflowId: "env-workflow",
       apiKey: "env-api-key-9999",
       webhookSecret: "env-webhook-secret-8888",
+      webhookSecretPrevious: "env-webhook-secret-previous-7777",
     });
 
     const view = await getIdentityVerificationAdminView();

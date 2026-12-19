@@ -96,22 +96,46 @@ afterEach(() => {
 });
 
 describe("POST /api/v1/me/identity/session", () => {
-  it("OFF → 404 with zero Didit traffic and no pending row", async () => {
-    const response = await POST(request(), ctx);
-    expect(response.status).toBe(404);
+  it("OFF → 404 with zero DB reads, zero rate-limit spend and zero Didit traffic", async () => {
+    // 12 requests (> the 10-per-window limiter) must all stay 404: the flag
+    // is checked before any rate-limit token, settings read or agent lookup.
+    for (let i = 0; i < 12; i += 1) {
+      const response = await POST(request(), ctx);
+      expect(response.status).toBe(404);
+    }
+    expect(findAgentMock).not.toHaveBeenCalled();
+    expect(findUserAgentMock).not.toHaveBeenCalled();
+    expect(systemGetMock).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(insertPendingMock).not.toHaveBeenCalled();
   });
 
-  it("deployment flag ON but the stored toggle OFF → 404 with zero Didit traffic", async () => {
+  it("deployment flag ON but the stored toggle OFF → 404 with zero agent reads, zero rate-limit spend and zero Didit traffic", async () => {
     process.env.IDENTITY_VERIFICATION_ENABLED = "true";
     process.env.DIDIT_API_KEY = "didit-key-1234";
     process.env.DIDIT_WORKFLOW_ID = "wf-123";
     systemGetMock.mockResolvedValue(null);
-    const response = await POST(request(), ctx);
-    expect(response.status).toBe(404);
+    for (let i = 0; i < 12; i += 1) {
+      const response = await POST(request(), ctx);
+      expect(response.status).toBe(404);
+    }
+    expect(findAgentMock).not.toHaveBeenCalled();
+    expect(findUserAgentMock).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(insertPendingMock).not.toHaveBeenCalled();
+  });
+
+  it("a settings read failure → 503 before any rate-limit spend, agent read or Didit traffic", async () => {
+    process.env.IDENTITY_VERIFICATION_ENABLED = "true";
+    systemGetMock.mockRejectedValue(new Error("settings db down"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const response = await POST(request(), ctx);
+    expect(response.status).toBe(503);
+    expect(findAgentMock).not.toHaveBeenCalled();
+    expect(findUserAgentMock).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(insertPendingMock).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it("enabled but not configured (no API key / workflow id) → 503 with zero Didit traffic", async () => {
@@ -172,6 +196,7 @@ describe("POST /api/v1/me/identity/session", () => {
   });
 
   it("returns 403 when the signed-in user has no agent profile", async () => {
+    process.env.IDENTITY_VERIFICATION_ENABLED = "true";
     findAgentMock.mockResolvedValue(null);
     findUserAgentMock.mockResolvedValue(null);
     const response = await POST(request(), ctx);

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import {
+  DIDIT_SESSION_STATUS_WEBHOOK_TYPE,
+  canApplyIdentityVerificationEvent,
   identityVerificationEnabled,
   mapDiditStatusToIdentityStatus,
   redactDiditDecision,
@@ -20,14 +22,20 @@ export const runtime = "nodejs";
  * ORDER OF OPERATIONS (the E2 evidence rules):
  *   1. OFF (env flag off OR settings toggle off) → 404, nothing written.
  *   2. Signature FIRST — X-Signature-V2 (canonical JSON) or X-Signature
- *      (raw bytes), plus the X-Timestamp 300-second replay guard.
+ *      (raw bytes), plus the X-Timestamp 300-second replay guard. During a
+ *      signing-secret rotation the `-Previous` headers are accepted when a
+ *      previous secret is configured.
  *   3. An UNVERIFIED delivery is recorded as an ERROR delivery with NO event
  *      id (so it never touches `app.webhook_event_keys`) and never changes
  *      identity state.
- *   4. A verified `status.updated` delivery writes the approved / declined /
- *      review / expired verdict (a REDACTED decision only — never a document
- *      or raw PII) and always leaves a `app.webhook_events` row — including
- *      a declined one, because that is the fraud signal.
+ *   4. Only a verified `status.updated` (session-status) delivery dispatches
+ *      a verdict: it writes the approved / declined / review / expired verdict
+ *      (a REDACTED decision only — never a document or raw PII) when the row
+ *      is newer than the stored one. Any other verified Didit event family
+ *      (user.status.updated, business.status.updated, data.updated, …) is
+ *      recorded as ignored evidence (`actedOn: false`) and never changes
+ *      identity state. Every verified delivery leaves an `app.webhook_events`
+ *      row — including a declined one, because that is the fraud signal.
  */
 
 function parseForRedaction(rawBody: string): unknown {
@@ -104,6 +112,7 @@ export async function POST(request: Request) {
     rawBody,
     headers: request.headers,
     secret,
+    previousSecret: runtime.webhookSecretPrevious ?? null,
   });
   if (!check.ok) {
     const status = check.reason === "stale_timestamp" ? 400 : 401;
@@ -154,9 +163,14 @@ export async function POST(request: Request) {
   const sessionId = typeof event.session_id === "string" ? event.session_id.trim() : "";
   const webhookType = typeof event.webhook_type === "string" ? event.webhook_type : null;
   const providerEventId = typeof event.event_id === "string" ? event.event_id : null;
-  const mappedStatus = mapDiditStatusToIdentityStatus(event.status);
+  // Dispatch on webhook_type: ONLY the session-status family carries a
+  // verification verdict. Any other verified Didit event family is recorded
+  // as ignored evidence and never touches identity state.
+  const isSessionStatusEvent = webhookType === DIDIT_SESSION_STATUS_WEBHOOK_TYPE;
+  const mappedStatus = isSessionStatusEvent ? mapDiditStatusToIdentityStatus(event.status) : null;
   // The REDACTED verdict summary only — never the raw Didit decision.
   const decision = redactDiditDecision(event);
+  const eventCreatedAt = typeof decision?.created_at === "number" ? decision.created_at : null;
 
   let target: {
     id: string;
@@ -167,21 +181,30 @@ export async function POST(request: Request) {
   let actedOn = false;
 
   try {
-    if (sessionId) {
-      target = await findVerificationBySessionId(sessionId);
-      if (
-        target &&
-        mappedStatus &&
-        (target.status === "pending" || target.status === "review")
-      ) {
-        const updated = await applyVerificationDecision({
-          sessionId,
-          status: mappedStatus,
-          decision,
-        });
-        if (updated) {
-          target = updated;
-          actedOn = true;
+    if (isSessionStatusEvent && sessionId) {
+      const existing = await findVerificationBySessionId(sessionId);
+      if (existing) {
+        target = existing;
+        if (
+          mappedStatus &&
+          canApplyIdentityVerificationEvent({
+            currentStatus: existing.status,
+            storedEventCreatedAt: existing.decision_created_at ?? null,
+            adminOverride: existing.admin_override === true,
+            nextStatus: mappedStatus,
+            nextEventCreatedAt: eventCreatedAt,
+          })
+        ) {
+          const updated = await applyVerificationDecision({
+            sessionId,
+            status: mappedStatus,
+            decision,
+            eventCreatedAt,
+          });
+          if (updated) {
+            target = updated;
+            actedOn = true;
+          }
         }
       }
     }

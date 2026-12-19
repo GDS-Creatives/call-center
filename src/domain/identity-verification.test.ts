@@ -1,16 +1,20 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   DIDIT_API_KEY_ENV,
+  DIDIT_SESSION_STATUS_WEBHOOK_TYPE,
   DIDIT_WEBHOOK_SECRET_ENV,
+  DIDIT_WEBHOOK_SECRET_PREVIOUS_ENV,
   DIDIT_WORKFLOW_ID_ENV,
   IDENTITY_SETTINGS_KEY,
   IDENTITY_VERIFICATION_ENABLED_ENV,
+  canApplyIdentityVerificationEvent,
   diditEnvConfig,
   identityReadForStatus,
   identityVerificationEnabled,
   isIdentitySetupStatus,
   isIdentityVerificationStatus,
   mapDiditStatusToIdentityStatus,
+  normalizeIdentityEventCreatedAt,
   normalizeIdentityVerificationSettings,
   parseIdentityVerificationFlag,
   redactDiditDecision,
@@ -53,20 +57,149 @@ describe("G1 identity-verification flag", () => {
     expect(DIDIT_API_KEY_ENV).toBe("DIDIT_API_KEY");
     expect(DIDIT_WORKFLOW_ID_ENV).toBe("DIDIT_WORKFLOW_ID");
     expect(DIDIT_WEBHOOK_SECRET_ENV).toBe("DIDIT_WEBHOOK_SECRET");
+    expect(DIDIT_WEBHOOK_SECRET_PREVIOUS_ENV).toBe("DIDIT_WEBHOOK_SECRET_PREVIOUS");
+    expect(DIDIT_SESSION_STATUS_WEBHOOK_TYPE).toBe("status.updated");
   });
 
   it("reads the Didit env fallback with trimming and nulls", () => {
     process.env.DIDIT_API_KEY = "  key-123  ";
     process.env.DIDIT_WORKFLOW_ID = "wf-123";
     delete process.env.DIDIT_WEBHOOK_SECRET;
+    delete process.env.DIDIT_WEBHOOK_SECRET_PREVIOUS;
     expect(diditEnvConfig()).toEqual({
       apiKey: "key-123",
       workflowId: "wf-123",
       webhookSecret: null,
+      webhookSecretPrevious: null,
     });
+
+    process.env.DIDIT_WEBHOOK_SECRET_PREVIOUS = "  old-secret-1234  ";
+    expect(diditEnvConfig().webhookSecretPrevious).toBe("old-secret-1234");
 
     process.env.DIDIT_API_KEY = "   ";
     expect(diditEnvConfig().apiKey).toBeNull();
+  });
+});
+
+describe("G1 out-of-order guard — the pure predicate mirroring the conditional UPDATE", () => {
+  const base = {
+    currentStatus: "pending",
+    storedEventCreatedAt: null as number | null,
+    adminOverride: false,
+    nextStatus: "approved",
+    nextEventCreatedAt: null as number | null,
+  };
+
+  it("a newer Declined after an older Approved is allowed (newest event wins)", () => {
+    expect(
+      canApplyIdentityVerificationEvent({
+        ...base,
+        currentStatus: "approved",
+        storedEventCreatedAt: 1000,
+        nextStatus: "declined",
+        nextEventCreatedAt: 2000,
+      }),
+    ).toBe(true);
+  });
+
+  it("an older Approved arriving after a newer Declined is NOT allowed to flip it back", () => {
+    expect(
+      canApplyIdentityVerificationEvent({
+        ...base,
+        currentStatus: "declined",
+        storedEventCreatedAt: 2000,
+        nextStatus: "approved",
+        nextEventCreatedAt: 1000,
+      }),
+    ).toBe(false);
+  });
+
+  it("an equal timestamp never re-decides a terminal verdict (idempotent duplicate)", () => {
+    expect(
+      canApplyIdentityVerificationEvent({
+        ...base,
+        currentStatus: "declined",
+        storedEventCreatedAt: 2000,
+        nextStatus: "declined",
+        nextEventCreatedAt: 2000,
+      }),
+    ).toBe(false);
+  });
+
+  it("a non-terminal update (review) never re-decides an already terminal verdict", () => {
+    expect(
+      canApplyIdentityVerificationEvent({
+        ...base,
+        currentStatus: "approved",
+        storedEventCreatedAt: 1000,
+        nextStatus: "review",
+        nextEventCreatedAt: 3000,
+      }),
+    ).toBe(false);
+  });
+
+  it("an open row (pending/review) accepts a non-older event, and rejects an older one", () => {
+    expect(
+      canApplyIdentityVerificationEvent({
+        ...base,
+        currentStatus: "review",
+        storedEventCreatedAt: 1000,
+        nextStatus: "approved",
+        nextEventCreatedAt: 1000,
+      }),
+    ).toBe(true);
+    expect(
+      canApplyIdentityVerificationEvent({
+        ...base,
+        currentStatus: "review",
+        storedEventCreatedAt: 1000,
+        nextStatus: "approved",
+        nextEventCreatedAt: 999,
+      }),
+    ).toBe(false);
+    expect(canApplyIdentityVerificationEvent(base)).toBe(true);
+  });
+
+  it("a terminal verdict supersedes only when both timestamps are known", () => {
+    expect(
+      canApplyIdentityVerificationEvent({
+        ...base,
+        currentStatus: "approved",
+        storedEventCreatedAt: null,
+        nextStatus: "declined",
+        nextEventCreatedAt: 2000,
+      }),
+    ).toBe(false);
+    expect(
+      canApplyIdentityVerificationEvent({
+        ...base,
+        currentStatus: "approved",
+        storedEventCreatedAt: 1000,
+        nextStatus: "declined",
+        nextEventCreatedAt: null,
+      }),
+    ).toBe(false);
+  });
+
+  it("an admin override is never rewritten by a provider event", () => {
+    expect(
+      canApplyIdentityVerificationEvent({
+        ...base,
+        currentStatus: "review",
+        adminOverride: true,
+        nextStatus: "declined",
+        nextEventCreatedAt: 5000,
+      }),
+    ).toBe(false);
+  });
+
+  it("normalizes a stored created_at from a number or PostgreSQL text", () => {
+    expect(normalizeIdentityEventCreatedAt(1627680000)).toBe(1627680000);
+    expect(normalizeIdentityEventCreatedAt("1627680000")).toBe(1627680000);
+    expect(normalizeIdentityEventCreatedAt(1627680000.9)).toBe(1627680000);
+    expect(normalizeIdentityEventCreatedAt("not-a-number")).toBeNull();
+    expect(normalizeIdentityEventCreatedAt(-5)).toBeNull();
+    expect(normalizeIdentityEventCreatedAt(null)).toBeNull();
   });
 });
 

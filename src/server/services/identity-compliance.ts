@@ -172,20 +172,24 @@ export async function decideIdentityVerification(
     targetStatus = input.status;
   }
 
-  const existing = await findVerificationForDecision(input.id);
-  if (!existing) {
-    throw new IdentityComplianceError("Identity verification not found", 404);
-  }
-  if (existing.status !== "pending" && existing.status !== "review") {
-    throw new IdentityComplianceError("This identity verification has already been decided", 409);
-  }
-
   const auditAction =
     input.action === "override"
       ? IDENTITY_AUDIT_ACTION_OVERRIDDEN
       : IDENTITY_AUDIT_ACTION_APPROVED;
 
   return transaction(async (client) => {
+    // The read shares the transaction's client, so the audited
+    // `previous_status` is read in the same transaction as the verdict
+    // change (never stale from a read taken before BEGIN), and the
+    // conditional UPDATE still rejects a concurrent decision with a 409.
+    const existing = await findVerificationForDecision(input.id, client);
+    if (!existing) {
+      throw new IdentityComplianceError("Identity verification not found", 404);
+    }
+    if (existing.status !== "pending" && existing.status !== "review") {
+      throw new IdentityComplianceError("This identity verification has already been decided", 409);
+    }
+
     const updated = await applyAdminDecision(client, {
       id: input.id,
       status: targetStatus,

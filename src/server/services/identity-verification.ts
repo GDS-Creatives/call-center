@@ -14,6 +14,7 @@ import {
 import {
   getIdentityVerificationRuntime,
   readIdentityVerificationSettingState,
+  type IdentityVerificationRuntime,
 } from "@/server/services/identity-verification-settings";
 
 /**
@@ -176,10 +177,12 @@ export async function startIdentityVerificationSession(input: {
   userId: string;
   callbackUrl: string;
   ip: string | null;
+  /** An already-resolved runtime, so the route does not read settings twice. */
+  runtime?: IdentityVerificationRuntime;
 }): Promise<StartIdentitySessionOutcome> {
   if (!identityVerificationEnabled()) return { status: "disabled" };
 
-  const runtime = await getIdentityVerificationRuntime();
+  const runtime = input.runtime ?? (await getIdentityVerificationRuntime());
   if (!runtime.enabled) return { status: "disabled" };
   if (!runtime.apiKey || !runtime.workflowId) return { status: "not_configured" };
 

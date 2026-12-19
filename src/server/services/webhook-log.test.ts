@@ -421,6 +421,21 @@ describe("webhook evidence — the redaction is an allowlist of KEYS AND SHAPES"
     expect(safeProviderEventId("telnyx", "msg_abc123")).toBe("msg_abc123");
     expect(safeProviderEventId("didit", "victim@example.com")).toBeNull();
     expect(safeProviderEventId("stripe", null)).toBeNull();
+
+    // M1 — Didit's documented event_id is a UUID, and a digit-heavy UUID
+    // carries a 7+ digit run that the personal-data screen would reject. A
+    // canonical RFC-4122 UUID is safe by shape and is accepted BEFORE that
+    // screen (for every source except stripe, which stays `evt_…` only).
+    const digitHeavyUuid = "11111111-2222-3333-4444-555555555555";
+    expect(safeProviderEventId("didit", digitHeavyUuid)).toBe(digitHeavyUuid);
+    expect(safeProviderEventId("didit", "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")).toBe(
+      "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+    );
+    expect(safeProviderEventId("retreaver", digitHeavyUuid)).toBe(digitHeavyUuid);
+    expect(safeProviderEventId("stripe", digitHeavyUuid)).toBeNull();
+    // A digit run that is NOT a UUID is still rejected.
+    expect(safeProviderEventId("didit", "11111111222233334444555555555555")).toBeNull();
+    expect(safeProviderEventId("didit", "15551234567")).toBeNull();
   });
 
   it("validates the RELATED ID on its own terms", () => {
@@ -494,6 +509,56 @@ describe("webhook evidence — the writer", () => {
     // stores 'ok' would pass a return-value-only test.
     const values = deliveryInsertValues(client);
     expect(values[3]).toBe("duplicate");
+  });
+
+  it("accepts a digit-heavy Didit UUID event id and counts its repeat as 'duplicate'", async () => {
+    // M1 regression: `11111111-…` has a 7+ digit run, so the personal-data
+    // screen used to drop it to null — the delivery never touched the key
+    // table and every repeat was recorded `ok` instead of `duplicate`.
+    const eventId = "11111111-2222-3333-4444-555555555555";
+    let count = 0;
+    const client = makeClient();
+    client.query.mockImplementation(async (sql: string) => {
+      if (sql.includes("app.webhook_event_keys")) {
+        count += 1;
+        return { rows: [{ delivery_count: count }] };
+      }
+      return { rows: [] };
+    });
+    poolConnectMock.mockResolvedValue(client);
+
+    const deliver = () =>
+      recordWebhookDelivery({
+        request: new Request("https://coveragecalls.com/api/webhooks/didit"),
+        source: "didit",
+        errored: false,
+        actedOn: true,
+        verified: true,
+        eventType: "status.updated",
+        providerEventId: eventId,
+        responseCode: 200,
+        rawBody: "{}",
+        payload: {},
+      });
+
+    const first = await deliver();
+    const second = await deliver();
+
+    expect(first).toMatchObject({ status: "ok", deliveryCount: 1 });
+    expect(second).toMatchObject({ status: "duplicate", deliveryCount: 2 });
+
+    const keyInsert = client.query.mock.calls.find(
+      (call) => typeof call[0] === "string" && call[0].includes("app.webhook_event_keys"),
+    );
+    expect(keyInsert?.[1]).toEqual(["didit", eventId]);
+
+    const deliveryInserts = client.query.mock.calls.filter(
+      (call) => typeof call[0] === "string" && call[0].includes("INSERT INTO app.webhook_events"),
+    );
+    expect(deliveryInserts).toHaveLength(2);
+    const secondValues = deliveryInserts[1][1] as unknown[];
+    expect(secondValues[2]).toBe(eventId); // provider_event_id
+    expect(secondValues[3]).toBe("duplicate"); // persisted status
   });
 
   it("keeps an UNVERIFIED delivery out of the key table and gives it no event id", async () => {

@@ -1,10 +1,15 @@
 import { apiHandler, ok, fail } from "@/server/api-utils";
 import { getAppBaseUrl } from "@/server/app-url";
+import { identityVerificationEnabled } from "@/domain/identity-verification";
 import { agents } from "@/server/repositories";
 import type { AgentRow } from "@/server/repositories/agents";
 import { clientIpDetails, createRateLimiter } from "@/server/rate-limit";
 import { DiditError } from "@/domain/providers/didit";
 import { startIdentityVerificationSession } from "@/server/services/identity-verification";
+import {
+  getIdentityVerificationRuntime,
+  type IdentityVerificationRuntime,
+} from "@/server/services/identity-verification-settings";
 
 /**
  * G1 — start an identity verification session for the SIGNED-IN agent.
@@ -13,9 +18,11 @@ import { startIdentityVerificationSession } from "@/server/services/identity-ver
  * pending-signup login identity). The body and query are never read, so there
  * is no way to name somebody else's agent.
  *
- * With the effective toggle OFF this route answers 404 before any Didit
- * request is made — zero Didit traffic. The API key stays on the server: the
- * response carries only Didit's redirect URL.
+ * With the effective toggle OFF (deployment flag OR the stored toggle) this
+ * route answers 404 BEFORE any settings read when the deployment flag is off,
+ * and before any agent lookup, rate-limit token or Didit request either way —
+ * zero Didit traffic. The API key stays on the server: the response carries
+ * only Didit's redirect URL.
  */
 const identitySessionLimiter = createRateLimiter({ windowMs: 5 * 60_000, max: 10 });
 
@@ -34,6 +41,24 @@ async function resolveOwnAgent(context: {
 }
 
 export const POST = apiHandler(async (req, context) => {
+  // Effective flag FIRST: when the deployment flag is OFF the route is
+  // strictly free — no settings read, no agent lookup, no rate-limit token
+  // and no Didit traffic.
+  if (!identityVerificationEnabled()) {
+    return fail("Identity verification is not enabled", 404);
+  }
+
+  let runtime: IdentityVerificationRuntime;
+  try {
+    runtime = await getIdentityVerificationRuntime();
+  } catch (error) {
+    console.warn("[identity-verification] settings read failed:", String(error).slice(0, 160));
+    return fail("Identity verification is temporarily unavailable", 503);
+  }
+  if (!runtime.enabled) {
+    return fail("Identity verification is not enabled", 404);
+  }
+
   const ip = clientIpDetails(req);
   const limitKey = `identity-session:${context.user?.id ?? "anon"}:${ip.ip}`;
   if (!(await identitySessionLimiter(limitKey))) {
@@ -54,6 +79,7 @@ export const POST = apiHandler(async (req, context) => {
       userId: context.user.id,
       callbackUrl,
       ip: ip.ip === "unknown" ? null : ip.ip,
+      runtime,
     });
 
     if (outcome.status === "disabled") {

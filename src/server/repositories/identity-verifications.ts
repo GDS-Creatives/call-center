@@ -1,4 +1,5 @@
 import { query, queryOne } from "@/server/db";
+import { normalizeIdentityEventCreatedAt } from "@/domain/identity-verification";
 import type { PoolClient } from "pg";
 
 /**
@@ -87,17 +88,44 @@ export interface IdentityVerificationSessionRow {
   agent_id: string | null;
   agency_id: string | null;
   status: string;
+  /**
+   * The stored provider event's `created_at` (unix seconds) from the redacted
+   * `decision`, or null when none was stored. Used by the out-of-order guard.
+   */
+  decision_created_at: number | null;
+  /** True when an admin decided the row — a provider event never overwrites it. */
+  admin_override: boolean;
+}
+
+interface IdentityVerificationSessionQueryRow {
+  id: string;
+  agent_id: string | null;
+  agency_id: string | null;
+  status: string;
+  decision_created_at: string | number | null;
+  admin_override: boolean | null;
 }
 
 export async function findVerificationBySessionId(
   sessionId: string,
 ): Promise<IdentityVerificationSessionRow | null> {
-  return queryOne<IdentityVerificationSessionRow>(
-    `SELECT id, agent_id, agency_id, status
+  const row = await queryOne<IdentityVerificationSessionQueryRow>(
+    `SELECT id, agent_id, agency_id, status,
+            decision->>'created_at' AS decision_created_at,
+            COALESCE(decision->>'admin_override' = 'true', false) AS admin_override
        FROM app.identity_verifications
       WHERE session_id = $1`,
     [sessionId],
   );
+  if (!row) return null;
+  return {
+    id: row.id,
+    agent_id: row.agent_id,
+    agency_id: row.agency_id,
+    status: row.status,
+    decision_created_at: normalizeIdentityEventCreatedAt(row.decision_created_at),
+    admin_override: row.admin_override === true,
+  };
 }
 
 export interface IdentityVerificationDecisionRow {
@@ -107,31 +135,69 @@ export interface IdentityVerificationDecisionRow {
   status: string;
 }
 
-/**
- * Apply a Didit webhook verdict to a PENDING or REVIEW row.
- *
- * The WHERE clause makes the write idempotent AND final: a duplicate
- * delivery, a late out-of-order event, or a webhook arriving after an admin
- * override cannot rewrite a decided verdict. Returns null when nothing
- * changed.
- */
-export async function applyVerificationDecision(input: {
+export interface ApplyVerificationDecisionInput {
   sessionId: string;
   status: string;
   decision: Record<string, unknown> | null;
-}): Promise<IdentityVerificationDecisionRow | null> {
+  /**
+   * The provider event's `created_at` (unix seconds), when known. Defaults to
+   * the `created_at` already carried by the redacted `decision`.
+   */
+  eventCreatedAt?: number | null;
+}
+
+/**
+ * Apply a Didit webhook verdict — the NEWEST provider event wins.
+ *
+ * Didit does not guarantee delivery order, so the WHERE clause compares the
+ * incoming event's `created_at` with the stored `decision->>'created_at'`:
+ *
+ *   - an event OLDER than the stored one never overwrites the verdict;
+ *   - a NEWER terminal event (approved / declined / expired) supersedes an
+ *     older terminal verdict (a newer Declined after an older Approved ends
+ *     `declined`, and an older Approved arriving after a newer Declined does
+ *     not flip it back);
+ *   - a NON-terminal update (`review`) never re-decides an already terminal
+ *     verdict;
+ *   - a terminal verdict is only superseded when BOTH timestamps are known
+ *     and the incoming one is strictly newer;
+ *   - a row decided by an admin (`decision->>'admin_override'` = 'true') is
+ *     never rewritten by a provider event.
+ *
+ * The write is idempotent AND final for the same or older event. Returns
+ * null when nothing changed (the delivery is then recorded as ignored).
+ */
+export async function applyVerificationDecision(
+  input: ApplyVerificationDecisionInput,
+): Promise<IdentityVerificationDecisionRow | null> {
+  const rawEventCreatedAt = input.eventCreatedAt ?? input.decision?.created_at;
+  const eventCreatedAt = normalizeIdentityEventCreatedAt(rawEventCreatedAt);
   return queryOne<IdentityVerificationDecisionRow>(
     `UPDATE app.identity_verifications
         SET status = $2,
             decision = $3::jsonb,
             decided_at = now()
       WHERE session_id = $1
-        AND status IN ('pending', 'review')
+        AND COALESCE(decision->>'admin_override', '') <> 'true'
+        AND CASE
+              WHEN status IN ('pending', 'review') THEN
+                $4::bigint IS NULL
+                OR decision->>'created_at' IS NULL
+                OR (decision->>'created_at') !~ '^[0-9]+$'
+                OR $4::bigint >= (CASE WHEN (decision->>'created_at') ~ '^[0-9]+$'
+                                       THEN (decision->>'created_at')::bigint END)
+              WHEN $2 IN ('approved', 'declined', 'expired')
+                   AND $4::bigint IS NOT NULL
+                   AND (decision->>'created_at') ~ '^[0-9]+$' THEN
+                $4::bigint > (decision->>'created_at')::bigint
+              ELSE false
+            END
       RETURNING id, agent_id, agency_id, status`,
     [
       input.sessionId,
       input.status,
       input.decision ? JSON.stringify(input.decision) : null,
+      eventCreatedAt,
     ],
   );
 }
@@ -144,7 +210,6 @@ export interface ComplianceQueueRow {
   id: string;
   agent_id: string | null;
   agency_id: string | null;
-  user_id: string | null;
   status: string;
   ip: string | null;
   created_at: string | Date;
@@ -164,7 +229,6 @@ export async function listIdentityComplianceQueue(limit = 100): Promise<Complian
     `SELECT iv.id,
             iv.agent_id,
             iv.agency_id,
-            iv.user_id,
             iv.status,
             iv.ip::text AS ip,
             iv.created_at,
@@ -255,22 +319,36 @@ export async function listSharedDeviceUserIds(
   return rows.map((row) => row.user_id);
 }
 
-/** Look one row up before an admin decision. */
+/**
+ * Look one row up before an admin decision.
+ *
+ * Pass the transaction's `client` so the read runs INSIDE the same
+ * transaction as the conditional UPDATE — the audited `previous_status` can
+ * no longer be stale from a read taken before the transaction began.
+ */
 export async function findVerificationForDecision(
   id: string,
+  client?: PoolClient,
 ): Promise<IdentityVerificationDecisionRow | null> {
-  return queryOne<IdentityVerificationDecisionRow>(
-    `SELECT id, agent_id, agency_id, status
+  const sql = `SELECT id, agent_id, agency_id, status
        FROM app.identity_verifications
-      WHERE id = $1`,
-    [id],
-  );
+      WHERE id = $1`;
+  if (client) {
+    const result = await client.query(sql, [id]);
+    return (result.rows[0] as IdentityVerificationDecisionRow | undefined) ?? null;
+  }
+  return queryOne<IdentityVerificationDecisionRow>(sql, [id]);
 }
 
 /**
  * The admin decision write, inside the caller's transaction. Only a
  * pending/review row may be decided; an already verdict-ed row returns null
  * (the service maps that to a 409).
+ *
+ * The redacted `decision` gets a platform-owned `admin_override: true`
+ * marker (never provider-supplied — the redactor's allowlist cannot produce
+ * that key). The webhook's conditional UPDATE checks it, so a later provider
+ * event can never rewrite an admin decision.
  */
 export async function applyAdminDecision(
   client: PoolClient,
@@ -279,6 +357,7 @@ export async function applyAdminDecision(
   const result = await client.query(
     `UPDATE app.identity_verifications
         SET status = $2,
+            decision = COALESCE(decision, '{}'::jsonb) || '{"admin_override": true}'::jsonb,
             decided_at = now()
       WHERE id = $1
         AND status IN ('pending', 'review')

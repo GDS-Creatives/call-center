@@ -7,7 +7,7 @@
  * ---------------------
  * 1. This is the ONLY module allowed to read the G1 environment variables
  *    (`IDENTITY_VERIFICATION_ENABLED`, `DIDIT_API_KEY`, `DIDIT_WORKFLOW_ID`,
- *    `DIDIT_WEBHOOK_SECRET`). The flag defaults OFF and fails closed: only
+ *    `DIDIT_WEBHOOK_SECRET`, `DIDIT_WEBHOOK_SECRET_PREVIOUS`). The flag defaults OFF and fails closed: only
  *    the exact values `true` and `1` enable it — every other value (`yes`,
  *    `TRUE `, garbage) is OFF.
  * 2. The verdict vocabulary is CLOSED. A value outside it is never treated
@@ -29,6 +29,21 @@ export const DIDIT_WORKFLOW_ID_ENV = "DIDIT_WORKFLOW_ID";
 
 /** Didit webhook signing secret (server-only; the settings service can also store it encrypted). */
 export const DIDIT_WEBHOOK_SECRET_ENV = "DIDIT_WEBHOOK_SECRET";
+
+/**
+ * Didit's PREVIOUS webhook signing secret, accepted only through the
+ * `X-Signature-V2-Previous` / `X-Signature-Previous` headers during a 24-hour
+ * secret rotation. Env-only (never stored, never shown in the settings UI).
+ */
+export const DIDIT_WEBHOOK_SECRET_PREVIOUS_ENV = "DIDIT_WEBHOOK_SECRET_PREVIOUS";
+
+/**
+ * The Didit session-status webhook type — the ONLY event family that carries
+ * a verification verdict. Other families (`user.status.updated`,
+ * `business.status.updated`, `transaction.status.updated`, `data.updated`, …)
+ * are recorded as ignored evidence and never touch identity state.
+ */
+export const DIDIT_SESSION_STATUS_WEBHOOK_TYPE = "status.updated";
 
 /** The one `app.system_settings` key holding the Compliance block. */
 export const IDENTITY_SETTINGS_KEY = "identity_verification";
@@ -129,6 +144,7 @@ export interface DiditEnvConfig {
   apiKey: string | null;
   workflowId: string | null;
   webhookSecret: string | null;
+  webhookSecretPrevious: string | null;
 }
 
 function cleanEnv(value: string | undefined): string | null {
@@ -136,12 +152,13 @@ function cleanEnv(value: string | undefined): string | null {
   return trimmed ? trimmed : null;
 }
 
-/** The Didit env fallback. The only reader of the three DIDIT_* variables. */
+/** The Didit env fallback. The only reader of the DIDIT_* variables. */
 export function diditEnvConfig(): DiditEnvConfig {
   return {
     apiKey: cleanEnv(process.env[DIDIT_API_KEY_ENV]),
     workflowId: cleanEnv(process.env[DIDIT_WORKFLOW_ID_ENV]),
     webhookSecret: cleanEnv(process.env[DIDIT_WEBHOOK_SECRET_ENV]),
+    webhookSecretPrevious: cleanEnv(process.env[DIDIT_WEBHOOK_SECRET_PREVIOUS_ENV]),
   };
 }
 
@@ -194,6 +211,75 @@ export function normalizeIdentityVerificationSettings(
     api_key_encrypted: boundedString(raw.api_key_encrypted, 4096),
     webhook_secret_encrypted: boundedString(raw.webhook_secret_encrypted, 4096),
   };
+}
+
+/**
+ * A stored status is TERMINAL when no later NON-terminal event may re-decide
+ * it. `pending` and `review` are open; `approved`, `declined` and `expired`
+ * are terminal.
+ */
+export function isTerminalIdentityVerificationStatus(status: unknown): boolean {
+  return status === "approved" || status === "declined" || status === "expired";
+}
+
+export interface IdentityVerificationEventGuardInput {
+  /** The row's current stored status. */
+  currentStatus: string;
+  /** The stored event's `created_at` (unix seconds), or null when unknown. */
+  storedEventCreatedAt: number | null;
+  /** True when an admin decided the row — a provider event never overwrites it. */
+  adminOverride: boolean;
+  /** The incoming event's mapped status. */
+  nextStatus: string;
+  /** The incoming event's `created_at` (unix seconds), or null when unknown. */
+  nextEventCreatedAt: number | null;
+}
+
+/**
+ * THE OUT-OF-ORDER GUARD — pure mirror of the conditional UPDATE in
+ * `applyVerificationDecision` (`src/server/repositories/identity-verifications.ts`).
+ *
+ * Didit does not guarantee delivery order, so "first terminal event wins" is
+ * not enough: the NEWEST provider event wins, while:
+ *   - an event OLDER than the stored `decision->>'created_at'` is ignored;
+ *   - a NON-terminal update (e.g. `In Review`) never re-decides an already
+ *     terminal verdict;
+ *   - a terminal verdict is only superseded by a newer TERMINAL event whose
+ *     ordering can be proven from both timestamps;
+ *   - an admin override is never rewritten by a provider event.
+ *
+ * The SQL predicate is the authoritative, atomic guard; this function lets
+ * the webhook route skip the write (and makes the matrix testable).
+ */
+export function canApplyIdentityVerificationEvent(
+  input: IdentityVerificationEventGuardInput,
+): boolean {
+  if (input.adminOverride) return false;
+
+  const rowIsOpen = input.currentStatus === "pending" || input.currentStatus === "review";
+  if (rowIsOpen) {
+    if (input.storedEventCreatedAt === null || input.nextEventCreatedAt === null) return true;
+    return input.nextEventCreatedAt >= input.storedEventCreatedAt;
+  }
+
+  if (!isTerminalIdentityVerificationStatus(input.nextStatus)) return false;
+  if (input.storedEventCreatedAt === null || input.nextEventCreatedAt === null) return false;
+  return input.nextEventCreatedAt > input.storedEventCreatedAt;
+}
+
+/**
+ * Normalize a `decision->>'created_at'` value (a number from the redacted
+ * decision, or the text form PostgreSQL returns) to unix seconds, or null.
+ */
+export function normalizeIdentityEventCreatedAt(value: unknown): number | null {
+  if (typeof value === "number") {
+    return Number.isFinite(value) && value >= 0 ? Math.trunc(value) : null;
+  }
+  if (typeof value === "string" && /^\d+$/.test(value.trim())) {
+    const parsed = Number(value.trim());
+    return Number.isSafeInteger(parsed) ? parsed : null;
+  }
+  return null;
 }
 
 /**

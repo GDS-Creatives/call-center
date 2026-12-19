@@ -704,8 +704,14 @@ export function safeEventType(value: unknown): string | null {
  *   - **retreaver** — the call uuid is an opaque token. It must be a safe
  *     token AND pass the personal-data screen, which is what rejects an
  *     email or a card number.
- *   - **telnyx / didit** — not instrumented yet, but the rule is defined
- *     now so the first delivery cannot smuggle anything in.
+ *   - **telnyx / didit** — a bounded provider token. Didit's documented
+ *     envelope `event_id` is a UUID, so a canonical RFC-4122 UUID is
+ *     accepted for every source except stripe BEFORE the digit-run screen:
+ *     a UUID can carry a run of 7+ digits (e.g.
+ *     `11111111-2222-3333-4444-555555555555`) and that screen would drop it,
+ *     yet the fixed 8-4-4-4-12 hex layout cannot be a phone number, an email,
+ *     an SSN or a card number. `safeRelatedId` already uses the same
+ *     UUID-first precedence.
  *
  * A value that does not fit becomes **null**: the delivery is still
  * recorded, it simply carries no event id and does not touch the key
@@ -715,8 +721,15 @@ export function safeProviderEventId(source: WebhookSource, value: unknown): stri
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   if (!trimmed || trimmed.length > 128) return null;
-  // The screen runs FIRST, so no shape can smuggle an email or a digit run
-  // past it — including a shape that is otherwise valid for its source.
+
+  // A structured RFC-4122 UUID is safe by SHAPE — no phone, email, SSN or
+  // card number has that 8-4-4-4-12 hex layout — so it is accepted before
+  // the digit-run screen. Stripe stays strict: only `evt_…` may claim its
+  // event id.
+  if (source !== "stripe" && UUID_RE.test(trimmed)) return trimmed;
+
+  // The screen runs before every other shape, so no token can smuggle an
+  // email or a digit run past it.
   if (looksLikePersonalData(trimmed, false)) return null;
 
   switch (source) {

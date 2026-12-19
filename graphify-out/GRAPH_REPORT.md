@@ -1,12 +1,12 @@
 # Graph Report - call-center  (2026-12-19)
 
 ## Corpus Check
-- 821 files · ~1,436,427 words
+- 853 files · ~1,471,068 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2376 nodes · 2744 edges · 71 communities detected
-- Extraction: 79% EXTRACTED · 21% INFERRED · 0% AMBIGUOUS · INFERRED: 568 edges (avg confidence: 0.8)
+- 2493 nodes · 2911 edges · 72 communities detected
+- Extraction: 79% EXTRACTED · 21% INFERRED · 0% AMBIGUOUS · INFERRED: 623 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -48,8 +48,8 @@
 - [[_COMMUNITY_Community 38|Community 38]]
 - [[_COMMUNITY_Community 39|Community 39]]
 - [[_COMMUNITY_Community 40|Community 40]]
-- [[_COMMUNITY_Community 41|Community 41]]
-- [[_COMMUNITY_Community 46|Community 46]]
+- [[_COMMUNITY_Community 44|Community 44]]
+- [[_COMMUNITY_Community 47|Community 47]]
 - [[_COMMUNITY_Community 48|Community 48]]
 - [[_COMMUNITY_Community 50|Community 50]]
 - [[_COMMUNITY_Community 51|Community 51]]
@@ -62,111 +62,112 @@
 - [[_COMMUNITY_Community 61|Community 61]]
 - [[_COMMUNITY_Community 62|Community 62]]
 - [[_COMMUNITY_Community 64|Community 64]]
-- [[_COMMUNITY_Community 69|Community 69]]
+- [[_COMMUNITY_Community 67|Community 67]]
 - [[_COMMUNITY_Community 70|Community 70]]
 - [[_COMMUNITY_Community 71|Community 71]]
-- [[_COMMUNITY_Community 73|Community 73]]
-- [[_COMMUNITY_Community 75|Community 75]]
-- [[_COMMUNITY_Community 85|Community 85]]
-- [[_COMMUNITY_Community 90|Community 90]]
-- [[_COMMUNITY_Community 92|Community 92]]
-- [[_COMMUNITY_Community 104|Community 104]]
-- [[_COMMUNITY_Community 107|Community 107]]
+- [[_COMMUNITY_Community 72|Community 72]]
+- [[_COMMUNITY_Community 74|Community 74]]
+- [[_COMMUNITY_Community 76|Community 76]]
+- [[_COMMUNITY_Community 86|Community 86]]
+- [[_COMMUNITY_Community 91|Community 91]]
+- [[_COMMUNITY_Community 93|Community 93]]
+- [[_COMMUNITY_Community 105|Community 105]]
 - [[_COMMUNITY_Community 108|Community 108]]
-- [[_COMMUNITY_Community 112|Community 112]]
+- [[_COMMUNITY_Community 109|Community 109]]
 - [[_COMMUNITY_Community 113|Community 113]]
-- [[_COMMUNITY_Community 115|Community 115]]
-- [[_COMMUNITY_Community 118|Community 118]]
-- [[_COMMUNITY_Community 126|Community 126]]
+- [[_COMMUNITY_Community 114|Community 114]]
+- [[_COMMUNITY_Community 116|Community 116]]
+- [[_COMMUNITY_Community 119|Community 119]]
 - [[_COMMUNITY_Community 127|Community 127]]
 - [[_COMMUNITY_Community 128|Community 128]]
-- [[_COMMUNITY_Community 265|Community 265]]
+- [[_COMMUNITY_Community 129|Community 129]]
+- [[_COMMUNITY_Community 271|Community 271]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `showToast()` - 119 edges
-2. `query()` - 86 edges
-3. `queryOne()` - 52 edges
+1. `showToast()` - 121 edges
+2. `query()` - 88 edges
+3. `queryOne()` - 55 edges
 4. `emailLayout()` - 20 edges
-5. `transaction()` - 17 edges
-6. `recordWebhookDelivery()` - 17 edges
-7. `refresh()` - 16 edges
+5. `recordWebhookDelivery()` - 19 edges
+6. `transaction()` - 18 edges
+7. `refresh()` - 17 edges
 8. `refresh()` - 14 edges
 9. `WalletEntryRepository` - 14 edges
 10. `POST()` - 13 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `signedCents()` --calls--> `formatCents()`  [INFERRED]
+  src\app\dashboard\admin\payments\ledger-panel.tsx → src\lib\format.ts
 - `toggleActive()` --calls--> `showToast()`  [INFERRED]
   src\app\dashboard\admin\plans\page.tsx → src\lib\use-toast.ts
 - `deletePlan()` --calls--> `showToast()`  [INFERRED]
   src\app\dashboard\admin\plans\page.tsx → src\lib\use-toast.ts
-- `handleApplySavedView()` --calls--> `showToast()`  [INFERRED]
-  src\app\dashboard\calls\page.tsx → src\lib\use-toast.ts
-- `simulateCall()` --calls--> `showToast()`  [INFERRED]
-  src\app\dashboard\calls\page.tsx → src\lib\use-toast.ts
-- `function()` --calls--> `showToast()`  [INFERRED]
-  src\app\dashboard\calls\page.tsx → src\lib\use-toast.ts
+- `copyText()` --calls--> `showToast()`  [INFERRED]
+  src\app\dashboard\publisher\page.tsx → src\lib\use-toast.ts
+- `copyTrackingLink()` --calls--> `showToast()`  [INFERRED]
+  src\app\dashboard\publisher\page.tsx → src\lib\use-toast.ts
 
 ## Communities
 
 ### Community 0 - "Community 0"
 Cohesion: 0.01
-Nodes (48): AffiliateRepository, AgencyRepository, AgentFeeRepository, AgentSubscriptionRepository, BidOverrideRepository, BlogPostRepository, CallEventRepository, listNotes() (+40 more)
+Nodes (58): AffiliateRepository, AgencyRepository, AgentFeeRepository, AgentSubscriptionRepository, BidOverrideRepository, BlogPostRepository, CallEventRepository, listNotes() (+50 more)
 
 ### Community 1 - "Community 1"
 Cohesion: 0.01
-Nodes (117): handleCreate(), handleDelete(), handleContactAdmin(), handleJoin(), consentRequestBody(), handleTopUp(), refresh(), toggleConsent() (+109 more)
+Nodes (127): handleCreate(), handleDelete(), handleContactAdmin(), handleJoin(), consentRequestBody(), handleTopUp(), refresh(), toggleConsent() (+119 more)
 
 ### Community 2 - "Community 2"
 Cohesion: 0.03
-Nodes (55): assertTransition(), canTransition(), isTerminal(), readsForbiddenFlag(), walk(), selectAgent(), decodeClientState(), publishCallEvent() (+47 more)
+Nodes (54): assertTransition(), canTransition(), isTerminal(), readsForbiddenFlag(), walk(), selectAgent(), decodeClientState(), publishCallEvent() (+46 more)
 
 ### Community 3 - "Community 3"
-Cohesion: 0.05
-Nodes (55): appendAccessLog(), buildAccessLogCountQuery(), buildAccessLogReadQuery(), buildAccessLogWhere(), buildWebhookEventWhere(), check(), main(), section() (+47 more)
+Cohesion: 0.04
+Nodes (59): buildCallsListSql(), CallRepository, sqlFor(), buildWebhookEventWhere(), main(), check(), main(), bind() (+51 more)
 
 ### Community 4 - "Community 4"
-Cohesion: 0.05
-Nodes (45): uploadRequest(), req(), buildCallsListSql(), CallRepository, sqlFor(), main(), main(), decryptSecret() (+37 more)
+Cohesion: 0.04
+Nodes (59): parseForRedaction(), POST(), signedRequest(), boundedString(), canApplyIdentityVerificationEvent(), cleanEnv(), diditEnvConfig(), identityReadForStatus() (+51 more)
 
 ### Community 5 - "Community 5"
 Cohesion: 0.08
 Nodes (52): getTransport(), sendEmail(), smtpConfigured(), agencyInviteEmail(), agentApprovedEmail(), agentWelcomeEmail(), appBaseUrl(), ctaButton() (+44 more)
 
 ### Community 6 - "Community 6"
+Cohesion: 0.04
+Nodes (33): generateMetadata(), AdminCompliancePage(), DashboardPage(), requireCallAccess(), scopeFor(), AdminLogsPage(), apiHandler(), clearAuthCache() (+25 more)
+
+### Community 7 - "Community 7"
+Cohesion: 0.06
+Nodes (38): GET(), isLoginRequest(), POST(), readLoginOutcome(), unavailable(), appendAccessLog(), buildAccessLogCountQuery(), buildAccessLogReadQuery() (+30 more)
+
+### Community 8 - "Community 8"
 Cohesion: 0.06
 Nodes (40): billingModeToFlag(), parseAmountToCents(), adjustmentSignature(), applyImport(), buildCreditImportBody(), classifyBulkImportResult(), createImportErrorState(), createImportSuccessState() (+32 more)
 
-### Community 7 - "Community 7"
-Cohesion: 0.07
-Nodes (33): datePresetForFilters(), dateRangeForPreset(), formatDateInput(), applyDatePreset(), function(), handleApplySavedView(), handleDeleteSavedView(), handleExport() (+25 more)
-
-### Community 8 - "Community 8"
-Cohesion: 0.05
-Nodes (19): toExportRow(), driveFileId(), drivePreviewUrl(), formatCents(), signedAmount(), signedCents(), appendFilters(), buildPaymentsExportUrl() (+11 more)
-
 ### Community 9 - "Community 9"
 Cohesion: 0.05
-Nodes (19): generateMetadata(), DashboardPage(), requireCallAccess(), scopeFor(), AdminLogsPage(), apiHandler(), clearAuthCache(), fail() (+11 more)
+Nodes (18): toExportRow(), driveFileId(), drivePreviewUrl(), formatCents(), signedAmount(), appendFilters(), buildPaymentsExportUrl(), buildPaymentsListUrl() (+10 more)
 
 ### Community 10 - "Community 10"
-Cohesion: 0.11
-Nodes (31): hashPhone(), normalizeE164(), evaluatePingGuarded(), GET(), POST(), queryFields(), check(), main() (+23 more)
+Cohesion: 0.08
+Nodes (30): uploadRequest(), req(), main(), decryptSecret(), encryptSecret(), key(), getStripe(), getStripeMode() (+22 more)
 
 ### Community 11 - "Community 11"
 Cohesion: 0.09
-Nodes (27): GET(), isLoginRequest(), POST(), readLoginOutcome(), unavailable(), clientIp(), clientIpCandidates(), clientIpDetails() (+19 more)
+Nodes (33): hashPhone(), normalizeE164(), evaluatePingGuarded(), GET(), POST(), queryFields(), sql(), check() (+25 more)
 
 ### Community 12 - "Community 12"
 Cohesion: 0.08
-Nodes (23): findAgentAgencyIds(), findForAgency(), findForAgent(), findForCampaign(), findRoutableAgencyIds(), replaceForCampaign(), transaction(), chargeAgentFee() (+15 more)
+Nodes (20): focusLogsTab(), loadDirectories(), logsTabUrl(), moveTab(), nextLogsTab(), selectTab(), listOf(), loadAgencyOptions() (+12 more)
 
 ### Community 13 - "Community 13"
-Cohesion: 0.08
-Nodes (19): focusLogsTab(), loadDirectories(), logsTabUrl(), moveTab(), nextLogsTab(), selectTab(), listOf(), loadAgencyOptions() (+11 more)
-
-### Community 14 - "Community 14"
 Cohesion: 0.1
 Nodes (23): assignRowKeys(), canonicalField(), fileBatchId(), findColumn(), fingerprintRows(), parseCreditCsv(), parseCsvRecords(), rotr() (+15 more)
+
+### Community 14 - "Community 14"
+Cohesion: 0.11
+Nodes (22): feeAgentWalletDebitEnabled(), feeAutochargeConfig(), feeAutochargeSweepEnabled(), parseFeeAutochargeFlag(), positiveIntegerOrDefault(), createGateReporter(), evaluateGatePreconditions(), formatPreconditionRefusal() (+14 more)
 
 ### Community 15 - "Community 15"
 Cohesion: 0.14
@@ -185,8 +186,8 @@ Cohesion: 0.11
 Nodes (9): beat(), count(), deviceVerified(), goOffline(), NotificationBadge(), onPageHide(), onWake(), toggleAvailability() (+1 more)
 
 ### Community 19 - "Community 19"
-Cohesion: 0.18
-Nodes (12): feeAgentWalletDebitEnabled(), feeAutochargeConfig(), feeAutochargeSweepEnabled(), parseFeeAutochargeFlag(), positiveIntegerOrDefault(), amountNumber(), parseJobData(), processFeeAutochargeJob() (+4 more)
+Cohesion: 0.2
+Nodes (18): buildQuery(), cleanParam(), managedForTab(), managedQueryFor(), parseBooleanParam(), parseBufferParam(), parseCallFilters(), parseDateParam() (+10 more)
 
 ### Community 20 - "Community 20"
 Cohesion: 0.17
@@ -245,26 +246,26 @@ Cohesion: 0.36
 Nodes (7): getAppBaseUrl(), campaignCid(), deployCampaign(), getCampaignRetreaverNumbers(), retreaverConfigured(), retreaverWebhookUrl(), syncRetreaverCampaigns()
 
 ### Community 37 - "Community 37"
-Cohesion: 0.36
-Nodes (5): buildSetupSteps(), formatSetupCurrency(), isSetupStatusData(), isStringArray(), readSetupResponse()
-
-### Community 38 - "Community 38"
-Cohesion: 0.43
-Nodes (6): canGoOnline(), fundingStatus(), liveCampaignPrices(), onlineBlockers(), getSetupAggregates(), getSetupStatus()
-
-### Community 39 - "Community 39"
 Cohesion: 0.38
 Nodes (3): enumerate(), onChange(), startMic()
 
-### Community 40 - "Community 40"
+### Community 38 - "Community 38"
+Cohesion: 0.33
+Nodes (3): callerDisplay(), doPoll(), formatPhone()
+
+### Community 39 - "Community 39"
 Cohesion: 0.38
 Nodes (4): isDismissKey(), nextFocusIndex(), focusableElements(), handleKeyDown()
 
-### Community 41 - "Community 41"
+### Community 40 - "Community 40"
 Cohesion: 0.52
 Nodes (6): create(), findById(), findMany(), fullTable(), softDelete(), update()
 
-### Community 46 - "Community 46"
+### Community 44 - "Community 44"
+Cohesion: 0.47
+Nodes (4): datePresetForFilters(), dateRangeForPreset(), formatDateInput(), applyDatePreset()
+
+### Community 47 - "Community 47"
 Cohesion: 0.53
 Nodes (4): getYoutubeId(), isYoutubeUrl(), tutorialArtwork(), youtubeThumb()
 
@@ -316,79 +317,83 @@ Nodes (3): check(), main(), section()
 Cohesion: 0.83
 Nodes (3): appendLogFilters(), buildLogsExportUrl(), buildLogsListUrl()
 
-### Community 69 - "Community 69"
-Cohesion: 0.5
-Nodes (2): CanAccess(), usePermission()
+### Community 67 - "Community 67"
+Cohesion: 0.67
+Nodes (2): describeIdentityState(), stateCopy()
 
 ### Community 70 - "Community 70"
 Cohesion: 0.5
-Nodes (1): AgentPlanRepository
+Nodes (2): CanAccess(), usePermission()
 
 ### Community 71 - "Community 71"
 Cohesion: 0.5
+Nodes (1): AgentPlanRepository
+
+### Community 72 - "Community 72"
+Cohesion: 0.5
 Nodes (1): DispositionPayoutRepository
 
-### Community 73 - "Community 73"
+### Community 74 - "Community 74"
 Cohesion: 0.67
 Nodes (2): liveCampaigns(), staleUnfundedAgent()
 
-### Community 75 - "Community 75"
+### Community 76 - "Community 76"
 Cohesion: 0.5
 Nodes (1): RetreaverError
 
-### Community 85 - "Community 85"
+### Community 86 - "Community 86"
 Cohesion: 1.0
 Nodes (2): failureResponse(), statusForOutcome()
 
-### Community 90 - "Community 90"
+### Community 91 - "Community 91"
 Cohesion: 1.0
 Nodes (2): GET(), pendingMigrations()
 
-### Community 92 - "Community 92"
+### Community 93 - "Community 93"
 Cohesion: 0.67
 Nodes (1): isAdmin()
 
-### Community 104 - "Community 104"
+### Community 105 - "Community 105"
 Cohesion: 1.0
 Nodes (2): handleTimeUpdate(), sendProgress()
 
-### Community 107 - "Community 107"
+### Community 108 - "Community 108"
 Cohesion: 1.0
 Nodes (2): Sparkline(), useReducedMotion()
 
-### Community 108 - "Community 108"
+### Community 109 - "Community 109"
 Cohesion: 1.0
 Nodes (2): xAt(), yAt()
 
-### Community 112 - "Community 112"
+### Community 113 - "Community 113"
 Cohesion: 1.0
 Nodes (2): assertSpendableBalance(), walletBalance()
 
-### Community 113 - "Community 113"
+### Community 114 - "Community 114"
 Cohesion: 0.67
 Nodes (1): SmsSendError
 
-### Community 115 - "Community 115"
+### Community 116 - "Community 116"
 Cohesion: 1.0
 Nodes (2): findBetterAuthMigration(), seed()
 
-### Community 118 - "Community 118"
+### Community 119 - "Community 119"
 Cohesion: 0.67
 Nodes (1): FeatureRequestRepository
 
-### Community 126 - "Community 126"
+### Community 127 - "Community 127"
 Cohesion: 1.0
 Nodes (2): ensurePlatformMembership(), membershipAgency()
 
-### Community 127 - "Community 127"
+### Community 128 - "Community 128"
 Cohesion: 0.67
 Nodes (1): RetreaverError
 
-### Community 128 - "Community 128"
+### Community 129 - "Community 129"
 Cohesion: 1.0
 Nodes (2): checkTelnyxConnection(), telnyxPresence()
 
-### Community 265 - "Community 265"
+### Community 271 - "Community 271"
 Cohesion: 1.0
 Nodes (1): LeadNoteRepository
 
@@ -411,59 +416,61 @@ Nodes (1): LeadNoteRepository
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 61`** (4 nodes): `getDid()`, `main()`, `snapshot()`, `live-monitor.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 69`** (4 nodes): `CanAccess()`, `usePermission()`, `can-access.tsx`, `use-permission.ts`
+- **Thin community `Community 67`** (4 nodes): `describeIdentityState()`, `identityBadgeClass()`, `stateCopy()`, `identity-view.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 70`** (4 nodes): `AgentPlanRepository`, `.findActive()`, `.findByAgency()`, `agent-plans.ts`
+- **Thin community `Community 70`** (4 nodes): `CanAccess()`, `usePermission()`, `can-access.tsx`, `use-permission.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 71`** (4 nodes): `DispositionPayoutRepository`, `.findByAgency()`, `.upsert()`, `disposition-payouts.ts`
+- **Thin community `Community 71`** (4 nodes): `AgentPlanRepository`, `.findActive()`, `.findByAgency()`, `agent-plans.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 73`** (4 nodes): `fundedAgent()`, `liveCampaigns()`, `staleUnfundedAgent()`, `agent-funding.test.ts`
+- **Thin community `Community 72`** (4 nodes): `DispositionPayoutRepository`, `.findByAgency()`, `.upsert()`, `disposition-payouts.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 75`** (4 nodes): `call()`, `RetreaverError`, `.constructor()`, `phase5.test.ts`
+- **Thin community `Community 74`** (4 nodes): `fundedAgent()`, `liveCampaigns()`, `staleUnfundedAgent()`, `agent-funding.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 85`** (3 nodes): `failureResponse()`, `statusForOutcome()`, `route.ts`
+- **Thin community `Community 76`** (4 nodes): `call()`, `RetreaverError`, `.constructor()`, `phase5.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 90`** (3 nodes): `GET()`, `pendingMigrations()`, `route.ts`
+- **Thin community `Community 86`** (3 nodes): `failureResponse()`, `statusForOutcome()`, `route.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 92`** (3 nodes): `isAdmin()`, `route.ts`, `route.ts`
+- **Thin community `Community 91`** (3 nodes): `GET()`, `pendingMigrations()`, `route.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 104`** (3 nodes): `page.tsx`, `handleTimeUpdate()`, `sendProgress()`
+- **Thin community `Community 93`** (3 nodes): `isAdmin()`, `route.ts`, `route.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 107`** (3 nodes): `Sparkline()`, `useReducedMotion()`, `sparkline.tsx`
+- **Thin community `Community 105`** (3 nodes): `page.tsx`, `handleTimeUpdate()`, `sendProgress()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 108`** (3 nodes): `xAt()`, `yAt()`, `Analytics.tsx`
+- **Thin community `Community 108`** (3 nodes): `Sparkline()`, `useReducedMotion()`, `sparkline.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 112`** (3 nodes): `assertSpendableBalance()`, `walletBalance()`, `ledger.ts`
+- **Thin community `Community 109`** (3 nodes): `xAt()`, `yAt()`, `Analytics.tsx`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 113`** (3 nodes): `SmsSendError`, `.constructor()`, `sms.ts`
+- **Thin community `Community 113`** (3 nodes): `assertSpendableBalance()`, `walletBalance()`, `ledger.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 115`** (3 nodes): `findBetterAuthMigration()`, `seed()`, `seed.ts`
+- **Thin community `Community 114`** (3 nodes): `SmsSendError`, `.constructor()`, `sms.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 118`** (3 nodes): `FeatureRequestRepository`, `.incrementVotes()`, `feature-requests.ts`
+- **Thin community `Community 116`** (3 nodes): `findBetterAuthMigration()`, `seed()`, `seed.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 126`** (3 nodes): `ensurePlatformMembership()`, `membershipAgency()`, `platform-agency.ts`
+- **Thin community `Community 119`** (3 nodes): `FeatureRequestRepository`, `.incrementVotes()`, `feature-requests.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 127`** (3 nodes): `RetreaverError`, `.constructor()`, `retreaver-campaigns.test.ts`
+- **Thin community `Community 127`** (3 nodes): `ensurePlatformMembership()`, `membershipAgency()`, `platform-agency.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 128`** (3 nodes): `checkTelnyxConnection()`, `telnyxPresence()`, `telnyx.ts`
+- **Thin community `Community 128`** (3 nodes): `RetreaverError`, `.constructor()`, `retreaver-campaigns.test.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 265`** (2 nodes): `LeadNoteRepository`, `lead-notes.ts`
+- **Thin community `Community 129`** (3 nodes): `checkTelnyxConnection()`, `telnyxPresence()`, `telnyx.ts`
+  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
+- **Thin community `Community 271`** (2 nodes): `LeadNoteRepository`, `lead-notes.ts`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `showToast()` connect `Community 1` to `Community 6`, `Community 7`, `Community 8`, `Community 15`, `Community 18`, `Community 22`, `Community 23`, `Community 25`?**
-  _High betweenness centrality (0.159) - this node is a cross-community bridge._
-- **Why does `query()` connect `Community 0` to `Community 2`, `Community 3`, `Community 4`, `Community 5`, `Community 9`, `Community 12`, `Community 14`, `Community 20`, `Community 21`, `Community 54`?**
-  _High betweenness centrality (0.102) - this node is a cross-community bridge._
-- **Are the 118 inferred relationships involving `showToast()` (e.g. with `handleSubmit()` and `handleSubmit()`) actually correct?**
-  _`showToast()` has 118 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 84 inferred relationships involving `query()` (e.g. with `main()` and `main()`) actually correct?**
-  _`query()` has 84 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 51 inferred relationships involving `queryOne()` (e.g. with `main()` and `.findByAgentId()`) actually correct?**
-  _`queryOne()` has 51 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 15 inferred relationships involving `transaction()` (e.g. with `replaceForCampaign()` and `.setStatus()`) actually correct?**
-  _`transaction()` has 15 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `Rebuild the graphify code graph, forcing the overwrite.  WHY THIS EXISTS -------`, `Always overwrite graph.json (the node-count guard is bypassed).`, `LeadNoteRepository` to the rest of the system?**
-  _3 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Why does `showToast()` connect `Community 1` to `Community 38`, `Community 8`, `Community 9`, `Community 15`, `Community 18`, `Community 22`, `Community 23`, `Community 25`?**
+  _High betweenness centrality (0.214) - this node is a cross-community bridge._
+- **Why does `updateStatus()` connect `Community 1` to `Community 0`?**
+  _High betweenness centrality (0.143) - this node is a cross-community bridge._
+- **Why does `transaction()` connect `Community 0` to `Community 2`, `Community 4`, `Community 5`, `Community 6`, `Community 10`, `Community 13`?**
+  _High betweenness centrality (0.111) - this node is a cross-community bridge._
+- **Are the 120 inferred relationships involving `showToast()` (e.g. with `handleSubmit()` and `handleSubmit()`) actually correct?**
+  _`showToast()` has 120 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 86 inferred relationships involving `query()` (e.g. with `main()` and `main()`) actually correct?**
+  _`query()` has 86 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 54 inferred relationships involving `queryOne()` (e.g. with `main()` and `.findByAgentId()`) actually correct?**
+  _`queryOne()` has 54 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 9 inferred relationships involving `recordWebhookDelivery()` (e.g. with `main()` and `POST()`) actually correct?**
+  _`recordWebhookDelivery()` has 9 INFERRED edges - model-reasoned connections that need verification._

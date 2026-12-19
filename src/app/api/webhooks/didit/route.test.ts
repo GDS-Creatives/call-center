@@ -32,6 +32,7 @@ const applyDecisionMock = vi.hoisted(() =>
       sessionId: string;
       status: string;
       decision: Record<string, unknown> | null;
+      eventCreatedAt?: number | null;
     }) => ({
       id: "verification-1",
       agent_id: "agent-1",
@@ -59,16 +60,22 @@ const { POST } = await import("./route");
 
 const ORIGINAL_ENV = { ...process.env };
 const SECRET = "whsec_didit_test";
+const PREVIOUS_SECRET = "whsec_didit_previous";
 const NOW = 1_800_000_000;
 
 function signedRequest(
   body: unknown,
-  options: { mode?: "v2" | "raw" | "bad" | "missing" | "stale"; secret?: string } = {},
+  options: {
+    mode?: "v2" | "raw" | "bad" | "missing" | "stale" | "v2-previous" | "raw-previous";
+    secret?: string;
+    previousSecret?: string;
+  } = {},
 ): Request {
   const raw = JSON.stringify(body);
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   const mode = options.mode ?? "v2";
   const secret = options.secret ?? SECRET;
+  const previousSecret = options.previousSecret ?? PREVIOUS_SECRET;
   if (mode === "v2") {
     headers["x-signature-v2"] = crypto
       .createHmac("sha256", secret)
@@ -77,6 +84,20 @@ function signedRequest(
     headers["x-timestamp"] = String(NOW);
   } else if (mode === "raw") {
     headers["x-signature"] = crypto.createHmac("sha256", secret).update(raw, "utf8").digest("hex");
+    headers["x-timestamp"] = String(NOW);
+  } else if (mode === "v2-previous") {
+    headers["x-signature-v2"] = "0".repeat(64);
+    headers["x-signature-v2-previous"] = crypto
+      .createHmac("sha256", previousSecret)
+      .update(diditCanonicalJson(body), "utf8")
+      .digest("hex");
+    headers["x-timestamp"] = String(NOW);
+  } else if (mode === "raw-previous") {
+    headers["x-signature"] = "0".repeat(64);
+    headers["x-signature-previous"] = crypto
+      .createHmac("sha256", previousSecret)
+      .update(raw, "utf8")
+      .digest("hex");
     headers["x-timestamp"] = String(NOW);
   } else if (mode === "bad") {
     headers["x-signature-v2"] = "0".repeat(64);
@@ -141,6 +162,14 @@ const decisionBodies = {
     webhook_type: "status.updated",
     environment: "live",
   },
+  userStatusUpdated: {
+    event_id: "event-5",
+    session_id: "session-abc",
+    status: "Approved",
+    webhook_type: "user.status.updated",
+    created_at: NOW,
+    environment: "live",
+  },
 };
 
 beforeEach(() => {
@@ -156,6 +185,7 @@ beforeEach(() => {
     workflowId: "wf-123",
     apiKey: "didit-key",
     webhookSecret: SECRET,
+    webhookSecretPrevious: null,
   });
   findBySessionMock.mockResolvedValue({
     id: "verification-1",
@@ -196,6 +226,7 @@ describe("POST /api/webhooks/didit — gate and signature", () => {
       workflowId: null,
       apiKey: null,
       webhookSecret: null,
+      webhookSecretPrevious: null,
     });
     const response = await POST(signedRequest(decisionBodies.approved));
     expect(response.status).toBe(404);
@@ -249,6 +280,7 @@ describe("POST /api/webhooks/didit — gate and signature", () => {
       workflowId: "wf-123",
       apiKey: "didit-key",
       webhookSecret: null,
+      webhookSecretPrevious: null,
     });
     const response = await POST(signedRequest(decisionBodies.approved));
     expect(response.status).toBe(503);
@@ -389,5 +421,133 @@ describe("POST /api/webhooks/didit — verdicts and delivery evidence", () => {
       agentId: "agent-1",
     });
     warn.mockRestore();
+  });
+
+  it("M2 — a verified NON-status webhook type (user.status.updated) changes no state and is recorded as ignored", async () => {
+    const response = await POST(signedRequest(decisionBodies.userStatusUpdated));
+    expect(response.status).toBe(200);
+    // No verdict dispatch for any other Didit event family.
+    expect(findBySessionMock).not.toHaveBeenCalled();
+    expect(applyDecisionMock).not.toHaveBeenCalled();
+    expect(recordWebhookDeliveryMock).toHaveBeenCalledTimes(1);
+    const input = recordWebhookDeliveryMock.mock.calls[0][0];
+    expect(input).toMatchObject({
+      source: "didit",
+      errored: false,
+      actedOn: false,
+      verified: true,
+      eventType: "user.status.updated",
+      providerEventId: "event-5",
+      responseCode: 200,
+    });
+  });
+
+  it("M2 — a verified status.updated is the ONLY type that applies a verdict", async () => {
+    const response = await POST(signedRequest(decisionBodies.approved));
+    expect(response.status).toBe(200);
+    expect(applyDecisionMock).toHaveBeenCalledTimes(1);
+    expect(recordWebhookDeliveryMock.mock.calls[0][0].actedOn).toBe(true);
+  });
+
+  it("M3 — a newer Declined after an older Approved ends 'declined'", async () => {
+    findBySessionMock.mockResolvedValue({
+      id: "verification-1",
+      agent_id: "agent-1",
+      agency_id: "agency-1",
+      status: "approved",
+      decision_created_at: 1000,
+      admin_override: false,
+    });
+    const response = await POST(
+      signedRequest({ ...decisionBodies.declined, created_at: 2000 }),
+    );
+    expect(response.status).toBe(200);
+    expect(applyDecisionMock).toHaveBeenCalledTimes(1);
+    const applied = applyDecisionMock.mock.calls[0][0];
+    expect(applied.status).toBe("declined");
+    expect(applied.eventCreatedAt).toBe(2000);
+    const input = recordWebhookDeliveryMock.mock.calls[0][0];
+    expect(input).toMatchObject({ actedOn: true, verified: true, agentId: "agent-1" });
+  });
+
+  it("M3 — an older Approved arriving after a newer Declined does NOT flip it back", async () => {
+    findBySessionMock.mockResolvedValue({
+      id: "verification-1",
+      agent_id: "agent-1",
+      agency_id: "agency-1",
+      status: "declined",
+      decision_created_at: 2000,
+      admin_override: false,
+    });
+    const response = await POST(
+      signedRequest({ ...decisionBodies.approved, created_at: 1000 }),
+    );
+    expect(response.status).toBe(200);
+    expect(applyDecisionMock).not.toHaveBeenCalled();
+    const input = recordWebhookDeliveryMock.mock.calls[0][0];
+    expect(input).toMatchObject({ actedOn: false, verified: true, agentId: "agent-1" });
+  });
+
+  it("M3 — a non-terminal In Review event never re-decides an already terminal verdict", async () => {
+    findBySessionMock.mockResolvedValue({
+      id: "verification-1",
+      agent_id: "agent-1",
+      agency_id: "agency-1",
+      status: "approved",
+      decision_created_at: 1000,
+      admin_override: false,
+    });
+    const response = await POST(
+      signedRequest({ ...decisionBodies.inReview, created_at: 3000 }),
+    );
+    expect(response.status).toBe(200);
+    expect(applyDecisionMock).not.toHaveBeenCalled();
+    expect(recordWebhookDeliveryMock.mock.calls[0][0].actedOn).toBe(false);
+  });
+
+  it("M3 — an admin override is never rewritten by a newer provider verdict", async () => {
+    findBySessionMock.mockResolvedValue({
+      id: "verification-1",
+      agent_id: "agent-1",
+      agency_id: "agency-1",
+      status: "declined",
+      decision_created_at: 1000,
+      admin_override: true,
+    });
+    const response = await POST(
+      signedRequest({ ...decisionBodies.approved, created_at: 5000 }),
+    );
+    expect(response.status).toBe(200);
+    expect(applyDecisionMock).not.toHaveBeenCalled();
+    expect(recordWebhookDeliveryMock.mock.calls[0][0].actedOn).toBe(false);
+  });
+
+  it("M4 — accepts the -Previous rotation headers when a previous secret is configured", async () => {
+    getRuntimeMock.mockResolvedValue({
+      envEnabled: true,
+      settingEnabled: true,
+      enabled: true,
+      requireBeforeGoLive: true,
+      workflowId: "wf-123",
+      apiKey: "didit-key",
+      webhookSecret: SECRET,
+      webhookSecretPrevious: PREVIOUS_SECRET,
+    });
+    const response = await POST(
+      signedRequest(decisionBodies.approved, { mode: "v2-previous" }),
+    );
+    expect(response.status).toBe(200);
+    expect(applyDecisionMock).toHaveBeenCalledTimes(1);
+    expect(recordWebhookDeliveryMock.mock.calls[0][0].verified).toBe(true);
+  });
+
+  it("M4 — rejects the -Previous headers when NO previous secret is configured", async () => {
+    const response = await POST(
+      signedRequest(decisionBodies.approved, { mode: "raw-previous" }),
+    );
+    expect(response.status).toBe(401);
+    expect(applyDecisionMock).not.toHaveBeenCalled();
+    const input = recordWebhookDeliveryMock.mock.calls[0][0];
+    expect(input).toMatchObject({ verified: false, errored: true, providerEventId: null });
   });
 });

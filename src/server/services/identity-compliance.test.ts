@@ -40,7 +40,6 @@ function queueRow(overrides: Record<string, unknown> = {}) {
     id: "verification-1",
     agent_id: "agent-1",
     agency_id: "agency-1",
-    user_id: "user-1",
     status: "review",
     ip: "203.0.113.9",
     created_at: "2026-12-19T10:00:00.000Z",
@@ -164,7 +163,7 @@ describe("Compliance queue decisions", () => {
     expect(db.transaction).not.toHaveBeenCalled();
   });
 
-  it("returns 404 for an unknown verification", async () => {
+  it("returns 404 for an unknown verification (read inside the transaction, on its client)", async () => {
     repo.findVerificationForDecision.mockResolvedValue(null);
     const error = (await decideIdentityVerification({
       id: "missing",
@@ -174,10 +173,14 @@ describe("Compliance queue decisions", () => {
       actorUserId: "admin-1",
     }).catch((e) => e)) as ComplianceErrorLike;
     expect(error.status).toBe(404);
-    expect(db.transaction).not.toHaveBeenCalled();
+    expect(db.transaction).toHaveBeenCalledTimes(1);
+    expect(repo.findVerificationForDecision).toHaveBeenCalledWith("missing", db.client);
+    expect(
+      db.query.mock.calls.some((call) => String(call[0]).includes("INSERT INTO app.audit_logs")),
+    ).toBe(false);
   });
 
-  it("refuses to rewrite an already decided verification (409)", async () => {
+  it("refuses to rewrite an already decided verification (409) — read inside the transaction", async () => {
     repo.findVerificationForDecision.mockResolvedValue({
       id: "verification-1",
       agent_id: "agent-1",
@@ -192,7 +195,12 @@ describe("Compliance queue decisions", () => {
       actorUserId: "admin-1",
     }).catch((e) => e)) as ComplianceErrorLike;
     expect(error.status).toBe(409);
-    expect(db.transaction).not.toHaveBeenCalled();
+    expect(db.transaction).toHaveBeenCalledTimes(1);
+    expect(repo.findVerificationForDecision).toHaveBeenCalledWith("verification-1", db.client);
+    expect(repo.applyAdminDecision).not.toHaveBeenCalled();
+    expect(
+      db.query.mock.calls.some((call) => String(call[0]).includes("INSERT INTO app.audit_logs")),
+    ).toBe(false);
   });
 
   it("writes the override AND its audit row in the same transaction", async () => {
@@ -207,6 +215,8 @@ describe("Compliance queue decisions", () => {
     });
 
     expect(db.transaction).toHaveBeenCalledTimes(1);
+    // N2 — the row read runs INSIDE the transaction on the same client.
+    expect(repo.findVerificationForDecision).toHaveBeenCalledWith("verification-1", db.client);
     expect(repo.applyAdminDecision).toHaveBeenCalledWith(db.client, {
       id: "verification-1",
       status: "declined",

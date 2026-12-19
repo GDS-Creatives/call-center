@@ -60,6 +60,12 @@ export interface IdentityVerificationRuntime {
   apiKey: string | null;
   /** SERVER-ONLY plaintext secret. Never return this to a browser. */
   webhookSecret: string | null;
+  /**
+   * SERVER-ONLY PREVIOUS signing secret, accepted only through the
+   * `X-Signature*-Previous` headers during a Didit secret rotation.
+   * Env-only (`DIDIT_WEBHOOK_SECRET_PREVIOUS`) — never stored or shown.
+   */
+  webhookSecretPrevious: string | null;
 }
 
 /**
@@ -82,6 +88,8 @@ export async function getIdentityVerificationRuntime(): Promise<IdentityVerifica
     workflowId: state.workflow_id ?? env.workflowId,
     apiKey: dbApiKey ?? env.apiKey,
     webhookSecret: dbWebhookSecret ?? env.webhookSecret,
+    // Rotation only: env-only, never stored in the DB settings block.
+    webhookSecretPrevious: env.webhookSecretPrevious,
   };
 }
 

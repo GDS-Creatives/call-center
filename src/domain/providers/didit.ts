@@ -233,11 +233,19 @@ function digestMatches(headerValue: string, expected: Buffer): boolean {
  * X-Signature over the exact raw bytes is checked. X-Timestamp must be within
  * 300 seconds of `nowSeconds` — the replay guard. The signature header is
  * read BEFORE any payload field is trusted.
+ *
+ * ROTATION: during Didit's 24-hour signing-secret rotation Didit also sends
+ * `X-Signature-V2-Previous` / `X-Signature-Previous`. When an optional
+ * `previousSecret` is configured (the old secret), a match on the previous
+ * headers verified against it is accepted too, so a rotation never drops
+ * deliveries. With no previous secret configured those headers are inert.
  */
 export function verifyDiditWebhookSignature(input: {
   rawBody: string;
   headers: Headers;
   secret: string;
+  /** The PREVIOUS signing secret, accepted only during a rotation window. */
+  previousSecret?: string | null;
   nowSeconds?: number;
 }): DiditSignatureResult {
   const secret = input.secret.trim();
@@ -245,7 +253,9 @@ export function verifyDiditWebhookSignature(input: {
 
   const signatureV2 = input.headers.get("x-signature-v2");
   const signatureRaw = input.headers.get("x-signature");
-  if (!signatureV2 && !signatureRaw) {
+  const signatureV2Previous = input.headers.get("x-signature-v2-previous");
+  const signatureRawPrevious = input.headers.get("x-signature-previous");
+  if (!signatureV2 && !signatureRaw && !signatureV2Previous && !signatureRawPrevious) {
     return { ok: false, reason: "missing_signature" };
   }
 
@@ -260,25 +270,42 @@ export function verifyDiditWebhookSignature(input: {
     return { ok: false, reason: "stale_timestamp" };
   }
 
-  if (signatureV2) {
-    let parsed: unknown;
+  // The canonical JSON is parsed at most once and only when a V2 header is
+  // actually checked.
+  let canonical: string | null | undefined;
+  const canonicalJson = (): string | null => {
+    if (canonical !== undefined) return canonical;
     try {
-      parsed = JSON.parse(input.rawBody);
+      canonical = diditCanonicalJson(JSON.parse(input.rawBody));
     } catch {
-      return { ok: false, reason: "bad_signature" };
+      canonical = null;
     }
-    const canonical = diditCanonicalJson(parsed);
-    const expected = crypto.createHmac("sha256", secret).update(canonical, "utf8").digest();
-    return digestMatches(signatureV2, expected)
-      ? { ok: true }
-      : { ok: false, reason: "bad_signature" };
+    return canonical;
+  };
+
+  const matches = (v2: string | null, raw: string | null, key: string): boolean => {
+    if (v2) {
+      const text = canonicalJson();
+      if (text === null) return false;
+      const expected = crypto.createHmac("sha256", key).update(text, "utf8").digest();
+      return digestMatches(v2, expected);
+    }
+    if (raw) {
+      const expected = crypto.createHmac("sha256", key).update(Buffer.from(input.rawBody, "utf8")).digest();
+      return digestMatches(raw, expected);
+    }
+    return false;
+  };
+
+  // The current secret over the primary headers (X-Signature-V2 preferred).
+  if (matches(signatureV2, signatureRaw, secret)) return { ok: true };
+
+  // Rotation window: the previous headers verified against the previous
+  // secret. No previous secret configured → these headers are ignored.
+  const previousSecret = input.previousSecret?.trim() ?? "";
+  if (previousSecret && matches(signatureV2Previous, signatureRawPrevious, previousSecret)) {
+    return { ok: true };
   }
 
-  const expected = crypto
-    .createHmac("sha256", secret)
-    .update(Buffer.from(input.rawBody, "utf8"))
-    .digest();
-  return digestMatches(signatureRaw as string, expected)
-    ? { ok: true }
-    : { ok: false, reason: "bad_signature" };
+  return { ok: false, reason: "bad_signature" };
 }
