@@ -73,7 +73,8 @@ button {
 .console-main {
 	flex: 1;
 	min-width: 0;
-	padding: var(--space-8) clamp(20px, 3vw, 48px);
+	/* Top band reserved for the fixed action capsule — see components.css */
+	padding: calc(var(--space-8) + 36px) clamp(20px, 3vw, 48px) var(--space-8);
 	max-width: 1500px;
 	overflow-x: hidden;
 }
@@ -391,7 +392,8 @@ time {
 		grid-template-columns: 1fr;
 	}
 	.console-main {
-		padding: 28px 18px;
+		/* still clears the fixed action capsule (bottom ≈ 60px) */
+		padding: 64px 18px 28px;
 	}
 	.header-right .clock {
 		display: none;

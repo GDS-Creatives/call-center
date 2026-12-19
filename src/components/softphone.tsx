@@ -7,6 +7,7 @@ import { formatTimer } from "@/lib/format";
 import { useTelnyxWebRTC } from "@/lib/use-telnyx-webrtc";
 import { renderScriptTemplate } from "@/server/services/script-renderer";
 import { showToast } from "@/lib/use-toast";
+import { shouldReportSessionExpired } from "@/lib/softphone-poll";
 import { Minus, Expand } from "lucide-react";
 
 interface IncomingCall {
@@ -295,7 +296,11 @@ export default function Softphone({ membershipId, agentId }: SoftphoneProps) {
 
     // A dead session (401) looks EXACTLY like "no calls" — the agent stares
     // at an empty dashboard while calls miss. Say so loudly, once per idle
-    // stretch, instead of backing off silently.
+    // stretch, instead of backing off silently. A 403 is NOT an expired
+    // session (the session is valid; the request was refused — e.g. an agent
+    // without an agency scope or agent profile), so it must never claim the
+    // session is gone — that toasted on every dashboard page for a signed-in
+    // user.
     let authToastShown = false;
     const doPoll = async () => {
       if (!isActive) return;
@@ -304,7 +309,7 @@ export default function Softphone({ membershipId, agentId }: SoftphoneProps) {
         const res = await fetch(`/api/v1/calls?agent_id=${encodeURIComponent(agentId)}&state=ringing&limit=1`);
         if (!res.ok) {
           addDebug(`Poll #${pollCount}: HTTP ${res.status}`);
-          if ((res.status === 401 || res.status === 403) && !authToastShown) {
+          if (shouldReportSessionExpired(res.status) && !authToastShown) {
             authToastShown = true;
             showToast("Session expired — log in again to receive calls", "error");
           }

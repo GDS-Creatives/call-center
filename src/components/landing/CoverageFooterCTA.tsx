@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import styles from "./CoverageFooterCTA.module.css";
+import { copyrightLine } from "@/lib/copyright";
 
 export default function CoverageFooterCTA() {
   const containerRef = useRef(null);
@@ -247,7 +248,7 @@ export default function CoverageFooterCTA() {
 
         {/* Bottom Copyright */}
         <div className={styles.bottomBar}>
-          <p>© 2025 Coverage Calls. All rights reserved.</p>
+          <p>{copyrightLine()}</p>
         </div>
       </div>
     </footer>

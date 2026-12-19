@@ -245,6 +245,13 @@
 	margin-top: 40px;
 }
 
+/* /contact hero heading: explicit light-on-dark contrast. The page sits on
+   its own #06050a canvas; the heading must never inherit the light-theme ink
+   or depend on utility ordering. */
+.contact-hero-title {
+	color: #fff;
+}
+
 .contact-info p {
 	font-size: 14px;
 	line-height: 1.7;

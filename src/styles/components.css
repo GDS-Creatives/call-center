@@ -1545,7 +1545,11 @@
 .console-main {
 	flex: 1;
 	min-width: 0;
-	padding: var(--space-8) clamp(20px, 3vw, 48px);
+	/* The fixed top-right action capsule (Go Online / logout / bell / theme)
+	   floats over the content column at top 14px and is ~46px tall. Reserve
+	   that band above every page so no page header, search box or primary
+	   action can ever sit under it. */
+	padding: calc(var(--space-8) + 36px) clamp(20px, 3vw, 48px) var(--space-8);
 	max-width: 1500px;
 	overflow-x: hidden;
 }

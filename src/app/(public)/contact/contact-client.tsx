@@ -52,9 +52,14 @@ export default function ContactClient() {
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
+    // The hero heading is plain readable text first: motion is decoration.
+    // Under reduced-motion nothing animates, and the heading itself is never
+    // faded in from opacity 0 (a late hydration + 0.8s fade left it invisible
+    // under the fixed header on first view).
+    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const ctx = gsap.context(() => {
       gsap.from(".gsap-fade-badge", { y: -15, opacity: 0, duration: 0.7, ease: "power3.out" });
-      gsap.from(".gsap-fade-title", { y: 20, opacity: 0, duration: 0.8, delay: 0.1, ease: "power3.out" });
+      gsap.from(".gsap-fade-title", { y: 12, duration: 0.6, delay: 0.05, ease: "power3.out" });
       gsap.from(".gsap-fade-left", { x: -30, opacity: 0, duration: 0.9, delay: 0.2, ease: "power3.out" });
       gsap.from(".gsap-fade-form", { x: 30, opacity: 0, duration: 0.9, delay: 0.2, ease: "power3.out" });
 
@@ -117,7 +122,7 @@ export default function ContactClient() {
               DIRECT ROUTING DESK • INTAKE LIVE
             </div>
 
-            <h1 className="gsap-fade-title text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-[1.1]">
+            <h1 className="gsap-fade-title contact-hero-title text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-[1.1]">
               Get in touch with our team.
             </h1>
 

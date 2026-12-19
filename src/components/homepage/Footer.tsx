@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { useRef } from "react";
 import { gsap, ScrollTrigger, useIsomorphicLayoutEffect, prefersReducedMotion } from "@/lib/animations";
+import { copyrightLine } from "@/lib/copyright";
 
 const columns = [
   {
@@ -119,7 +120,7 @@ export function Footer() {
       </div>
 
       <div className="footer-bottom">
-        <span>© 2025 Coverage Calls. All rights reserved.</span>
+        <span>{copyrightLine()}</span>
         <span className="footer-legal">
           <a href="/privacy">Privacy</a>
           <a href="/terms">Terms</a>

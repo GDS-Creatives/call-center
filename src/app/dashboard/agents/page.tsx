@@ -168,7 +168,7 @@ function AgentsInner() {
     },
     {
       key: "user_name", header: "Name",
-      render: (a) => <span><Link href={`/dashboard/agents/${a.id}`} className="clickable u-font-weight-500">{a.user_name || a.display_code || a.id.slice(0, 8)}</Link>{a.display_code && a.user_name && <span className="text-mono-sm u-margin-left-var-space-2 u-color-var-muted u-font-size-var-text-xs">{a.display_code}</span>}</span>,
+      render: (a) => <span><Link href={`/dashboard/agents/${a.id}`} className="clickable u-font-weight-500">{a.user_name || a.display_code || a.id.slice(0, 8)}</Link>{a.display_code && a.user_name && <span className="text-mono-sm u-white-space-nowrap u-margin-left-var-space-2 u-color-var-muted u-font-size-var-text-xs">{a.display_code}</span>}</span>,
     },
     { key: "user_email", header: "Email", render: (a) => <span className="text-mono-sm">{a.user_email}</span> },
     {

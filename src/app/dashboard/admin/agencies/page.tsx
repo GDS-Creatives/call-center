@@ -193,7 +193,7 @@ function AdminAgenciesInner() {
                   className="u-cursor-pointer"
                 >
                   <td><strong>{a.name}</strong></td>
-                  <td className="text-mono-sm">{a.display_code ?? "—"}</td>
+                  <td className="text-mono-sm u-white-space-nowrap">{a.display_code ?? "—"}</td>
                   <td className="text-mono-sm">{a.slug}</td>
                   <td><span className={`badge${a.status === "active" ? " badge-success" : a.status === "suspended" ? " badge-danger" : ""}`}>{a.status}</span></td>
                   <td className="text-mono-sm">{a.currency}</td>

@@ -20,6 +20,7 @@ import Softphone from "@/components/softphone";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { Sidebar } from "@/components/ui/sidebar";
 import { NavItem } from "@/components/ui/nav-item";
+import { resolveActiveNavHref } from "./nav-active";
 import "@/styles/dashboard.css";
 
 /** Sidebar icon per legacy nav code (expanded: icon + label, collapsed rail: icon only). */
@@ -264,6 +265,7 @@ const agentNav = [
   { label: "Campaigns", href: "/dashboard/agent-campaigns", icon: "03" },
   { label: "Scripts", href: "/dashboard/scripts", icon: "05c" },
   { label: "Training", href: "/dashboard/tutorials", icon: "05h" },
+  { label: "Reports", href: "/dashboard/reports", icon: "08" },
   { label: "Support", href: "/dashboard/support", icon: "09b" },
   { label: "Settings", href: "/dashboard/settings", icon: "10" },
 ];
@@ -369,7 +371,6 @@ const AGENT_ONLY_PREFIXES = [
   "/dashboard/calls",
   "/dashboard/agents",
   "/dashboard/recordings",
-  "/dashboard/reports",
   "/dashboard/take-calls",
   "/dashboard/agent-campaigns",
   "/dashboard/onboarding",
@@ -476,68 +477,111 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Ensures a pending agent row exists for fresh signups (membership-less
-  // users included) — one shot per session, best-effort. Without this,
-  // no-invite signups never appear in Admin -> Agents until they happen to
-  // open Take Calls.
-  const ensuredAgentRow = useRef(false);
+  // Pending invite from the signup / invite link — one attempt per session,
+  // as soon as the session exists. Kept apart from the role bootstrap so a
+  // slow invite POST can never hold the sidebar.
   useEffect(() => {
     if (!user) return;
     const pendingInvite = localStorage.getItem("pending_invite");
-    if (pendingInvite) {
-      // Keep the token until the accept succeeds: a 409 SWITCH_REQUIRED
-      // (agency member linking as publisher) must stay retryable and VISIBLE
-      // instead of dying silently.
-      fetch(`/api/v1/invites/${pendingInvite}/accept`, { method: "POST" }).then(async (res) => {
-        if (res.ok) {
-          localStorage.removeItem("pending_invite");
-        } else {
-          const body = await res.json().catch(() => ({} as { message?: string }));
-          showToast(body.message ?? "Invite could not be accepted — contact support", "error");
-        }
-      }).catch(() => {
-        showToast("Invite accept failed — check connection and reload", "error");
-      });
-    }
-    fetch("/api/v1/me").then(async (res) => {
+    if (!pendingInvite) return;
+    // Keep the token until the accept succeeds: a 409 SWITCH_REQUIRED
+    // (agency member linking as publisher) must stay retryable and VISIBLE
+    // instead of dying silently.
+    fetch(`/api/v1/invites/${pendingInvite}/accept`, { method: "POST" }).then(async (res) => {
       if (res.ok) {
-        const body = await res.json();
-        // Prefer explicit publisher linkage over stale role string
-        if (body.data.publisherId) setServerRole("publisher");
-        else if (body.data.publisher?.id) setServerRole("publisher");
-        else if (body.data.user?.role) setServerRole(body.data.user.role);
-        setIsHead(body.data.isHead === true);
-        setMembershipId(body.data.membership?.id ?? null);
-        setAgentId(body.data.agentId ?? null);
-        const role = body.data.publisherId || body.data.publisher?.id
-          ? "publisher"
-          : (body.data.user?.role ?? null);
-        if (role === "agent" && !body.data.agentId && !ensuredAgentRow.current) {
-          ensuredAgentRow.current = true;
-          try {
-            // Signup preferences (products + licensed states) are stashed by
-            // the signup wizard and applied to the lazily created agent row
-            // here. A selection made for another account is never applied.
-            const result = await ensureAgentProfile({
-              endpoint: "/api/v1/agents/auto-create",
-              signedInEmail: body.data.user?.email ?? null,
-              allowEmpty: true,
-              clearOnSuccess: true,
-            });
-            if (result.agentId) setAgentId(result.agentId);
-          } catch { /* best-effort; Take Calls button covers the rest */ }
+        localStorage.removeItem("pending_invite");
+      } else {
+        const body = await res.json().catch(() => ({} as { message?: string }));
+        showToast(body.message ?? "Invite could not be accepted — contact support", "error");
+      }
+    }).catch(() => {
+      showToast("Invite accept failed — check connection and reload", "error");
+    });
+  }, [user]);
+
+  // Role bootstrap — starts on MOUNT (the /api/v1/me cookie is present whether
+  // or not the client session hook has resolved yet, so this runs in parallel
+  // with useSession instead of behind it).
+  //
+  // ORDER MATTERS: `setRoleReady(true)` fires the moment `/api/v1/me` has
+  // answered — the server role is the truth the sidebar needs. The agent-only
+  // follow-up (profile auto-create, availability read) used to run BEFORE
+  // it, which held the sidebar skeleton (and the generic "Console" label)
+  // for seconds on every full page load. It now continues in the background.
+  const ensuredAgentRow = useRef(false);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      let data: {
+        user?: { role?: string; email?: string };
+        membership?: { id?: string } | null;
+        isHead?: boolean;
+        agentId?: string | null;
+        publisherId?: string | null;
+        publisher?: { id?: string } | null;
+      } | null = null;
+      try {
+        const res = await fetch("/api/v1/me");
+        if (res.ok) {
+          const body = await res.json();
+          data = body.data ?? null;
         }
-        if (body.data.agentId) {
-          const agentRes = await fetch(`/api/v1/agents/${body.data.agentId}`);
+      } catch {
+        /* role stays unresolved → the sidebar keeps its skeleton, never a guess */
+      }
+      if (cancelled) return;
+
+      let resolvedRole: string | null = null;
+      let resolvedAgentId: string | null = null;
+      if (data) {
+        // Prefer explicit publisher linkage over stale role string
+        if (data.publisherId) resolvedRole = "publisher";
+        else if (data.publisher?.id) resolvedRole = "publisher";
+        else if (data.user?.role) resolvedRole = data.user.role;
+        setServerRole(resolvedRole);
+        setIsHead(data.isHead === true);
+        setMembershipId(data.membership?.id ?? null);
+        resolvedAgentId = data.agentId ?? null;
+        setAgentId(resolvedAgentId);
+      }
+      // Server truth is known — let the sidebar paint now.
+      setRoleReady(true);
+      if (!data) return;
+
+      // Ensures a pending agent row exists for fresh signups (membership-less
+      // users included) — one shot per session, best-effort. Without this,
+      // no-invite signups never appear in Admin -> Agents until they happen to
+      // open Take Calls.
+      if (resolvedRole === "agent" && !resolvedAgentId && !ensuredAgentRow.current) {
+        ensuredAgentRow.current = true;
+        try {
+          // Signup preferences (products + licensed states) are stashed by
+          // the signup wizard and applied to the lazily created agent row
+          // here. A selection made for another account is never applied.
+          const result = await ensureAgentProfile({
+            endpoint: "/api/v1/agents/auto-create",
+            signedInEmail: data.user?.email ?? null,
+            allowEmpty: true,
+            clearOnSuccess: true,
+          });
+          if (result.agentId && !cancelled) {
+            resolvedAgentId = result.agentId;
+            setAgentId(result.agentId);
+          }
+        } catch { /* best-effort; Take Calls button covers the rest */ }
+      }
+      if (resolvedAgentId && !cancelled) {
+        try {
+          const agentRes = await fetch(`/api/v1/agents/${resolvedAgentId}`);
           if (agentRes.ok) {
             const agentBody = await agentRes.json();
-            setAgentAvailability(agentBody.data.availability ?? "offline");
+            if (!cancelled) setAgentAvailability(agentBody.data.availability ?? "offline");
           }
-        }
+        } catch { /* availability stays "offline" until the next load */ }
       }
-      setRoleReady(true);
-    }).catch(() => setRoleReady(true));
-  }, [user]);
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     if (!user || sessionPending || !roleReady) return;
@@ -679,10 +723,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
   }
 
-  function isActive(href: string) {
-    return pathname === href || pathname.startsWith(href + "/");
-  }
-
   /** Single brand lockup for the sidebar. Rendered ONCE by the outer
    * <Sidebar> — the previous code rendered a second <Sidebar> inside the nav
    * which produced the duplicated logo, duplicated section label and a
@@ -703,7 +743,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     // agent sidebar.
     if (!roleReady || !role) {
       return (
-        <div className="stack u-gap-var-space-2 u-padding-4px-2px">
+        <div className="stack u-gap-var-space-2 u-padding-4px-2px" aria-hidden>
           {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="skeleton skeleton-text u-height-30px" />
           ))}
@@ -711,10 +751,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       );
     }
     if (isPublisher) {
+      const activeHref = resolveActiveNavHref(pathname, publisherNav.map((item) => item.href));
       return (
         <>
           {publisherNav.map((item) => (
-            <NavItem key={item.href} href={item.href} label={item.label} icon={item.icon} active={isActive(item.href)}>
+            <NavItem key={item.href} href={item.href} label={item.label} icon={item.icon} active={activeHref === item.href}>
               {item.href === "/dashboard/notifications" && <NotificationBadge membershipId={membershipId} />}
             </NavItem>
           ))}
@@ -722,6 +763,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       );
     }
     if (isAdmin) {
+      // ONE active item across every group: the most specific match on the
+      // real pathname (index routes match only themselves — see nav-active).
+      const activeHref = resolveActiveNavHref(
+        pathname,
+        adminNavGroups.flatMap((group) => group.items.map((item) => item.href)),
+      );
       return (
         <>
           {adminNavGroups.map((group) => {
@@ -738,7 +785,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     href={item.href}
                     label={item.label}
                     icon={item.icon}
-                    active={item.href === "/dashboard/admin" ? pathname === "/dashboard/admin" : isActive(item.href)}
+                    active={activeHref === item.href}
                   >
                     {item.href === "/dashboard/notifications" && <NotificationBadge membershipId={membershipId} />}
                   </NavItem>
@@ -749,24 +796,25 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </>
       );
     }
+    const activeHref = resolveActiveNavHref(pathname, agentNav.map((item) => item.href));
     const financeGrouped = new Set(["/dashboard/wallet/agent", "/dashboard/agents/subscription"]);
     const financeItems = agentNav.filter((i) => financeGrouped.has(i.href));
     const mainItems = agentNav.filter((i) => !financeGrouped.has(i.href));
     return (
       <>
         {mainItems.slice(0, 5).map((item) => (
-          <NavItem key={item.href} href={item.href} label={item.label} icon={item.icon} active={isActive(item.href)}>
+          <NavItem key={item.href} href={item.href} label={item.label} icon={item.icon} active={activeHref === item.href}>
             {item.href === "/dashboard/notifications" && <NotificationBadge membershipId={membershipId} />}
           </NavItem>
         ))}
         <div className="sidebar-billing">
           <span className="nav-section-label">Billing</span>
           {financeItems.map((item) => (
-            <NavItem key={item.href} href={item.href} label={item.label} icon={item.icon} active={isActive(item.href)} />
+            <NavItem key={item.href} href={item.href} label={item.label} icon={item.icon} active={activeHref === item.href} />
           ))}
         </div>
         {mainItems.slice(5).map((item) => (
-          <NavItem key={item.href} href={item.href} label={item.label} icon={item.icon} active={isActive(item.href)}>
+          <NavItem key={item.href} href={item.href} label={item.label} icon={item.icon} active={activeHref === item.href}>
             {item.href === "/dashboard/notifications" && <NotificationBadge membershipId={membershipId} />}
           </NavItem>
         ))}
@@ -800,7 +848,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         collapsed={sidebarCollapsed}
         onToggle={toggleSidebar}
         brand={sidebarBrand}
-        agencyLabel={!roleReady || !role ? "Console" : isAdmin ? "Admin Console" : isPublisher ? "Publisher Portal" : "Operations Console"}
+        agencyLabel={!role ? undefined : isAdmin ? "Admin Console" : isPublisher ? "Publisher Portal" : "Operations Console"}
         operator={renderOperator()}
       >
         {renderNav()}

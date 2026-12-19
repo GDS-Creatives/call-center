@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { copyrightLine } from "@/lib/copyright";
 
 export function SiteFooter() {
   const [newsEmail, setNewsEmail] = useState("");
@@ -89,7 +90,7 @@ export function SiteFooter() {
           </div>
         </div>
         <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", marginTop: 40, paddingTop: 20, textAlign: "center" }}>
-          <p style={{ color: "rgba(255,255,255,0.35)", fontSize: 13, margin: 0 }}>© 2025 Coverage Calls. All rights reserved.</p>
+          <p style={{ color: "rgba(255,255,255,0.35)", fontSize: 13, margin: 0 }}>{copyrightLine()}</p>
         </div>
       </div>
     </footer>
