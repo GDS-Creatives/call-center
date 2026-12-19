@@ -16,6 +16,14 @@ vi.mock("@/server/services/agent-funding", () => ({
   onlineBlockers: vi.fn(),
 }));
 
+const resolveIdentityGoLiveGateMock = vi.hoisted(() =>
+  vi.fn(async () => ({ status: "not_required", blocker: null as string | null })),
+);
+
+vi.mock("@/server/services/identity-verification", () => ({
+  resolveIdentityGoLiveGate: resolveIdentityGoLiveGateMock,
+}));
+
 import { queryOne } from "@/server/db";
 import { walletEntries } from "@/server/repositories";
 import { fundingStatus, onlineBlockers } from "@/server/services/agent-funding";
@@ -77,6 +85,7 @@ beforeEach(() => {
     needsTopup: true,
   });
   vi.mocked(onlineBlockers).mockResolvedValue([]);
+  resolveIdentityGoLiveGateMock.mockResolvedValue({ status: "not_required", blocker: null });
   vi.mocked(queryOne).mockResolvedValue({
     onboarding_booked: false,
     tutorial_count: 0,
@@ -144,12 +153,51 @@ describe("getSetupStatus", () => {
     expect(onlineBlockers).toHaveBeenCalledWith("agent-1");
   });
 
-  it("always pins identity_status to the deliberate Phase G deferral", async () => {
+  it("keeps identity_status as not_required when the G1 flag is OFF (today's behaviour)", async () => {
     const withoutAgent = await getSetupStatus(null);
     const withAgent = await getSetupStatus(agentFixture());
 
     expect(withoutAgent.identity_status).toBe("not_required");
     expect(withAgent.identity_status).toBe("not_required");
+    expect(withAgent.blockers).toEqual([]);
+    expect(withAgent.can_go_live).toBe(true);
+  });
+
+  it("reports the real G1 identity status when the gate is ON", async () => {
+    resolveIdentityGoLiveGateMock.mockResolvedValue({ status: "approved", blocker: null });
+    const status = await getSetupStatus(agentFixture());
+    expect(status.identity_status).toBe("approved");
+    expect(status.can_go_live).toBe(true);
+  });
+
+  it("ON + require blocks go-live until approved and lists the blocker once", async () => {
+    const blocker =
+      "identity verification approval (your identity must be verified before going live)";
+    resolveIdentityGoLiveGateMock.mockResolvedValue({ status: "pending", blocker });
+    const status = await getSetupStatus(agentFixture());
+    expect(status.identity_status).toBe("pending");
+    expect(status.can_go_live).toBe(false);
+    expect(status.blockers).toEqual([blocker]);
+  });
+
+  it("does not duplicate the identity blocker when onlineBlockers already carries it", async () => {
+    const blocker =
+      "identity verification approval (your identity must be verified before going live)";
+    resolveIdentityGoLiveGateMock.mockResolvedValue({ status: "declined", blocker });
+    vi.mocked(onlineBlockers).mockResolvedValue([blocker]);
+    const status = await getSetupStatus(agentFixture());
+    expect(status.blockers).toEqual([blocker]);
+    expect(status.can_go_live).toBe(false);
+  });
+
+  it("fails open when the identity gate rejects unexpectedly", async () => {
+    resolveIdentityGoLiveGateMock.mockRejectedValue(new Error("identity read down"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const status = await getSetupStatus(agentFixture());
+    expect(status.identity_status).toBe("unavailable");
+    expect(status.can_go_live).toBe(true);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it("returns the derived wallet ledger balance rather than a stored field", async () => {

@@ -4,11 +4,15 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, CircleDashed, LockKeyhole, Minus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import {
+  isIdentitySetupStatus,
+  type IdentitySetupStatus,
+} from "@/domain/identity-verification";
 import styles from "./setup-card.module.css";
 
 export interface SetupStatusData {
   agent_id: string | null;
-  identity_status: "not_required";
+  identity_status: IdentitySetupStatus;
   approval_status: string | null;
   wallet_balance_cents: number;
   wallet_funded: boolean;
@@ -59,7 +63,7 @@ export function isSetupStatusData(value: unknown): value is SetupStatusData {
 
   return (
     (data.agent_id === null || typeof data.agent_id === "string") &&
-    data.identity_status === "not_required" &&
+    isIdentitySetupStatus(data.identity_status) &&
     (data.approval_status === null || typeof data.approval_status === "string") &&
     typeof data.wallet_balance_cents === "number" &&
     Number.isFinite(data.wallet_balance_cents) &&
@@ -111,6 +115,97 @@ export function formatSetupCurrency(cents: number): string {
   }).format(cents / 100);
 }
 
+/**
+ * G1 — setup step 01. With identity verification OFF the API reports
+ * "not_required" and this step is exactly today's neutral step. With it ON
+ * the step reflects the real verdict and offers the Verify identity action;
+ * a declined agent sees a clear reason and a support link.
+ */
+function buildIdentityStep(data: SetupStatusData): SetupStep {
+  switch (data.identity_status) {
+    case "approved":
+      return {
+        id: "identity",
+        title: "Identity",
+        detail: "Your identity is verified.",
+        status: "done",
+        statusLabel: "Verified",
+      };
+    case "pending":
+      return {
+        id: "identity",
+        title: "Identity",
+        detail: "Verification started — finish your identity check.",
+        status: "action",
+        statusLabel: "Pending",
+        cta: { href: "/dashboard/identity", label: "Verify identity" },
+      };
+    case "review":
+      return {
+        id: "identity",
+        title: "Identity",
+        detail: "Your identity verification is being reviewed by our team.",
+        status: "action",
+        statusLabel: "In review",
+        cta: { href: "/dashboard/identity", label: "View status" },
+      };
+    case "declined":
+      return {
+        id: "identity",
+        title: "Identity",
+        detail:
+          "Your identity verification was declined. If you believe this is a mistake, contact support.",
+        status: "locked",
+        statusLabel: "Declined",
+        cta: { href: "/dashboard/support", label: "Contact support" },
+      };
+    case "expired":
+      return {
+        id: "identity",
+        title: "Identity",
+        detail: "Your identity verification expired — start a new check.",
+        status: "action",
+        statusLabel: "Expired",
+        cta: { href: "/dashboard/identity", label: "Verify identity" },
+      };
+    case "not_yet_verified":
+      return {
+        id: "identity",
+        title: "Identity",
+        detail: "Verify your identity to go live.",
+        status: "action",
+        statusLabel: "Action needed",
+        cta: { href: "/dashboard/identity", label: "Verify identity" },
+      };
+    case "not_configured":
+      return {
+        id: "identity",
+        title: "Identity",
+        detail: "Identity verification is not available right now.",
+        status: "neutral",
+        statusLabel: "Unavailable",
+      };
+    case "unavailable":
+      return {
+        id: "identity",
+        title: "Identity",
+        detail: "Identity verification status is temporarily unavailable. You can try again shortly.",
+        status: "neutral",
+        statusLabel: "Unavailable",
+      };
+    case "not_required":
+    default:
+      return {
+        id: "identity",
+        title: "Identity",
+        detail:
+          "Identity verification is not part of go-live yet; it arrives in a later phase.",
+        status: "neutral",
+        statusLabel: "Not required",
+      };
+  }
+}
+
 export function buildSetupSteps(data: SetupStatusData): SetupStep[] {
   const balance = formatSetupCurrency(data.wallet_balance_cents);
   // D8: the wallet step carries the funding-lock state. Only an ENFORCED lock
@@ -122,14 +217,7 @@ export function buildSetupSteps(data: SetupStatusData): SetupStep[] {
   const warning = data.funding_warning && !locked;
 
   return [
-    {
-      id: "identity",
-      title: "Identity",
-      detail:
-        "Identity verification is not part of go-live yet; it arrives in a later phase.",
-      status: data.identity_status === "not_required" ? "neutral" : "action",
-      statusLabel: "Not required",
-    },
+    buildIdentityStep(data),
     {
       id: "wallet",
       title: "Wallet",

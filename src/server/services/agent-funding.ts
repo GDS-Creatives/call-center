@@ -2,6 +2,7 @@ import { queryOne, query } from "@/server/db";
 import { walletEntries, agentSubscriptions, agents, agentCampaignSelections } from "@/server/repositories";
 import { chargeCentsFor } from "@/server/services/buffer-charge";
 import { fundingLockState } from "@/server/services/agent-funding-lock";
+import { resolveIdentityGoLiveGate } from "@/server/services/identity-verification";
 
 export interface FundingStatus {
   funded: boolean;
@@ -269,6 +270,20 @@ export async function onlineBlockers(agentId: string): Promise<string[]> {
     blockers.push("a call endpoint (contact admin to configure one)");
   } else if (!hasWebrtc && !agent.forwarding_number) {
     blockers.push("a forwarding number for the PSTN endpoint");
+  }
+  // G1: identity verification gate. OFF → no blocker (today's behaviour);
+  // ON + require → blocked until approved; a provider/read error FAILS OPEN
+  // (the gate itself logs it).
+  try {
+    const identityGate = await resolveIdentityGoLiveGate(agentId);
+    if (identityGate.blocker && !blockers.includes(identityGate.blocker)) {
+      blockers.push(identityGate.blocker);
+    }
+  } catch (error) {
+    console.warn(
+      "[agent-funding] identity gate failed open:",
+      String(error).slice(0, 160),
+    );
   }
   return blockers;
 }

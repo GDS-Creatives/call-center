@@ -4,11 +4,19 @@ import {
   AGENT_EFFECTIVE_OWNER_SQL,
   type AgentRow,
 } from "@/server/repositories/agents";
+import type { IdentitySetupStatus } from "@/domain/identity-verification";
 import { fundingStatus, onlineBlockers } from "@/server/services/agent-funding";
+import { resolveIdentityGoLiveGate } from "@/server/services/identity-verification";
 
 export interface SetupStatus {
   agent_id: string | null;
-  identity_status: "not_required";
+  /**
+   * G1: resolved through the canonical identity reader. With identity
+   * verification OFF this stays the literal "not_required" (today's
+   * behaviour); with it ON it is the real verdict state and, when
+   * `require_before_go_live` is on, a non-approved state is a go-live blocker.
+   */
+  identity_status: IdentitySetupStatus;
   approval_status: string | null;
   wallet_balance_cents: number;
   wallet_funded: boolean;
@@ -40,12 +48,14 @@ interface SetupAggregates {
 }
 
 /**
- * Didit identity verification moved to Phase G. Until that phase ships there
- * is no identity check in the product, so this response must remain the
- * literal "not_required" value. Do not reintroduce a Didit enum, identity
- * column, or identity blocker here without the Phase G implementation.
+ * G1 identity verification is live behind `IDENTITY_VERIFICATION_ENABLED`
+ * (default OFF). The identity state, the go-live blocker and the fail-open
+ * behaviour are owned by `resolveIdentityGoLiveGate()` in
+ * `src/server/services/identity-verification.ts` — this file only consumes
+ * it. With the flag OFF the status stays the literal "not_required" and no
+ * blocker is added (today's behaviour).
  */
-const IDENTITY_STATUS = "not_required" as const;
+const IDENTITY_NOT_REQUIRED = "not_required" as const;
 
 /**
  * The agent-visible tutorial product is the published, non-deleted list
@@ -93,7 +103,7 @@ export async function getSetupStatus(agent: AgentRow | null): Promise<SetupStatu
   if (!agent) {
     return {
       agent_id: null,
-      identity_status: IDENTITY_STATUS,
+      identity_status: IDENTITY_NOT_REQUIRED,
       approval_status: null,
       wallet_balance_cents: 0,
       wallet_funded: false,
@@ -111,13 +121,30 @@ export async function getSetupStatus(agent: AgentRow | null): Promise<SetupStatu
     };
   }
 
-  const [walletBalanceCents, funding, blockers, aggregates] = await Promise.all([
+  const [walletBalanceCents, funding, baseBlockers, aggregates, identityGate] = await Promise.all([
     // The balance is always derived from the ledger. It is not a stored field.
     walletEntries.sumEffectiveByAgent(agent.id).catch(() => 0),
     fundingStatus(agent.id),
     onlineBlockers(agent.id),
     getSetupAggregates(agent),
+    // G1: OFF → "not_required" with no blocker and no database read.
+    resolveIdentityGoLiveGate(agent.id).catch((error) => {
+      // A provider/read error FAILS OPEN (a provider outage is not fraud).
+      console.warn(
+        "[setup-status] identity gate failed open:",
+        String(error).slice(0, 160),
+      );
+      return { status: "unavailable" as const, blocker: null };
+    }),
   ]);
+
+  // `onlineBlockers()` already carries the same identity blocker in a real
+  // request; dedupe so a caller that mocks onlineBlockers (as the unit suite
+  // does) still sees exactly one identity blocker.
+  const blockers =
+    identityGate.blocker && !baseBlockers.includes(identityGate.blocker)
+      ? [...baseBlockers, identityGate.blocker]
+      : baseBlockers;
 
   const tutorialCount = aggregates ? Number(aggregates.tutorial_count) : 0;
   const completedTutorialCount = aggregates
@@ -129,7 +156,7 @@ export async function getSetupStatus(agent: AgentRow | null): Promise<SetupStatu
 
   return {
     agent_id: agent.id,
-    identity_status: IDENTITY_STATUS,
+    identity_status: identityGate.status,
     approval_status: agent.approval_status,
     wallet_balance_cents: walletBalanceCents,
     wallet_funded: funding.funded,

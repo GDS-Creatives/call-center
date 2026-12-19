@@ -6,7 +6,7 @@
 //   - run-migrations.cjs --backfill (adopt a hand-migrated DB into the version table)
 
 async function probeMarkers(pool) {
-  const [tablesR, colsR, idxR, fnR, typeR, constR, priceR] = await Promise.all([
+  const [tablesR, colsR, idxR, fnR, typeR, constR, priceR, policiesR] = await Promise.all([
     pool.query("select table_name from information_schema.tables where table_schema='app'"),
     pool.query(`select table_schema || '.' || table_name || '.' || column_name as k
                 from information_schema.columns
@@ -18,6 +18,7 @@ async function probeMarkers(pool) {
                 where conname in ('dispositions_outcome_check','disposition_payouts_outcome_check')`),
     pool.query(`select is_nullable from information_schema.columns
                 where table_schema='app' and table_name='campaigns' and column_name='price_cents'`),
+    pool.query("select schemaname || '.' || tablename || '.' || policyname as k from pg_policies where schemaname='app'"),
   ]);
 
   const tables = new Set(tablesR.rows.map((r) => r.table_name));
@@ -25,6 +26,7 @@ async function probeMarkers(pool) {
   const indexes = new Set(idxR.rows.map((r) => r.indexname));
   const funcs = new Set(fnR.rows.map((r) => r.proname));
   const types = new Set(typeR.rows.map((r) => r.typname));
+  const policies = new Set(policiesR.rows.map((r) => r.k));
   const deadCall = constR.rows.some((r) => r.def.includes("dead_call"));
   const priceNullable = priceR.rows[0]?.is_nullable === "YES";
 
@@ -72,6 +74,8 @@ async function probeMarkers(pool) {
     ["0092", funcs.has("agent_last_funding_at") && tables.has("agent_funding_state") && indexes.has("idx_wallet_entries_agent_funding")],
     // Phase D6 — the fee-consent event log + the per-agency plan default.
     ["0093", tables.has("fee_consent_events") && funcs.has("fee_consent_events_append_only") && funcs.has("fee_consent_events_no_truncate")],
+    // Phase G1 — the Didit identity-verification verdict record (0083, applied out of order after 0097).
+    ["0083", tables.has("identity_verifications") && policies.has("app.identity_verifications.agency_isolation") && indexes.has("identity_verifications_agent_created_idx") && indexes.has("identity_verifications_status_idx")],
   ];
 
   return Object.fromEntries(markers);

@@ -27,6 +27,16 @@ vi.mock("@/server/db", () => ({
   transaction: vi.fn(),
 }));
 
+const resolveIdentityGoLiveGateMock = vi.hoisted(() =>
+  vi.fn(async () => ({ status: "not_required", blocker: null as string | null })),
+);
+
+vi.mock("@/server/services/identity-verification", () => ({
+  resolveIdentityGoLiveGate: resolveIdentityGoLiveGateMock,
+  IDENTITY_VERIFICATION_BLOCKER:
+    "identity verification approval (your identity must be verified before going live)",
+}));
+
 import { queryOne } from "@/server/db";
 import { walletEntries, agentSubscriptions, agents, agentCampaignSelections } from "@/server/repositories";
 import { fundingStatus, canGoOnline, onlineBlockers, NOT_ENOUGH_FUNDS_MESSAGE } from "./agent-funding";
@@ -56,6 +66,8 @@ beforeEach(() => {
   // D8's enforcement flag defaults OFF. Every test that cares sets it
   // explicitly, and the flag is read from the environment on every call.
   delete process.env.FUNDING_LOCK_ENFORCEMENT;
+  // G1's identity gate defaults to OFF (not_required, no blocker).
+  resolveIdentityGoLiveGateMock.mockResolvedValue({ status: "not_required", blocker: null });
 });
 
 describe("funding gate (go-online eligibility)", () => {
@@ -385,5 +397,31 @@ describe("onlineBlockers (server go-online checklist)", () => {
     vi.mocked(agents.findById).mockResolvedValue({ id: "agent-1", approval_status: "approved", endpoint_types: [] } as never);
     const blockers = await onlineBlockers("agent-1");
     expect(blockers.join(" ")).toContain("endpoint");
+  });
+
+  // G1 — the identity go-live gate.
+  it("adds the identity blocker when the gate reports one (ON + require, not approved)", async () => {
+    fundedAgent();
+    const blocker =
+      "identity verification approval (your identity must be verified before going live)";
+    resolveIdentityGoLiveGateMock.mockResolvedValue({ status: "pending", blocker });
+    const blockers = await onlineBlockers("agent-1");
+    expect(blockers).toContain(blocker);
+    expect(blockers.filter((b) => b === blocker)).toHaveLength(1);
+  });
+
+  it("adds no identity blocker when the gate is clear or OFF", async () => {
+    fundedAgent();
+    resolveIdentityGoLiveGateMock.mockResolvedValue({ status: "approved", blocker: null });
+    await expect(onlineBlockers("agent-1")).resolves.toEqual([]);
+  });
+
+  it("fails OPEN when the identity gate itself throws", async () => {
+    fundedAgent();
+    resolveIdentityGoLiveGateMock.mockRejectedValue(new Error("identity read down"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await expect(onlineBlockers("agent-1")).resolves.toEqual([]);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 });

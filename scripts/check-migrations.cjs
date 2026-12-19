@@ -19,8 +19,9 @@ const MIGRATIONS_DIR = path.resolve(__dirname, "..", "supabase", "migrations");
 // Version numbers that are intentionally skipped (planned work whose migration
 // file does not exist yet). The file lint allows these gaps so a planned
 // phase does not break the check; every other number must be contiguous.
+// 0083 landed out of order on 2026-12-19 (G1 pulled ahead of Phase F while
+// the live database was already at 0097), so it is no longer reserved.
 const RESERVED_VERSIONS = new Set([
-  "0083", // Phase G — identity / phone verification
   "0094", // Phase G — agreement signatures
   "0095", // Phase G — integration sync log
   "0096", // Phase G — publisher provisioning

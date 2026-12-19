@@ -4,6 +4,7 @@ import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { showToast } from "@/lib/use-toast";
+import IdentityVerificationSettingsCard from "./identity-verification-settings-card";
 
 interface StripeStatus {
   configured: boolean;
@@ -419,6 +420,8 @@ export default function AdminSystemSettingsPage() {
           <TelnyxIntegrationCard />
           <RetreaverIntegrationCard />
           <StripeIntegrationCard />
+          <p className="eyebrow u-margin-var-space-2-0-0"><i /> Compliance</p>
+          <IdentityVerificationSettingsCard />
           <p className="eyebrow u-margin-var-space-2-0-0"><i /> Platform guarantees</p>
           <section className="card card--spacious u-padding-22px">
             <h2 className="settings-card-title">Security & Data</h2>

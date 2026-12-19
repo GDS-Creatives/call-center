@@ -171,9 +171,88 @@ describe("setup card view model", () => {
       label: "Add funds",
     });
   });
+
+  // G1 — the agent-facing identity step.
+  it("offers the Verify identity action when verification has not started", () => {
+    const [identity] = buildSetupSteps({
+      ...completeSetup,
+      identity_status: "not_yet_verified",
+      can_go_live: false,
+    });
+    expect(identity.status).toBe("action");
+    expect(identity.statusLabel).toBe("Action needed");
+    expect(identity.cta).toEqual({ href: "/dashboard/identity", label: "Verify identity" });
+  });
+
+  it("shows approved identity as done with no action", () => {
+    const [identity] = buildSetupSteps({ ...completeSetup, identity_status: "approved" });
+    expect(identity.status).toBe("done");
+    expect(identity.statusLabel).toBe("Verified");
+    expect(identity.detail).toContain("verified");
+    expect(identity.cta).toBeUndefined();
+  });
+
+  it("shows pending and expired identities as needing the Verify identity action", () => {
+    for (const status of ["pending", "expired"] as const) {
+      const [identity] = buildSetupSteps({ ...completeSetup, identity_status: status });
+      expect(identity.status).toBe("action");
+      expect(identity.cta).toEqual({ href: "/dashboard/identity", label: "Verify identity" });
+    }
+  });
+
+  it("shows manual review without a re-verify button", () => {
+    const [identity] = buildSetupSteps({ ...completeSetup, identity_status: "review" });
+    expect(identity.status).toBe("action");
+    expect(identity.statusLabel).toBe("In review");
+    expect(identity.cta).toEqual({ href: "/dashboard/identity", label: "View status" });
+  });
+
+  it("a declined agent sees a clear reason and a support link", () => {
+    const [identity] = buildSetupSteps({ ...completeSetup, identity_status: "declined" });
+    expect(identity.status).toBe("locked");
+    expect(identity.statusLabel).toBe("Declined");
+    expect(identity.detail).toContain("declined");
+    expect(identity.detail).toContain("contact support");
+    expect(identity.cta).toEqual({ href: "/dashboard/support", label: "Contact support" });
+  });
+
+  it("shows not configured / unavailable as a neutral Unavailable state", () => {
+    for (const status of ["not_configured", "unavailable"] as const) {
+      const [identity] = buildSetupSteps({ ...completeSetup, identity_status: status });
+      expect(identity.status).toBe("neutral");
+      expect(identity.statusLabel).toBe("Unavailable");
+      expect(identity.cta).toBeUndefined();
+    }
+  });
 });
 
 describe("setup card API response handling", () => {
+  it("accepts every G1 identity status and rejects an unknown one", async () => {
+    for (const status of [
+      "not_required",
+      "not_configured",
+      "not_yet_verified",
+      "pending",
+      "review",
+      "approved",
+      "declined",
+      "expired",
+      "unavailable",
+    ]) {
+      const response = {
+        ok: true,
+        json: async () => ({ success: true, data: { ...completeSetup, identity_status: status } }),
+      };
+      await expect(readSetupResponse(response)).resolves.toMatchObject({ identity_status: status });
+    }
+
+    const bad = {
+      ok: true,
+      json: async () => ({ success: true, data: { ...completeSetup, identity_status: "verified" } }),
+    };
+    await expect(readSetupResponse(bad)).resolves.toBeNull();
+  });
+
   it("does not throw or parse the body for a non-OK response", async () => {
     const json = vi.fn();
 
