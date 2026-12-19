@@ -1,4 +1,4 @@
-import { queryOne } from "@/server/db";
+import { query, queryOne } from "@/server/db";
 import type { PoolClient } from "pg";
 
 export interface FeeConsentEventRow {
@@ -88,4 +88,53 @@ export async function findCurrentConsent(
     [agentId, policyVersion],
     client,
   );
+}
+
+/** Hard bound so a caller can never load the whole append-only table. */
+export const FEE_CONSENT_HISTORY_MAX_LIMIT = 5001;
+
+/**
+ * The full append-only consent history for ONE agent, newest first.
+ *
+ * Every event is kept — a grant followed by a revoke is two rows, never an
+ * edit. The monotonic database `sequence` is the total order (two events
+ * written in the same millisecond still have an exact order).
+ *
+ * This is a read-only history reader: it is not a second consent writer and
+ * it never decides which event is legally current — that stays with
+ * `resolveCurrentFeeConsent()` at the current policy version.
+ */
+export async function findHistoryForAgent(
+  agentId: string,
+  limit: number = 500,
+  client?: PoolClient,
+  offset: number = 0,
+): Promise<FeeConsentEventRow[]> {
+  const capped = Math.max(1, Math.min(FEE_CONSENT_HISTORY_MAX_LIMIT, Math.trunc(limit)));
+  const skip = Math.max(0, Math.trunc(Number.isFinite(offset) ? offset : 0));
+  return query<FeeConsentEventRow>(
+    `SELECT * FROM app.fee_consent_events
+      WHERE agent_id = $1
+      ORDER BY "sequence" DESC, id DESC
+      LIMIT $2 OFFSET $3`,
+    [agentId, capped, skip],
+    client,
+  );
+}
+
+/**
+ * Total consent-history rows for ONE agent — the denominator of the
+ * Compliance pagination ("newest N of M"). It uses the same agent scope as
+ * the history reader.
+ */
+export async function countHistoryForAgent(
+  agentId: string,
+  client?: PoolClient,
+): Promise<number> {
+  const row = await queryOne<{ count: number | string }>(
+    `SELECT COUNT(*)::int AS count FROM app.fee_consent_events WHERE agent_id = $1`,
+    [agentId],
+    client,
+  );
+  return Number(row?.count ?? 0);
 }

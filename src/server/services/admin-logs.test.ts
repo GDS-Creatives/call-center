@@ -39,6 +39,7 @@ const {
   ADMIN_LOG_EXPORT_COLUMNS,
   ADMIN_LOG_EXPORT_LIMIT,
   AdminLogQueryError,
+  buildCallLogExportRows,
   buildWebhookEventExportRows,
   CALL_LOG_FORBIDDEN_FIELDS,
   exportAdminLogs,
@@ -426,5 +427,66 @@ describe("exportAdminLogs", () => {
     });
 
     expect(row).toEqual({ id: "call-1", state: "ended" });
+  });
+
+  it("exports every §6.2 safe Calls field through the shared row builder", () => {
+    const projected = projectCallLogRow({
+      id: "call-1",
+      display_code: "CL-0001",
+      state: "ended",
+      provider: "telnyx",
+      campaign_name: "FE",
+      publisher_name: "Pub",
+      account_name: "Agency",
+      agent_name: "Agent",
+      started_at: "2026-12-18T00:00:00.000Z",
+      connected_at: "2026-12-18T00:00:10.000Z",
+      ended_at: "2026-12-18T00:01:00.000Z",
+      connected_seconds: 50,
+      buffer_crossed: true,
+      buffer_seconds: 30,
+      disposition_outcome: "sold",
+      annual_premium_cents: 50000,
+      caller_number_encrypted: "enc:v1:secret",
+      caller_number_last4: "4242",
+      to_number: "+15551234567",
+      caller_state: "CA",
+      routing_snapshot: { carrier: "carrier-x" },
+    });
+    const [row] = buildCallLogExportRows([projected]);
+
+    expect(row).toMatchObject({
+      call_id: "call-1",
+      display_code: "CL-0001",
+      provider: "telnyx",
+      publisher: "Pub",
+      buffer_crossed: "true",
+      buffer_seconds: 30,
+      disposition_outcome: "sold",
+      annual_premium_cents: 50000,
+    });
+    const keys = ADMIN_LOG_EXPORT_COLUMNS.calls.map((column) => column.key);
+    expect(Object.keys(row).sort()).toEqual([...keys].sort());
+    for (const key of [
+      "display_code",
+      "provider",
+      "publisher",
+      "buffer_crossed",
+      "buffer_seconds",
+      "disposition_outcome",
+      "annual_premium_cents",
+    ]) {
+      expect(ADMIN_LOG_EXPORT_COLUMNS.calls.some((column) => column.key === key)).toBe(true);
+    }
+    const serialised = JSON.stringify(row);
+    for (const forbidden of [
+      "caller_number",
+      "4242",
+      "15551234567",
+      "caller_state",
+      "routing_snapshot",
+    ]) {
+      expect(serialised).not.toContain(forbidden);
+    }
   });
 });

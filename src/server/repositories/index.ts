@@ -36,8 +36,14 @@ export { campaignCreatives } from "./campaign-creatives";
 export { systemSettings } from "./system-settings";
 export { bidOverrides } from "./bid-overrides";
 export { agentFees } from "./agent-fees";
-export { appendConsentEvent, findCurrentConsent } from "./fee-consents";
+export {
+  appendConsentEvent,
+  countHistoryForAgent,
+  findCurrentConsent,
+  findHistoryForAgent,
+} from "./fee-consents";
 export type { FeeConsentEventRow } from "./fee-consents";
+export { auditLogs } from "./audit-logs";
 export { supportTickets } from "./support-tickets";
 export { cmsSections } from "./cms-sections";
 export { blogPosts } from "./blog-posts";

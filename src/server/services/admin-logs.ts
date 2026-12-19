@@ -145,6 +145,16 @@ const CALL_EXPORT_COLUMNS: AdminLogExportColumn[] = [
   { key: "connected_at", label: "Connected At" },
   { key: "ended_at", label: "Ended At" },
   { key: "call_id", label: "Call ID" },
+  // §6.2 visible fields. Every key below is in CALL_LOG_SAFE_FIELDS — the
+  // export and the Calls table show the SAME facts, and no caller identifier
+  // is ever added here.
+  { key: "display_code", label: "Call Code" },
+  { key: "provider", label: "Provider" },
+  { key: "publisher", label: "Publisher" },
+  { key: "buffer_crossed", label: "Buffer Crossed" },
+  { key: "buffer_seconds", label: "Buffer (seconds)" },
+  { key: "disposition_outcome", label: "Disposition" },
+  { key: "annual_premium_cents", label: "Annual Premium (cents)" },
 ];
 
 export const ADMIN_LOG_EXPORT_COLUMNS: Record<LogTab, AdminLogExportColumn[]> = {
@@ -406,6 +416,7 @@ export const CALL_LOG_SAFE_FIELDS = [
   "buffer_crossed",
   "buffer_seconds",
   "disposition_outcome",
+  "annual_premium_cents",
 ] as const;
 
 /** The fields the log centre must NEVER expose for a call row. */
@@ -488,6 +499,13 @@ export function buildCallLogExportRows(
     connected_at: rowTimestamp(row, "connected_at"),
     ended_at: rowTimestamp(row, "ended_at"),
     call_id: rowText(row, "id"),
+    display_code: rowText(row, "display_code"),
+    provider: rowText(row, "provider"),
+    publisher: rowText(row, "publisher_name"),
+    buffer_crossed: row.buffer_crossed === true ? "true" : "false",
+    buffer_seconds: row.buffer_seconds ?? "",
+    disposition_outcome: rowText(row, "disposition_outcome"),
+    annual_premium_cents: row.annual_premium_cents ?? "",
   }));
 }
 

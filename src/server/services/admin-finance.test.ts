@@ -15,6 +15,7 @@ const {
   FinanceQueryError,
   buildFeesWhere,
   buildFinanceExportRows,
+  buildFinanceReadQuery,
   buildInvoicesWhere,
   buildLedgerWhere,
   buildPaymentsWhere,
@@ -193,6 +194,22 @@ describe("finance WHERE builders", () => {
     const where = buildPaymentsWhere(filters("view=payments&status=completed"));
     expect(where.sql).not.toContain("p.call_id");
     expect(where.params).not.toContain(CALL_ID);
+  });
+});
+
+describe("buildFinanceReadQuery (shared with the live gate)", () => {
+  it("carries the canonical ledger order with the id tiebreaker and the pagination bounds", () => {
+    const built = buildFinanceReadQuery(
+      "ledger",
+      filters(`view=ledger&agent_id=${AGENT_ID}&page=1&limit=25`),
+      { page: 3, limit: 25 },
+    );
+    expect(built.sql).toContain("FROM app.wallet_entries we");
+    expect(built.sql).toContain("we.agent_id = $1");
+    expect(built.sql).toContain(`ORDER BY ${FINANCE_ORDER_BY.ledger}`);
+    expect(built.sql).toContain("ORDER BY we.created_at DESC, we.id DESC");
+    expect(built.sql).toContain("LIMIT $2 OFFSET $3");
+    expect(built.params).toEqual([AGENT_ID, 25, 50]);
   });
 });
 

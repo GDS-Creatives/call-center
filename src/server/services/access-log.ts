@@ -137,6 +137,18 @@ function deviceFingerprintSecret(): string | null {
   return secret && secret.length >= 16 ? secret : null;
 }
 
+/**
+ * Whether the stored device fingerprint can exist at all.
+ *
+ * Agent 360's shared-device risk signal must be `unavailable` (not "safe")
+ * while the server secret is missing — the writer stores NO fingerprint in
+ * that case. This is the SAME check the writer uses, exported so the risk
+ * read cannot drift from it.
+ */
+export function deviceFingerprintConfigured(): boolean {
+  return deviceFingerprintSecret() !== null;
+}
+
 let warnedAboutMissingSecret = false;
 
 /**

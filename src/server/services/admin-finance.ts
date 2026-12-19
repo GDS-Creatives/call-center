@@ -535,23 +535,46 @@ export function normaliseMoneyColumns(row: FinanceRow): FinanceRow {
   return normalised;
 }
 
+/**
+ * The exact SQL the canonical finance read sends for a view.
+ *
+ * Exported so the live gate can run the SHIPPING string for the ledger on the
+ * same connection its fixture rows were written on (an uncommitted fixture is
+ * invisible to the pooled reader) and prove the agent scope, the canonical
+ * total order (`created_at DESC, id DESC`) and the offset pagination on the
+ * real database. `listFinance` USES this builder; there is no second copy.
+ */
+export function buildFinanceReadQuery(
+  view: FinanceView,
+  filters: FinanceFilters,
+  pagination: { page: number; limit: number },
+): { sql: string; params: unknown[] } {
+  const where = buildFinanceWhere(view, filters);
+  const parts = queryParts(view);
+  const offset = (pagination.page - 1) * pagination.limit;
+  return {
+    sql: `${parts.select} ${parts.from} ${where.sql} ORDER BY ${FINANCE_ORDER_BY[view]} LIMIT $${where.params.length + 1} OFFSET $${where.params.length + 2}`,
+    params: [...where.params, pagination.limit, offset],
+  };
+}
+
 export async function listFinance(filters: FinanceFilters): Promise<{
   rows: FinanceRow[];
   pagination: { page: number; limit: number; total: number; totalPages: number };
 }> {
   const where = buildFinanceWhere(filters.view, filters);
   const parts = queryParts(filters.view);
-  const offset = (filters.page - 1) * filters.limit;
+  const read = buildFinanceReadQuery(filters.view, filters, {
+    page: filters.page,
+    limit: filters.limit,
+  });
 
   const [countRows, rows] = await Promise.all([
     query<{ count: number | string }>(
       `SELECT COUNT(*)::int AS count ${parts.from} ${where.sql}`,
       [...where.params],
     ),
-    query<FinanceRow>(
-      `${parts.select} ${parts.from} ${where.sql} ORDER BY ${FINANCE_ORDER_BY[filters.view]} LIMIT $${where.params.length + 1} OFFSET $${where.params.length + 2}`,
-      [...where.params, filters.limit, offset],
-    ),
+    query<FinanceRow>(read.sql, read.params),
   ]);
 
   const total = Number(countRows[0]?.count ?? 0);

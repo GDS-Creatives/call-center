@@ -1,4 +1,5 @@
 import { query } from "@/server/db";
+import type { PoolClient } from "pg";
 
 export interface WebhookEventReadFilters {
   agent_id?: string;
@@ -84,24 +85,48 @@ const WEBHOOK_EVENT_READ_SELECT = `
          ag.name AS agency_name, ag.display_code AS agency_code
 `;
 
+/**
+ * The exact SQL the webhook list sends — exported so the live gate can run
+ * the SHIPPING string on the same connection its fixture rows were written on
+ * (an uncommitted fixture is invisible to the pooled reader) and prove the
+ * canonical total order on the real database. `webhookEvents.findMany` USES
+ * these builders; there is no second copy to drift away from them.
+ */
+export function buildWebhookEventCountQuery(filters: WebhookEventReadFilters): {
+  sql: string;
+  params: unknown[];
+} {
+  const where = buildWebhookEventWhere(filters);
+  return {
+    sql: `SELECT COUNT(*)::int AS count ${WEBHOOK_EVENT_READ_FROM} ${where.sql}`,
+    params: [...where.params],
+  };
+}
+
+export function buildWebhookEventReadQuery(
+  filters: WebhookEventReadFilters,
+  pagination: { page: number; limit: number },
+): { sql: string; params: unknown[] } {
+  const where = buildWebhookEventWhere(filters);
+  const offset = (pagination.page - 1) * pagination.limit;
+  return {
+    sql: `${WEBHOOK_EVENT_READ_SELECT} ${WEBHOOK_EVENT_READ_FROM} ${where.sql}
+         ORDER BY w.created_at DESC, w.id DESC
+         LIMIT $${where.params.length + 1} OFFSET $${where.params.length + 2}`,
+    params: [...where.params, pagination.limit, offset],
+  };
+}
+
 export const webhookEvents = {
   async findMany(
     filters: WebhookEventReadFilters,
     pagination: { page: number; limit: number },
   ): Promise<{ rows: WebhookEventReadRow[]; total: number }> {
-    const where = buildWebhookEventWhere(filters);
-    const offset = (pagination.page - 1) * pagination.limit;
+    const count = buildWebhookEventCountQuery(filters);
+    const page = buildWebhookEventReadQuery(filters, pagination);
     const [countRows, rows] = await Promise.all([
-      query<{ count: number | string }>(
-        `SELECT COUNT(*)::int AS count ${WEBHOOK_EVENT_READ_FROM} ${where.sql}`,
-        [...where.params],
-      ),
-      query<WebhookEventReadRow>(
-        `${WEBHOOK_EVENT_READ_SELECT} ${WEBHOOK_EVENT_READ_FROM} ${where.sql}
-         ORDER BY w.created_at DESC, w.id DESC
-         LIMIT $${where.params.length + 1} OFFSET $${where.params.length + 2}`,
-        [...where.params, pagination.limit, offset],
-      ),
+      query<{ count: number | string }>(count.sql, count.params),
+      query<WebhookEventReadRow>(page.sql, page.params),
     ]);
 
     return { rows, total: Number(countRows[0]?.count ?? 0) };
@@ -119,3 +144,49 @@ export const webhookEvents = {
     );
   },
 };
+
+/* ------------------------------------------------------------------------- */
+/* Agent 360 — repository-owned webhook error groups (Phase E4 §4.6)         */
+/* ------------------------------------------------------------------------- */
+
+export interface WebhookErrorGroupRow {
+  source: string;
+  error_count: number;
+  errors: Array<{ id: string; occurred_at: string }>;
+}
+
+/**
+ * Error deliveries grouped by provider `source` for ONE agent and window.
+ *
+ * Reuses the repository's canonical FROM and where-builder, and the error
+ * rows are scoped by `w.agent_id` (a row without an agent id never appears in
+ * an agent's tab and is never guessed into scope). Only `status = 'error'`
+ * rows are requested — `ok`, `ignored` and `duplicate` do not count.
+ */
+export async function findErrorGroupsForAgent(
+  agentId: string,
+  window: { from: string; to: string },
+  client?: PoolClient,
+): Promise<WebhookErrorGroupRow[]> {
+  const where = buildWebhookEventWhere({
+    agent_id: agentId,
+    type: "error",
+    from: window.from,
+    to: window.to,
+  });
+  const sql = `
+    SELECT w.source,
+           COUNT(*)::int AS error_count,
+           jsonb_agg(
+             jsonb_build_object(
+               'id', w.id::text,
+               'occurred_at', to_char(w.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+             )
+             ORDER BY w.created_at DESC, w.id DESC
+           ) AS errors
+      ${WEBHOOK_EVENT_READ_FROM}
+      ${where.sql}
+     GROUP BY w.source
+     ORDER BY w.source ASC`;
+  return query<WebhookErrorGroupRow>(sql, where.params, client);
+}

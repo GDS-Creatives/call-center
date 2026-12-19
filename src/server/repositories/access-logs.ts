@@ -1,6 +1,7 @@
 import { accessLogPool } from "@/server/access-log-db";
 import { query } from "@/server/db";
 import type { AccessEvent } from "@/server/services/access-log";
+import type { PoolClient } from "pg";
 
 export interface AccessLogRow {
   id: string;
@@ -151,6 +152,18 @@ export interface AccessLogWhere {
 export const ACCESS_LOG_RESOLVED_AGENCY_SQL =
   "COALESCE(l.agency_id, m.agency_id, am.agency_id, au.agency_id)";
 
+/**
+ * THE canonical RESOLVED AGENT identity for an access-evidence row.
+ *
+ * The writer never invents an agent id, so the actor is resolved from the
+ * recorded membership first, then the recorded user, with the same
+ * ambiguity-safe LATERAL branches as the canonical read path. The filter, the
+ * read projection and the Agent 360 risk projections all use this exact
+ * string, so they cannot drift apart.
+ */
+export const ACCESS_LOG_RESOLVED_AGENT_SQL =
+  "COALESCE(am.id, au.id, l.agent_id::text)";
+
 export function buildAccessLogWhere(filters: AccessLogReadFilters): AccessLogWhere {
   const conditions: string[] = [];
   const params: unknown[] = [];
@@ -168,7 +181,7 @@ export function buildAccessLogWhere(filters: AccessLogReadFilters): AccessLogWhe
   // disagree.
   if (filters.agent_id) {
     conditions.push(
-      `(COALESCE(am.id, au.id, l.agent_id::text) = ${bind(filters.agent_id)})`,
+      `(${ACCESS_LOG_RESOLVED_AGENT_SQL} = ${bind(filters.agent_id)})`,
     );
   }
   if (filters.agency_id) {
@@ -251,7 +264,7 @@ const ACCESS_LOG_READ_FROM = `
 
 const ACCESS_LOG_READ_SELECT = `
   SELECT l.id::text, l.created_at, l.user_id, l.membership_id::text,
-         COALESCE(am.id, au.id, l.agent_id::text) AS agent_id,
+         ${ACCESS_LOG_RESOLVED_AGENT_SQL} AS agent_id,
          ${ACCESS_LOG_RESOLVED_AGENCY_SQL}::text AS agency_id,
          l.session_id, l.event,
          l.method, l.path, l.status, l.duration_ms,
@@ -331,3 +344,150 @@ export const accessLogs = {
     return query<AccessLogReadRow>(page.sql, page.params);
   },
 };
+
+/* ------------------------------------------------------------------------- */
+/* Agent 360 — narrow, repository-owned risk projections (Phase E4 §4.6)     */
+/* ------------------------------------------------------------------------- */
+
+export interface AccessLoginObservationRow {
+  id: string;
+  created_at: string | Date;
+  ip: string | null;
+}
+
+export interface AccessFingerprintGroupRow {
+  fingerprint: string;
+  agent_ids: string[];
+  last_seen_at: string | Date;
+}
+
+/**
+ * Distinct IPs used by successful logins for the RESOLVED agent strictly
+ * BEFORE the lookback window. This is the retained-evidence baseline for the
+ * new-IP rule: it is NOT limited to the lookback itself, and it reuses the
+ * canonical LATERAL actor resolution + where-builder.
+ */
+export async function findPriorLoginIpsForAgent(
+  agentId: string,
+  before: string,
+  client?: PoolClient,
+): Promise<string[]> {
+  const where = buildAccessLogWhere({
+    agent_id: agentId,
+    type: "login_success",
+  });
+  const params = [...where.params, before];
+  const extra = [
+    `l.created_at < $${params.length}`,
+    "l.ip IS NOT NULL",
+  ].join(" AND ");
+  const clause = where.sql ? `${where.sql} AND ${extra}` : `WHERE ${extra}`;
+  const rows = await query<{ ip: string }>(
+    `SELECT DISTINCT l.ip::text AS ip
+       ${ACCESS_LOG_READ_FROM}
+       ${clause}
+      ORDER BY l.ip::text ASC`,
+    params,
+    client,
+  );
+  return rows.map((row) => row.ip);
+}
+
+/** Successful-login rows for the RESOLVED agent inside one window. */
+export async function findLoginSuccessesForAgent(
+  agentId: string,
+  window: { from: string; to: string },
+  client?: PoolClient,
+): Promise<AccessLoginObservationRow[]> {
+  const where = buildAccessLogWhere({
+    agent_id: agentId,
+    type: "login_success",
+    from: window.from,
+    to: window.to,
+  });
+  return query<AccessLoginObservationRow>(
+    `SELECT l.id::text AS id, l.created_at, l.ip::text AS ip
+       ${ACCESS_LOG_READ_FROM}
+       ${where.sql}
+      ORDER BY l.created_at ASC, l.id ASC`,
+    where.params,
+    client,
+  );
+}
+
+/**
+ * Same-IP failed-login rows for the candidate success IPs.
+ *
+ * `login_failure` rows are NOT identity-attributed: the auth writer refuses to
+ * guess an actor from a submitted email. The correlation is therefore by the
+ * recorded IP only, exactly as the authentication-burst rule states.
+ */
+export async function findLoginFailuresForIps(
+  ips: string[],
+  window: { from: string; to: string },
+  client?: PoolClient,
+): Promise<AccessLoginObservationRow[]> {
+  if (ips.length === 0) return [];
+  return query<AccessLoginObservationRow>(
+    `SELECT l.id::text AS id, l.created_at, l.ip::text AS ip
+       FROM app.access_logs l
+      WHERE l.event = 'login_failure'
+        AND l.ip IS NOT NULL
+        AND l.ip::text = ANY($1::text[])
+        AND l.created_at >= $2
+        AND l.created_at <= $3
+      ORDER BY l.created_at ASC, l.id ASC`,
+    [ips, window.from, window.to],
+    client,
+  );
+}
+
+/**
+ * Fingerprint-to-resolved-agent groups for the lookback.
+ *
+ * Finds the fingerprints the target agent used in the window, then lists
+ * every DISTINCT resolved agent that used the same non-null fingerprint in
+ * the same window. The actor resolution is the canonical LATERAL expression,
+ * so a row the resolver cannot attribute (ambiguous owner) is not guessed
+ * into a group.
+ */
+export async function findFingerprintGroupsForAgent(
+  agentId: string,
+  window: { from: string; to: string },
+  client?: PoolClient,
+): Promise<AccessFingerprintGroupRow[]> {
+  const where = buildAccessLogWhere({
+    agent_id: agentId,
+    from: window.from,
+    to: window.to,
+  });
+  const params = [...where.params, window.from, window.to];
+  const fromIndex = params.length - 1;
+  const toIndex = params.length;
+  const sql = `
+    WITH target_fingerprints AS (
+      SELECT DISTINCT l.device_fingerprint AS fingerprint
+        ${ACCESS_LOG_READ_FROM}
+        ${where.sql}
+        AND l.device_fingerprint IS NOT NULL
+    ),
+    members AS (
+      SELECT l.device_fingerprint AS fingerprint,
+             ${ACCESS_LOG_RESOLVED_AGENT_SQL} AS resolved_agent_id,
+             MAX(l.created_at) AS last_seen_at
+        ${ACCESS_LOG_READ_FROM}
+       WHERE l.device_fingerprint IS NOT NULL
+         AND l.created_at >= $${fromIndex}
+         AND l.created_at <= $${toIndex}
+         AND ${ACCESS_LOG_RESOLVED_AGENT_SQL} IS NOT NULL
+       GROUP BY l.device_fingerprint, ${ACCESS_LOG_RESOLVED_AGENT_SQL}
+    )
+    SELECT m.fingerprint,
+           array_agg(DISTINCT m.resolved_agent_id ORDER BY m.resolved_agent_id) AS agent_ids,
+           MAX(m.last_seen_at) AS last_seen_at
+      FROM members m
+      JOIN target_fingerprints tf ON tf.fingerprint = m.fingerprint
+     GROUP BY m.fingerprint
+     ORDER BY m.fingerprint ASC`;
+  return query<AccessFingerprintGroupRow>(sql, params, client);
+}

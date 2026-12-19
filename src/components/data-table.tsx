@@ -19,9 +19,10 @@ interface DataTableProps<T> {
   totalPages: number;
   total: number;
   onPageChange: (page: number) => void;
-  sortBy: string;
-  order: "asc" | "desc";
-  onSort: (field: string) => void;
+  /** Sorting is opt-in: a column is clickable only when `col.sortable` is true. */
+  sortBy?: string;
+  order?: "asc" | "desc";
+  onSort?: (field: string) => void;
   skeletonRows?: number;
 }
 
@@ -35,7 +36,8 @@ const rowSkeleton = (cols: number, key: number) => (
 
 export default function DataTable<T extends { id: string }>({
   columns, data, loading, emptyMessage = "No data found.",
-  page, totalPages, total, onPageChange, sortBy, order, onSort, skeletonRows = 6,
+  page, totalPages, total, onPageChange,
+  sortBy = "", order = "desc", onSort = () => undefined, skeletonRows = 6,
 }: DataTableProps<T>) {
   if (loading) {
     return (
