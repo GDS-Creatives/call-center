@@ -76,6 +76,8 @@ async function probeMarkers(pool) {
     ["0093", tables.has("fee_consent_events") && funcs.has("fee_consent_events_append_only") && funcs.has("fee_consent_events_no_truncate")],
     // Phase G1 — the Didit identity-verification verdict record (0083, applied out of order after 0097).
     ["0083", tables.has("identity_verifications") && policies.has("app.identity_verifications.agency_isolation") && indexes.has("identity_verifications_agent_created_idx") && indexes.has("identity_verifications_status_idx")],
+    // Phase E5 — the log retention/purge functions.
+    ["0098", funcs.has("purge_access_logs_before") && funcs.has("purge_webhook_events_before")],
   ];
 
   return Object.fromEntries(markers);

@@ -20,6 +20,7 @@ import AccessPanel from "./access-panel";
 import CallsPanel from "./calls-panel";
 import LogFilterBar from "./log-filter-bar";
 import PaymentsPanel from "./payments-panel";
+import StoragePanel from "./storage-panel";
 import WebhooksPanel from "./webhooks-panel";
 
 export const LOG_TAB_LABELS: Record<LogTab, string> = {
@@ -230,6 +231,8 @@ export default function LogsDashboard({ typeOptions }: LogsDashboardProps) {
           {shouldMountLogsPanel(visited, "calls") ? <CallsPanel filters={filters} /> : null}
         </div>
       </div>
+
+      <StoragePanel />
     </div>
   );
 }

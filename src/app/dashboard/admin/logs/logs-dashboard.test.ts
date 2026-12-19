@@ -21,6 +21,7 @@ vi.mock("./access-panel", () => ({ default: () => "access-panel-marker" }));
 vi.mock("./webhooks-panel", () => ({ default: () => "webhooks-panel-marker" }));
 vi.mock("./payments-panel", () => ({ default: () => "payments-panel-marker" }));
 vi.mock("./calls-panel", () => ({ default: () => "calls-panel-marker" }));
+vi.mock("./storage-panel", () => ({ default: () => "storage-panel-marker" }));
 
 import LogsDashboard, {
   focusLogsTab,
@@ -59,6 +60,8 @@ describe("Admin Logs tab host", () => {
     expect(html).toContain('id="payments-tab"');
     expect(html).toContain('id="calls-tab"');
     expect(html.match(/aria-selected="true"/g)).toHaveLength(1);
+    // The storage surface sits beside the four tabs, always mounted.
+    expect(html).toContain("storage-panel-marker");
   });
 
   it("keeps one shared filter bar and mounts only a visited panel", () => {

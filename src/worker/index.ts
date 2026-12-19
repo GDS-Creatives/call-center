@@ -8,6 +8,7 @@ import { expireStaleRtbReservations } from "@/server/services/retreaver-rtb";
 import { runCallMaintenance } from "@/server/services/call-cleanup";
 import { generateMonthlyFees, generateWeeklyInvoices } from "@/server/services/agent-fees";
 import { purgeExpiredRecordings } from "@/server/services/recording-purge";
+import { runLogMaintenance } from "@/server/services/log-maintenance";
 import { storeRecording, type StoreRecordingInput } from "@/server/services/recording-store";
 import { attachBossErrorGuard } from "@/server/services/boss";
 import { ensureBufferCharge, sweepPendingBufferCalls } from "@/server/services/buffer-charge";
@@ -54,6 +55,7 @@ async function main() {
     "generate-agent-fees",
     "generate-weekly-invoices",
     "purge-expired-recordings",
+    "logs-maintenance",
     BUFFER_CHARGE_QUEUE,
     "sweep-buffer-charges",
     "sweep-funding-locks",
@@ -82,6 +84,15 @@ async function main() {
   await boss.schedule("generate-weekly-invoices", "0 0 * * 1");
   // Recording retention: daily sweep of expired purge_at rows.
   await boss.schedule("purge-expired-recordings", "0 2 * * *");
+
+  // Phase E5: daily log-evidence maintenance. Creates the missing monthly
+  // partitions for app.access_logs and app.webhook_events (a few months
+  // ahead, with the per-partition TRUNCATE guard), drops the partitions
+  // entirely older than the retention window, purges the boundary partition
+  // through the migration-0098 SECURITY DEFINER function, and emits the 70%
+  // storage-budget alert into app.outbox. Every step is idempotent and the
+  // service serialises overlapping runs with an advisory lock.
+  await boss.schedule("logs-maintenance", "30 2 * * *");
 
   // D8: the daily funding sweep. It writes ONLY the day-10 warning, the
   // day-14 lock notice and the unlock notice into app.outbox — each with a
@@ -289,6 +300,33 @@ async function main() {
         console.info(JSON.stringify({ event: "recordings_purged", jobId: job.id, purged }));
       } catch (error) {
         console.error(JSON.stringify({ event: "recordings_purge_failed", jobId: job.id, error: String(error) }));
+      }
+    }
+  });
+
+  await boss.work("logs-maintenance", { localConcurrency: 1 }, async (jobs) => {
+    for (const job of jobs) {
+      try {
+        const result = await runLogMaintenance();
+        if (result.skipped) {
+          console.info(JSON.stringify({ event: "logs_maintenance_skipped", jobId: job.id }));
+          continue;
+        }
+        console.info(JSON.stringify({
+          event: "logs_maintenance_completed",
+          jobId: job.id,
+          retention_days: result.retention_days,
+          cutoff: result.cutoff,
+          created: result.created.length,
+          guarded: result.guarded.length,
+          dropped: result.dropped.length,
+          purged: result.purged,
+          storage_percentage: result.storage?.percentage ?? null,
+          storage_alert: result.alert_sent,
+        }));
+      } catch (error) {
+        // Scheduled reconciliation: don't retry the job itself — the next daily tick re-runs it.
+        console.error(JSON.stringify({ event: "logs_maintenance_failed", jobId: job.id, error: String(error) }));
       }
     }
   });
