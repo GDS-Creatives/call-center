@@ -123,6 +123,62 @@ const CALLS_FILTERED_SELECT = `
   LEFT JOIN "user" u2 ON u2.id = a.user_id
 `;
 
+/**
+ * The exact SQL the Calls Hub list/export sends.
+ *
+ * It is exported so the live gate can assert the SHIPPING string — not a
+ * re-implementation of it and not a helper's output — carries the `id`
+ * tiebreaker that makes the order total. A mocked vitest suite can only prove
+ * a helper was called; only this string (the one the repository really sends)
+ * can prove the ORDER BY is right.
+ *
+ * The repository USES this builder — there is no second copy of the SQL to
+ * drift away from it.
+ */
+export function buildCallsListSql(params: FindManyFilteredParams = {}): {
+  sql: string;
+  values: unknown[];
+} {
+  const page = params.pagination?.page ?? 1;
+  const limit = params.pagination?.limit ?? 25;
+  const offset = (page - 1) * limit;
+  const scope = params.scope ?? { viewer: "admin" as const };
+  const filters = params.filters ?? {};
+  const { clauses, values } = buildCallFilterSql(filters, scope);
+  const where = clauses.join(" AND ");
+  // The sort column is unqualified inside the `limited` CTE (it selects the
+  // joined relation's columns) and prefixed with `limited.` in the outer
+  // query (where `c` is no longer in scope).
+  const orderBy = safeCallOrderBy(params.sortBy, params.order);
+  const outerOrderBy = safeCallOrderBy(params.sortBy, params.order, "limited");
+
+  let limitClause: string;
+  const queryValues = [...values];
+  if (params.literalLimit !== undefined) {
+    const literalLimit = Math.max(1, Math.min(5000, Math.trunc(params.literalLimit)));
+    limitClause = `LIMIT ${literalLimit}`;
+  } else {
+    queryValues.push(limit, offset);
+    limitClause = `LIMIT $${queryValues.length - 1} OFFSET $${queryValues.length}`;
+  }
+
+  const sql = `WITH filtered AS (
+         ${CALLS_FILTERED_SELECT}
+         WHERE ${where}
+       ),
+       limited AS (
+         SELECT * FROM filtered
+         ORDER BY ${orderBy}
+         ${limitClause}
+       )
+       SELECT limited.*, totals.total_count
+         FROM (SELECT COUNT(*)::int AS total_count FROM filtered) totals
+         LEFT JOIN limited ON TRUE
+        ORDER BY ${outerOrderBy}`;
+
+  return { sql, values: queryValues };
+}
+
 export class CallRepository extends BaseRepository<CallRow> {
   protected schema = "app";
   protected table = "calls";
@@ -236,43 +292,9 @@ export class CallRepository extends BaseRepository<CallRow> {
   async findManyFiltered(params: FindManyFilteredParams = {}): Promise<{ rows: CallListRow[]; pagination: PaginationResult }> {
     const page = params.pagination?.page ?? 1;
     const limit = params.pagination?.limit ?? 25;
-    const offset = (page - 1) * limit;
-    const scope = params.scope ?? { viewer: "admin" as const };
-    const filters = params.filters ?? {};
-    const { clauses, values } = buildCallFilterSql(filters, scope);
-    const where = clauses.join(" AND ");
-    // The sort column is unqualified inside the `limited` CTE (it selects the
-    // joined relation's columns) and prefixed with `limited.` in the outer
-    // query (where `c` is no longer in scope).
-    const orderBy = safeCallOrderBy(params.sortBy, params.order);
-    const outerOrderBy = safeCallOrderBy(params.sortBy, params.order, "limited");
+    const { sql, values: queryValues } = buildCallsListSql(params);
 
-    let limitClause: string;
-    const queryValues = [...values];
-    if (params.literalLimit !== undefined) {
-      const literalLimit = Math.max(1, Math.min(5000, Math.trunc(params.literalLimit)));
-      limitClause = `LIMIT ${literalLimit}`;
-    } else {
-      queryValues.push(limit, offset);
-      limitClause = `LIMIT $${queryValues.length - 1} OFFSET $${queryValues.length}`;
-    }
-
-    const rows = await query<CallListRow & { total_count: number }>(
-      `WITH filtered AS (
-         ${CALLS_FILTERED_SELECT}
-         WHERE ${where}
-       ),
-       limited AS (
-         SELECT * FROM filtered
-         ORDER BY ${orderBy}
-         ${limitClause}
-       )
-       SELECT limited.*, totals.total_count
-         FROM (SELECT COUNT(*)::int AS total_count FROM filtered) totals
-         LEFT JOIN limited ON TRUE
-        ORDER BY ${outerOrderBy}`,
-      queryValues,
-    );
+    const rows = await query<CallListRow & { total_count: number }>(sql, queryValues);
 
     const total = Number(rows[0]?.total_count ?? 0);
     return {

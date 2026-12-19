@@ -135,6 +135,22 @@ export interface AccessLogWhere {
   params: unknown[];
 }
 
+/**
+ * THE canonical account (agency) identity for an access-evidence row.
+ *
+ * A recorded agency is authoritative. When it is absent, the account is
+ * resolved from the evidence the row actually carries: first the recorded
+ * membership, then the membership-owned agent, then the login-evidence user
+ * fallback. The LATERAL branches are ambiguity-safe, so this expression is
+ * NULL when they cannot resolve exactly one account.
+ *
+ * The filter, projection and agency join all use this exact string. The
+ * account shown on a row and the account used by the shared Account filter
+ * therefore cannot drift apart.
+ */
+export const ACCESS_LOG_RESOLVED_AGENCY_SQL =
+  "COALESCE(l.agency_id, m.agency_id, am.agency_id, au.agency_id)";
+
 export function buildAccessLogWhere(filters: AccessLogReadFilters): AccessLogWhere {
   const conditions: string[] = [];
   const params: unknown[] = [];
@@ -155,7 +171,9 @@ export function buildAccessLogWhere(filters: AccessLogReadFilters): AccessLogWhe
       `(COALESCE(am.id, au.id, l.agent_id::text) = ${bind(filters.agent_id)})`,
     );
   }
-  if (filters.agency_id) conditions.push(`l.agency_id = ${bind(filters.agency_id)}`);
+  if (filters.agency_id) {
+    conditions.push(`${ACCESS_LOG_RESOLVED_AGENCY_SQL} = ${bind(filters.agency_id)}`);
+  }
   if (filters.from) conditions.push(`l.created_at >= ${bind(filters.from)}`);
   if (filters.to) conditions.push(`l.created_at <= ${bind(filters.to)}`);
   if (filters.ip) conditions.push(`l.ip = ${bind(filters.ip)}::inet`);
@@ -194,7 +212,8 @@ const ACCESS_LOG_READ_FROM = `
   LEFT JOIN LATERAL (
     SELECT min(a.id::text) AS id,
            min(a.display_code) AS display_code,
-           min(a.user_id::text) AS user_id
+           min(a.user_id::text) AS user_id,
+           min(a.agency_id::text)::uuid AS agency_id
       FROM app.agents a
      WHERE a.membership_id = l.membership_id
      HAVING count(*) = 1
@@ -202,13 +221,21 @@ const ACCESS_LOG_READ_FROM = `
   LEFT JOIN LATERAL (
     SELECT min(c.id) AS id,
            min(c.display_code) AS display_code,
-           min(c.user_id) AS user_id
+           min(c.user_id) AS user_id,
+           min(c.agency_id)::uuid AS agency_id
       FROM (
-        SELECT a.id::text AS id, a.display_code, a.user_id::text AS user_id
+        SELECT a.id::text AS id,
+               a.display_code,
+               a.user_id::text AS user_id,
+               COALESCE(m2.agency_id::text, a.agency_id::text) AS agency_id
           FROM app.agents a
+          LEFT JOIN app.memberships m2 ON m2.id = a.membership_id
          WHERE a.user_id::text = l.user_id
         UNION
-        SELECT a.id::text AS id, a.display_code, a.user_id::text AS user_id
+        SELECT a.id::text AS id,
+               a.display_code,
+               a.user_id::text AS user_id,
+               COALESCE(m2.agency_id::text, a.agency_id::text) AS agency_id
           FROM app.agents a
           JOIN app.memberships m2 ON m2.id = a.membership_id
          WHERE m2.user_id::text = l.user_id
@@ -219,13 +246,14 @@ const ACCESS_LOG_READ_FROM = `
   LEFT JOIN app.memberships m ON m.id = l.membership_id
   LEFT JOIN "user" u
     ON u.id::text = COALESCE(m.user_id::text, am.user_id, au.user_id, l.user_id)
-  LEFT JOIN app.agencies ag ON ag.id = l.agency_id
+  LEFT JOIN app.agencies ag ON ag.id = ${ACCESS_LOG_RESOLVED_AGENCY_SQL}
 `;
 
 const ACCESS_LOG_READ_SELECT = `
   SELECT l.id::text, l.created_at, l.user_id, l.membership_id::text,
          COALESCE(am.id, au.id, l.agent_id::text) AS agent_id,
-         l.agency_id::text, l.session_id, l.event,
+         ${ACCESS_LOG_RESOLVED_AGENCY_SQL}::text AS agency_id,
+         l.session_id, l.event,
          l.method, l.path, l.status, l.duration_ms,
          l.ip::text AS ip, l.ip_source, l.ip_trusted,
          l.user_agent, l.device_fingerprint, l.request_id,

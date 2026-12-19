@@ -82,14 +82,18 @@ describe("clientIp", () => {
     });
   });
 
-  it("treats a non-IP proxy value as unknown", () => {
+  it("treats an invalid configured proxy value as unknown and untrusted", () => {
     process.env.TRUSTED_PROXY_HEADER = "x-forwarded-for";
     const req = new Request("http://localhost", {
       headers: { "x-forwarded-for": "admin.example.com:443" },
     });
 
     expect(clientIp(req)).toBe("unknown");
-    expect(clientIpDetails(req)).toMatchObject({ ip: "unknown", source: "x-forwarded-for" });
+    expect(clientIpDetails(req)).toEqual({
+      ip: "unknown",
+      source: "x-forwarded-for",
+      trusted: false,
+    });
   });
 
   it("falls through an empty x-forwarded-for to the trusted x-real-ip candidate", () => {

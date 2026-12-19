@@ -1,7 +1,7 @@
 # PLAN — Phase E: Logs & Agent 360
 
 **Date:** 16 December 2026
-**Status:** 🟡 **E1 and E2 implemented, applied to the live database, and reviewed (2026-12-17)** — migration 0081 (`access_logs`) written and applied (and later corrected to add the partition-level TRUNCATE guard), the internal writer and its call sites landed, and the unauthenticated public route deleted. E1's independent review returned FAIL with **2 MAJOR + 3 MINOR + 1 NIT**; all are now closed (see §13). Migration **0082** (`webhook_events` + `webhook_event_keys`) written and applied, the evidence writer landed, and Stripe + Retreaver + the Retreaver ping instrumented. E2's independent review returned FAIL with **4 MAJOR + 4 MINOR + 1 NIT**; the fix round is complete and all are closed (see §15). The E2 live gate is **64/64 PASS** against the real database, exercising the **real writer**. E3–E5 not started.
+**Status:** 🟡 **E1–E3 shipped, applied to the live database, and reviewed** — E3's admin log centre and both E3 review-fix rounds are closed at source (the `verify:admin-logs` live gate is **31/31 PASS**). **E4–E5 remain.**
 **Live queue:** `docs/WORKPLAN.md` → "Phase E" (E1–E5).
 **Master spec:** `docs/plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md` §F5 (logs + Agent 360).
 **Depends on:** migrations **0081** (`access_logs`) and **0082** (`webhook_events`) — both are now written and applied; **0083** stays reserved for Phase G.

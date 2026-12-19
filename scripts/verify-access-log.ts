@@ -28,9 +28,24 @@
  * pool-saturation proof, which is deliberately OUTSIDE any transaction (it
  * needs real connections and real time) and writes nothing.
  *
+ * THE ROLLBACK PROOF IS MARKER-BASED.
+ *
+ * The gate used to assert that `app.access_logs` was EMPTY after its
+ * rollback. That was only ever true on a database that had never served a
+ * request — and it broke the moment the real app wrote a single row of
+ * evidence. `app.access_logs` is APPEND-ONLY evidence: a genuine request
+ * (a login attempt, an API call, a browser navigation) legitimately leaves a
+ * row behind forever, and it can never be deleted. Asserting "the table is
+ * empty" therefore fails on a healthy, busy database and proves nothing.
+ *
+ * So the gate tags its own row with a per-run marker and asserts that
+ * **its** rows are gone after the rollback. The pre-existing evidence in the
+ * table is left alone and reported informationally.
+ *
  * Usage: npm run verify:access-log
  */
 import "dotenv/config";
+import { randomUUID } from "node:crypto";
 import { pool as productPool } from "../src/server/db";
 import { accessLogPool, closeAccessLogPool } from "../src/server/access-log-db";
 
@@ -165,13 +180,17 @@ async function main() {
     // -----------------------------------------------------------------------
     section("the write and the guards");
     // -----------------------------------------------------------------------
+    // Every row this gate writes carries the per-run marker, so the rollback
+    // proof can find ITS OWN rows and only its own rows.
+    const marker = `verify-access-log-${randomUUID()}`;
     const inserted = await client.query(
       `INSERT INTO app.access_logs
          (user_id, membership_id, agency_id, event, method, path, status, duration_ms,
           ip, ip_source, ip_trusted, user_agent, device_fingerprint, request_id)
        VALUES ('user-1', null, null, 'login_success', 'POST', '/api/auth/sign-in/email', 200, 42,
-               '203.0.113.9'::inet, 'x-forwarded-for', true, 'Mozilla/5.0', 'abc123', 'req-1')
+               '203.0.113.9'::inet, 'x-forwarded-for', true, 'Mozilla/5.0', 'abc123', $1)
        RETURNING id::text, created_at, ip, ip_trusted`,
+      [marker],
     );
     check("a row can be written and the inet IP round-trips", inserted.rows.length === 1,
       JSON.stringify(inserted.rows[0]));
@@ -231,9 +250,24 @@ async function main() {
     );
 
     await client.query("ROLLBACK");
+    // The MARKER-BASED rollback proof: the gate's own row must be gone.
+    const ownRows = await client.query(
+      `SELECT count(*)::int AS n FROM app.access_logs WHERE request_id = $1`,
+      [marker],
+    );
+    check(
+      "the gate's OWN rows did not persist (the transaction was rolled back)",
+      ownRows.rows[0].n === 0,
+      `marker rows=${ownRows.rows[0].n}`,
+    );
+
+    // The pre-existing evidence in the table is NOT the gate's business: it is
+    // append-only evidence of real requests and can never be deleted. It is
+    // reported informationally, never asserted to be empty.
     const after = await client.query(`SELECT count(*)::int AS n FROM app.access_logs`);
-    check("no test rows persisted (the transaction was rolled back)", after.rows[0].n === 0,
-      `n=${after.rows[0].n}`);
+    console.log(
+      `  [info] app.access_logs holds ${after.rows[0].n} pre-existing evidence row(s) — untouched by this gate`,
+    );
 
     // -----------------------------------------------------------------------
     section("the POOL ISOLATION — a hung evidence write cannot starve the product");

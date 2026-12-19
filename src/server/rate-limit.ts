@@ -80,7 +80,7 @@ export interface ClientIpDetails {
   ip: string;
   /** The first non-empty candidate header, even when its value was ignored. */
   source: ClientIpSource;
-  /** True only when the configured trusted-proxy contract selected the source. */
+  /** True only when the configured trusted-proxy contract validated an address. */
   trusted: boolean;
 }
 
@@ -150,7 +150,11 @@ export function clientIpDetails(request: Request): ClientIpDetails {
 
   const value = candidate.value!;
   if (isIP(value) === 0) {
-    return { ip: "unknown", source: candidate.source, trusted: true };
+    // The configured header was selected, but it did not contain an address.
+    // Trust describes a VALIDATED address, never a header attempt, so an
+    // invalid value can never be persisted as trusted evidence with a NULL
+    // address. The source still records which header was attempted.
+    return { ip: "unknown", source: candidate.source, trusted: false };
   }
   return { ip: value, source: candidate.source, trusted: true };
 }

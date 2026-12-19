@@ -31,7 +31,14 @@ vi.mock("@/server/db", () => ({
   transaction: vi.fn(),
 }));
 
-import { appendAccessLog, accessLogs, buildAccessLogWhere } from "./access-logs";
+import {
+  ACCESS_LOG_RESOLVED_AGENCY_SQL,
+  appendAccessLog,
+  accessLogs,
+  buildAccessLogCountQuery,
+  buildAccessLogReadQuery,
+  buildAccessLogWhere,
+} from "./access-logs";
 import { ACCESS_LOG_POOL_LIMITS } from "@/server/access-log-db";
 
 beforeEach(() => {
@@ -160,6 +167,61 @@ describe("the access-evidence read path", () => {
     // The canonical owner rule: the membership owns the login, the agent's own
     // user is the fallback.
     expect(sql).toContain("COALESCE(m.user_id::text, am.user_id, au.user_id, l.user_id)");
+  });
+
+  it("uses ONE canonical resolved-agency expression in the filter, projection and agency join", () => {
+    const where = buildAccessLogWhere({ agency_id: "agency-1" });
+    const built = buildAccessLogReadQuery(
+      { agency_id: "agency-1" },
+      { page: 1, limit: 25 },
+    );
+
+    // The Account filter finds the SAME account the row projects. These are
+    // deliberately the same exported SQL string, so they cannot drift.
+    expect(where.sql).toBe(`WHERE ${ACCESS_LOG_RESOLVED_AGENCY_SQL} = $1`);
+    expect(where.params).toEqual(["agency-1"]);
+    expect(built.sql).toContain(
+      `${ACCESS_LOG_RESOLVED_AGENCY_SQL}::text AS agency_id`,
+    );
+    expect(built.sql).toContain(`ag.id = ${ACCESS_LOG_RESOLVED_AGENCY_SQL}`);
+
+    // One projection + one agency join + one WHERE predicate.
+    expect(built.sql.split(ACCESS_LOG_RESOLVED_AGENCY_SQL)).toHaveLength(4);
+
+    // The list count is the same filter over the same joins.
+    const count = buildAccessLogCountQuery({ agency_id: "agency-1" });
+    expect(count.sql).toContain(`${ACCESS_LOG_RESOLVED_AGENCY_SQL} = $1`);
+    expect(count.params).toEqual(["agency-1"]);
+  });
+
+  it("resolves a membership-owned row to its account while keeping the recorded account authoritative", () => {
+    const built = buildAccessLogReadQuery({}, { page: 1, limit: 25 });
+
+    // The recorded agency wins. Only when it is absent do the membership,
+    // membership-owned agent and login-user branches resolve the account.
+    expect(ACCESS_LOG_RESOLVED_AGENCY_SQL).toBe(
+      "COALESCE(l.agency_id, m.agency_id, am.agency_id, au.agency_id)",
+    );
+    expect(built.sql).toContain("a.membership_id = l.membership_id");
+    expect(built.sql).toContain("min(a.agency_id::text)::uuid AS agency_id");
+    expect(built.sql).toContain("LEFT JOIN app.memberships m ON m.id = l.membership_id");
+  });
+
+  it("resolves a login-only user row to its account", () => {
+    const built = buildAccessLogReadQuery({}, { page: 1, limit: 25 });
+
+    expect(built.sql).toContain("WHERE l.membership_id IS NULL");
+    expect(built.sql).toContain("m2.user_id::text = l.user_id");
+    expect(built.sql).toContain("min(c.agency_id)::uuid AS agency_id");
+  });
+
+  it("leaves an ambiguous membership or user resolution unattributed", () => {
+    const built = buildAccessLogReadQuery({}, { page: 1, limit: 25 });
+
+    // Both LATERAL branches use the same exactly-one guard as the agent
+    // resolution. More than one candidate produces no branch row, so both the
+    // agent and its account stay NULL instead of being guessed.
+    expect(built.sql.match(/HAVING count\(\*\) = 1/g)).toHaveLength(2);
   });
 
   it("projects the resolved agent id and name, not the raw nullable column", async () => {

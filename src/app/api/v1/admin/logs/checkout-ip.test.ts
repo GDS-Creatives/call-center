@@ -132,21 +132,41 @@ describe("checkout customer-IP capture", () => {
     }
   });
 
-  it("stores NULL rather than inventing an address when the resolver cannot trust one", async () => {
-    ipDetailsMock.mockReturnValue({ ip: "unknown", source: "unknown", trusted: false });
-    const response = await post(
+  it("never persists a NULL checkout address as trusted in any checkout route", async () => {
+    // An invalid configured proxy header still identifies the attempted
+    // source, but it produces no address and therefore cannot be trusted.
+    ipDetailsMock.mockReturnValue({
+      ip: "unknown",
+      source: "x-forwarded-for",
+      trusted: false,
+    });
+
+    const agency = await post(
       agencyCheckout,
       "http://x/api/v1/wallet/create-checkout",
       { amount_cents: 1000 },
     );
-
-    expect(response.status).toBe(200);
-    expect(paymentsCreateMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        ip_address: null,
-        ip_source: "unknown",
-        ip_trusted: false,
-      }),
+    const agent = await post(
+      agentCheckout,
+      "http://x/api/v1/wallet/agent/create-checkout",
+      { amount_cents: 2000 },
     );
+    const subscription = await post(
+      subscriptionCheckout,
+      "http://x/api/v1/agent-subscriptions/create-checkout",
+      { plan_id: "00000000-0000-4000-8000-000000000004" },
+    );
+
+    expect(agency.status).toBe(200);
+    expect(agent.status).toBe(200);
+    expect(subscription.status).toBe(200);
+    expect(paymentsCreateMock).toHaveBeenCalledTimes(3);
+    for (const call of paymentsCreateMock.mock.calls) {
+      expect(call[0]).toMatchObject({
+        ip_address: null,
+        ip_source: "x-forwarded-for",
+        ip_trusted: false,
+      });
+    }
   });
 });
