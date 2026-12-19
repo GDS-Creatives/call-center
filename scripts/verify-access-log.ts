@@ -202,7 +202,9 @@ async function main() {
     await client.query("SAVEPOINT vocab");
     try {
       await client.query(
-        `INSERT INTO app.access_logs (event, path) VALUES ('caller_supplied_event', '/x')`,
+        `INSERT INTO app.access_logs (event, path, request_id)
+         VALUES ('caller_supplied_event', '/x', $1)`,
+        [marker],
       );
     } catch (e) {
       badEvent = true;

@@ -208,7 +208,7 @@ export function evaluateGatePreconditions(
     failures.push({
       code: "LIVE_FUNDED_APPROVED_AGENT",
       message:
-        "The live database has no approved, non-deleted agent in an active agency with a positive wallet balance. Seed or verify one real funded agent before running this gate.",
+        "The live database has no approved, non-deleted agent in an active agency with at least 300 cents of wallet balance. The gate's fixtures charge 100 + 200 cents, so a smaller balance would starve them for reasons that are not a money bug. Seed or verify one real funded agent before running this gate.",
     });
   }
 
@@ -288,7 +288,7 @@ export const READ_FUNDED_APPROVED_AGENT = `
      AND ag.status = 'active'
      AND ag.deleted_at IS NULL
    GROUP BY a.id, a.agency_id, m.user_id, a.user_id
-  HAVING COALESCE(SUM(w.amount_cents), 0) > 0
+  HAVING COALESCE(SUM(w.amount_cents), 0) >= 300
    ORDER BY COALESCE(SUM(w.amount_cents), 0) DESC, a.created_at ASC
    LIMIT 1`;
 
@@ -1378,6 +1378,10 @@ async function runBindingGate(reporter: GateReporter): Promise<number> {
           fixtureRows.rows.length === 0,
           `marker rows=${fixtureRows.rows.length}`,
         );
+
+        // Explicit success value: the gate's exit code must never rely on
+        // `undefined` happening to be falsy.
+        return 0;
     },
   );
 }

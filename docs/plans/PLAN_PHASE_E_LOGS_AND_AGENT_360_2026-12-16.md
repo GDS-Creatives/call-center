@@ -1,7 +1,7 @@
 # PLAN — Phase E: Logs & Agent 360
 
 **Date:** 16 December 2026
-**Status:** 🟡 **E1–E3 shipped, applied to the live database, and reviewed** — E3's admin log centre and both E3 review-fix rounds are closed at source (the `verify:admin-logs` live gate is **31/31 PASS**). **E4–E5 remain.**
+**Status:** 🟡 **E1–E3 shipped, applied to the live database, and reviewed** — E3's admin log centre and both E3 review-fix rounds are closed at source (the `verify:admin-logs` live gate is **35/35 PASS** and is **marker-based**). **E4–E5 remain** — the E4 build plan is written at `docs/plans/PLAN_E4_AGENT_360_2026-12-18.md`.
 **Live queue:** `docs/WORKPLAN.md` → "Phase E" (E1–E5).
 **Master spec:** `docs/plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md` §F5 (logs + Agent 360).
 **Depends on:** migrations **0081** (`access_logs`) and **0082** (`webhook_events`) — both are now written and applied; **0083** stays reserved for Phase G.
@@ -503,15 +503,16 @@ E3 shipped on 2026-12-18. The independent review came back **FAIL — 3 MAJOR + 
 
 ### The new live gate
 
-`npm run verify:admin-logs` (**24 checks**) proves E3 against the real database. The Access path uses LATERAL joins and casts between TEXT and UUID columns, and a mocked vitest suite can only prove the **string** was assembled — only PostgreSQL can prove it accepts it. The gate therefore runs the **exact SQL the repository sends** (`buildAccessLogReadQuery` is exported for this) on the **same connection** its test rows were written on, inside **one rolled-back transaction**:
+`npm run verify:admin-logs` (**35 checks**) proves E3 against the real database. The Access path uses LATERAL joins and casts between TEXT and UUID columns, and a mocked vitest suite can only prove the **string** was assembled — only PostgreSQL can prove it accepts it. The gate therefore runs the **exact SQL the repository sends** (`buildAccessLogReadQuery` is exported for this) on the **same connection** its test rows were written on, inside **one rolled-back transaction**:
 
 - a row that records only the **membership** resolves to its agent;
 - a **login** row that records only the **user** resolves to the user's agent;
 - the agent filter matches the **resolved** agent, and an unrelated agent filter returns nothing;
-- the gate leaves **no** rows behind;
+- a row with **no recorded agency** resolves its account from the membership, the **login** row resolves its account from the user, and the Account filter **finds** them through the resolved account;
+- the gate's rollback proof is **marker-based** — its own rows carry a per-run marker and the gate proves **its own** rows are gone (the pre-existing append-only evidence is reported, never asserted empty);
 - the Calls projection drops every forbidden field and keeps what the tab shows;
-- two identical live list runs return the **same rows in the same order**, and the order carries the tiebreaker;
-- the Payments mode reaches the canonical finance query and is honoured (live → only live-mode, test → only test-mode, all → at least both).
+- the **shipping** Calls SQL carries the `id` tiebreaker in both the inner page query and the outer query, and **four controlled tied rows** (the same `started_at`, ids out of insertion order) come back strictly `id DESC` — two identical runs agree;
+- the Payments mode reaches the canonical finance query and is honoured (both datasets **populated**, live → only live-mode, test → only test-mode, all → **exactly** live + test, and the no-mode default behaves exactly like live).
 
 ---
 

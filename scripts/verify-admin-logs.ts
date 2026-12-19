@@ -207,6 +207,16 @@ try {
         `resolved=${resolved ?? "null"} expected=${membershipAgency}`,
       );
 
+      // The LOGIN row carries NO membership AND NO agency — its account can
+      // only come from the `au` (login-user) branch. A regression that nulled
+      // only `au.agency_id` would leave login evidence with no Account and
+      // outside the Account filter, so it is asserted separately.
+      check(
+        "the LOGIN row resolves its account from the user",
+        loginRow?.agency_id === membershipAgency,
+        `resolved=${loginRow?.agency_id ?? "null"} expected=${membershipAgency}`,
+      );
+
       const byAccount = buildAccessLogReadQuery(
         { agency_id: membershipAgency },
         { page: 1, limit: 50 },

@@ -23,6 +23,7 @@
  */
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
+import { FEE_CONSENT_POLICY_VERSION } from "@/domain/fee-consent";
 import { pool } from "@/server/db";
 import {
   INSERT_SELFTEST_MARKER_AUDIT,
@@ -38,10 +39,22 @@ import {
 const EXPECTED_CURRENT_REFUSAL = `=== verify:fee-autocharge precondition refusal ===
   - [FEE_CONSENT_POLICY_APPROVED] FEE_CONSENT_POLICY_APPROVED is false. The client must approve the final Privacy Policy (B1), publish it in the active CMS "privacy" section, set FEE_CONSENT_POLICY_APPROVED to true, and set FEE_CONSENT_POLICY_VERSION to that same published version.
   - [CMS_POLICY_ACTIVE] The live CMS "privacy" section is not active. The client must publish the approved Privacy Policy in the active CMS "privacy" section.
-  - [CMS_POLICY_VERSION_MATCH] The live CMS "privacy" section publishes no policy_version; it must exactly equal the server's FEE_CONSENT_POLICY_VERSION ("2026-12-15-draft").
+  - [CMS_POLICY_VERSION_MATCH] The live CMS "privacy" section publishes no policy_version; it must exactly equal the server's FEE_CONSENT_POLICY_VERSION ("${FEE_CONSENT_POLICY_VERSION}").
 Required action: resolve client ask B1 — approve the final Privacy Policy, publish that exact body and version in the active CMS "privacy" section, then set FEE_CONSENT_POLICY_APPROVED=true and FEE_CONSENT_POLICY_VERSION to that same published version.
 No database transaction was opened and no data was written.
 verify:fee-autocharge REFUSED: 3 precondition(s) unmet.`;
+
+/**
+ * A synthetic pre-B1 snapshot. The refusal SHAPE is asserted against this —
+ * never against today's live CMS state — so the selftest cannot go red when
+ * the client publishes the policy (which is exactly what B1 does).
+ */
+const SYNTHETIC_PRE_B1_SNAPSHOT = {
+  policyApproved: false,
+  serverPolicyVersion: FEE_CONSENT_POLICY_VERSION,
+  publication: { active: false, body: "draft body", publishedVersion: null },
+  fundedApprovedAgentAvailable: true,
+};
 
 async function main(): Promise<void> {
   const reporter = createGateReporter();
@@ -119,17 +132,27 @@ async function main(): Promise<void> {
       `mixed=${reporterProof.passed}/${reporterProof.failed} exit=${mixedExitCode} all-pass=${passingProof.passed}/${passingProof.failed} exit=${passingExitCode}`,
     );
 
-    reporter.section("The current live precondition refusal", 1);
+    reporter.section("The precondition refusal shape (synthetic pre-B1 snapshot)", 1);
+    const syntheticFailures = evaluateGatePreconditions(SYNTHETIC_PRE_B1_SNAPSHOT);
+    const syntheticRefusal = formatPreconditionRefusal(
+      SYNTHETIC_PRE_B1_SNAPSHOT,
+      syntheticFailures,
+    );
+    reporter.check(
+      "a pre-B1 snapshot produces the exact refusal shape (the 3 B1 codes, required action, no-write claim)",
+      syntheticFailures.map((failure) => failure.code).join(",") ===
+        "FEE_CONSENT_POLICY_APPROVED,CMS_POLICY_ACTIVE,CMS_POLICY_VERSION_MATCH" &&
+        syntheticRefusal === EXPECTED_CURRENT_REFUSAL,
+      `failures=${syntheticFailures.map((failure) => failure.code).join(",") || "none"}`,
+    );
+
+    // The live state is INFORMATIONAL ONLY. The harness works whatever the
+    // live preconditions report — after B1 is published this selftest must
+    // stay green, and the binding gate is the thing that then runs 42/42.
     const liveSnapshot = await readLivePreconditionSnapshot();
     const liveFailures = evaluateGatePreconditions(liveSnapshot);
-    const liveRefusal = formatPreconditionRefusal(liveSnapshot, liveFailures);
-    reporter.check(
-      "the current live B1 preconditions are unmet with the exact expected refusal shape",
-      liveFailures.length === 3 &&
-        liveFailures.map((failure) => failure.code).join(",") ===
-          "FEE_CONSENT_POLICY_APPROVED,CMS_POLICY_ACTIVE,CMS_POLICY_VERSION_MATCH" &&
-        liveRefusal === EXPECTED_CURRENT_REFUSAL,
-      `failures=${liveFailures.map((failure) => failure.code).join(",") || "none"}`,
+    console.log(
+      `  [info] the live preconditions currently report ${liveFailures.length} unmet: ${liveFailures.map((failure) => failure.code).join(",") || "none"}`,
     );
 
     reporter.section("Every gate SQL statement is syntax-checked with EXPLAIN", 1);

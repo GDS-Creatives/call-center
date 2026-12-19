@@ -127,10 +127,16 @@ export class AgentFeeRepository {
     );
   }
 
-  async setStatus(id: string, status: string, client?: PoolClient): Promise<AgentFeeRow | null> {
+  /**
+   * Waive a pending fee. Deliberately typed to `"waived"` ONLY: marking a fee
+   * `charged` without a ledger row is the old status-only defect and may only
+   * happen through the canonical writer's `markCharged()`, after an exact
+   * ledger debit exists in the same transaction.
+   */
+  async setStatus(id: string, status: "waived", client?: PoolClient): Promise<AgentFeeRow | null> {
     return queryOne<AgentFeeRow>(
       `UPDATE app.agent_fees
-       SET status = $2, charged_at = CASE WHEN $2 = 'charged' THEN now() ELSE charged_at END, updated_at = now()
+       SET status = $2, updated_at = now()
        WHERE id = $1 AND status = 'pending'
        RETURNING *`,
       [id, status],
