@@ -13,10 +13,10 @@
 
 Today was a **build, review and repair** day:
 
-1. **D6 slice 2 — the fee debit and the auto-charge sweep — was built** (26 files, +4,528 / −40), then the independent review came back **FAIL (2 MAJOR + 7 MINOR)**. Every finding was closed at source with regression tests, and the slice was committed (`346dc03`).
+1. **D6 slice 2 — the fee debit and the auto-charge sweep — was built** (26 files, +4,528 / −40), then the independent review came back **FAIL (2 MAJOR + 7 MINOR)**. Every finding was closed at source with regression tests, the slice was committed (`346dc03`), and the **re-review returned PASS** — with 2 MINOR + 5 NIT notes, also closed (`c2d98d5`).
 2. **The binding 42-check D6 live gate now exists** (`npm run verify:fee-autocharge`). It **refuses before opening any transaction** until client ask **B1** is resolved — it currently reports exactly **3 unmet preconditions** and writes nothing. Its harness is proven today by a selftest (**5/5**) that also `EXPLAIN`-checks all 23 gate statements.
-3. **E3's re-review came back FAIL (3 MAJOR + 1 MINOR + 1 NIT)** — the mandatory live gate was red and asserted the wrong rollback invariant, its Calls and Payments checks were vacuous, and the Access account filter dropped resolvable rows. All five are closed at source and committed (`4744ae9`).
-4. **Two live gates were red and both were the gate's fault** — `verify:access-log` (32/33) and `verify:admin-logs` (23/24) asserted `app.access_logs` was empty after rollback. It is append-only evidence and 20 genuine rows exist. Both are now **marker-based** and green (33/33 and 34/34).
+3. **E3's re-review came back FAIL (3 MAJOR + 1 MINOR + 1 NIT)** — the mandatory live gate was red and asserted the wrong rollback invariant, its Calls and Payments checks were vacuous, and the Access account filter dropped resolvable rows. All five were closed at source and committed (`4744ae9`); the **re-review then returned PASS WITH NOTES** (1 MINOR + 3 NIT, closed in `c2d98d5`).
+4. **Two live gates were red and both were the gate's fault** — `verify:access-log` (32/33) and `verify:admin-logs` (23/24) asserted `app.access_logs` was empty after rollback. It is append-only evidence and 20 genuine rows exist. Both are now **marker-based** and green (33/33 and 35/35).
 5. **The E4 (Agent 360) build plan landed** (858 lines, 14 sections) — including the **G1 identity seam** agreed yesterday.
 
 **No money moved today.** Not one cent. The ledger still holds **16 rows totalling 316,360 cents**; every agent balance and agency pot is unchanged; **0 consent events**, **0 fees charged**, `FEE_CONSENT_POLICY_APPROVED` still `false`, both rollout flags still OFF, **no migration**.
@@ -40,13 +40,16 @@ Today was a **build, review and repair** day:
 
 ---
 
-## 3. What shipped today (3 code/docs commits)
+## 3. What shipped today (7 commits)
 
 | Commit | What it is |
 |---|---|
 | `28aa2bb` | **The E4 Agent 360 build plan** — 858 lines, 14 sections: the six-tab screen, the canonical reader map, five pure read-time risk signals, the G1 identity seam, agent-scoped compliance evidence, safe exports, the hard boundaries, and a proposed 44-check live gate. |
 | `346dc03` | **Phase D6 slice 2 — the agent-wallet fee debit and the auto-charge sweep.** 26 files, +4,528 / −40. The canonical `chargeAgentFee()` writer, the rewritten manual Charge route, the weekly-invoice mutual exclusion, the hourly pg-boss sweep, the durable CMS `policy_version` publication path, the **42-check live gate** + its selftest, and **41 new unit tests** across six new suites. |
 | `4744ae9` | **Phase E3 review-fix round 2** — 9 files, +475 / −97. Marker-based rollback proofs in two live gates, a shipping-SQL tiebreaker assertion with **controlled tied rows**, non-vacuous Payments checks, the canonical **resolved-agency** expression for the Access Account filter/projection/join, and the proxy-trust invariant fixed at the canonical resolver. |
+| `96fb760` | The 2026-12-19 progress report + the WORKPLAN brought to the shipped state. |
+| `69c73b6` | The orchestrator summary line appended to `docs/PROGRESS.md`. |
+| `c2d98d5` | **Both re-reviews PASS — their notes closed**: the login-user account branch asserted live (gate 35/35), the probe row marker, the plan counts, the ≥ 300-cent precondition, the synthetic-snapshot selftest, the explicit exit code and `setStatus` typed to `"waived"` only. |
 
 ---
 
@@ -78,9 +81,9 @@ Every phase passes only when all of these are green. The live-database gates run
 | `verify:consent-rls` | ✅ **53/53** | the live D6 consent boundary, evaluated as a real non-bypass role |
 | `verify:access-log` | ✅ **33/33** | the E1 evidence boundary + pool isolation (was **32/33 — gate defect fixed**) |
 | `verify:webhook-log` | ✅ **64/64** | the E2 evidence boundary, the **real** writer run twice |
-| `verify:admin-logs` | ✅ **34/34** | the E3 log centre (was **23/24 — gate defect fixed**; now **34** checks) |
+| `verify:admin-logs` | ✅ **35/35** | the E3 log centre (was **23/24 — gate defect fixed**; now **35** checks — membership **and** login-user account resolution) |
 | `verify:fee-autocharge` | ⛔ **REFUSED — by design** | the binding 42-check D6 gate refuses before opening any transaction until **B1** is resolved (3 unmet preconditions, wrote nothing) |
-| `verify:fee-autocharge:selftest` | ✅ **5/5** | the harness: the transaction wrapper, the marker rollback proof, the reporter's count/exit-code contract, the refusal shape, and **all 23 gate statements `EXPLAIN`-checked** |
+| `verify:fee-autocharge:selftest` | ✅ **5/5** | the harness: the transaction wrapper, the marker rollback proof, the reporter's count/exit-code contract, the refusal shape (synthetic pre-B1 snapshot), and **all 23 gate statements `EXPLAIN`-checked** |
 
 ### 4.3 The database
 
@@ -169,12 +172,14 @@ The independent re-review returned **FAIL (3 MAJOR + 1 MINOR + 1 NIT)**:
 
 | Phase | Review | Verdict | Fix round |
 |---|---|---|---|
-| D6 slice 2 | money review | ❌ FAIL — 2 MAJOR + 7 MINOR | ✅ all closed at source (`346dc03`); **re-review pending** (provider rate limits) |
-| E3 | re-review of round 1 | ❌ FAIL — 3 MAJOR + 1 MINOR + 1 NIT | ✅ all closed at source (`4744ae9`); **re-review pending** (provider rate limits) |
+| D6 slice 2 | money review | ❌ FAIL — 2 MAJOR + 7 MINOR | ✅ all closed at source (`346dc03`); **re-review PASS** — all 9 closed, gate real, cannot move money |
+| D6 slice 2 | re-review notes (MINOR + NIT) | ⚠️ 2 MINOR + 5 NIT | ✅ closed (`c2d98d5`): the funded-agent precondition now requires ≥ 300 cents; the selftest asserts a **synthetic** pre-B1 snapshot so B1 publication cannot turn it red; explicit `return 0` exit code; `setStatus` typed to `"waived"` only |
+| E3 | re-review of round 1 | ❌ FAIL — 3 MAJOR + 1 MINOR + 1 NIT | ✅ all closed at source (`4744ae9`); **re-review PASS WITH NOTES** |
+| E3 | re-review notes (MINOR + NIT) | ⚠️ 1 MINOR + 3 NIT | ✅ closed (`c2d98d5`): the live gate now asserts the **login-user** account branch too (35/35); the vocabulary probe row carries the marker; the plan counts corrected |
 | E1, E2 (×2) | earlier rounds | ❌ FAIL | ✅ closed in earlier commits |
 | D5 backend | review | ✅ PASS — 5 MINOR + 3 NIT | ✅ closed |
 
-Both re-reviews were dispatched and died on provider rate limits; they will be re-dispatched. The code, the gates and the full build are green.
+**Both re-reviews are in: D6 slice 2 → PASS; E3 round 2 → PASS WITH NOTES.** Every note was closed at source in `c2d98d5`, and the full gate was re-run green afterwards. The only open item is the plan's **rollout preflight** (reporting legacy status-only `charged` fees and invoice-attached fees to an operator) — a rollout prerequisite before the agent-wallet flag is enabled, recorded in the WORKPLAN's D6 row.
 
 ---
 
@@ -208,19 +213,20 @@ Both re-reviews were dispatched and died on provider rate limits; they will be r
 - **No flag enabled.** `FEE_AGENT_WALLET_DEBIT_ENABLED` and `FEE_AUTOCHARGE_SWEEP_ENABLED` are OFF; `FEE_CONSENT_POLICY_APPROVED` is `false`; `FEE_CONSENT_POLICY_VERSION` unchanged.
 - **No migration.** No 0098 was needed.
 - **No client answer was invented.** B1, B4, B6, A1/A2 remain unanswered.
-- **No review was faked.** The two re-reviews that hit provider rate limits are recorded as pending, not passed.
+- **No review was faked.** Both re-reviews ran to completion — D6 **PASS** and E3 **PASS WITH NOTES** — and the notes were closed at source (`c2d98d5`).
 - **No failure was hidden.** The two red gates, the two FAIL verdicts and the D6 review's caveats are all recorded here.
+- **The rollout preflight was not silently skipped.** The reviewer flagged that the plan's preflight (legacy status-only `charged` fees, invoice-attached fees) does not exist; it is recorded in the WORKPLAN as a prerequisite before the flag is enabled.
 
 ---
 
 ## 13. Next moves
 
-1. Land the **pending re-reviews** (D6 slice 2, E3 round 2) when the provider recovers; fix anything they find.
-2. **E4 (Agent 360)** — implement from its plan (six tabs + the pure `access-risk.ts` + the G1 seam).
-3. **E5** — the 180-day purge worker + storage guard.
-4. **G1 (Didit)** — build before Phase F, behind `identity_verification_enabled` (default OFF).
-5. **Phase F** (F1–F7), with G2–G6 after it.
-6. **Chase the client** on B1 (Privacy Policy), B6 (fee payer), B4, and A1/A2 (10DLC).
+1. **E4 (Agent 360)** — implement from its plan (six tabs + the pure `access-risk.ts` + the G1 seam).
+2. **E5** — the 180-day purge worker + storage guard.
+3. **G1 (Didit)** — build before Phase F, behind `identity_verification_enabled` (default OFF).
+4. **Phase F** (F1–F7), with G2–G6 after it.
+5. **Chase the client** on B1 (Privacy Policy), B6 (fee payer), B4, and A1/A2 (10DLC).
+6. **D6 rollout** (only when B1 + B6 land): run the 42-check gate to 42/42, run the rollout preflight, then enable the flags.
 
 ---
 
