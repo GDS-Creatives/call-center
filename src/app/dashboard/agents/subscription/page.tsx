@@ -1,9 +1,13 @@
 "use client";
 
-import { UI_COLORS } from "@/lib/ui-colors";
 import { Suspense, useState, useEffect } from "react";
 import { authClient } from "@/lib/auth-client";
 import { showToast } from "@/lib/use-toast";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Badge, statusVariant } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import { CreditCard } from "lucide-react";
 
 interface AgentPlan {
   id: string;
@@ -153,6 +157,7 @@ function AgentSubscriptionContent() {
 
   if (loading) return (
     <div className="dashboard-page">
+      <div className="skeleton skeleton-text u-height-38px u-width-280px" />
       <div className="stack u-gap-var-space-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
     </div>
   );
@@ -162,12 +167,12 @@ function AgentSubscriptionContent() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> AGENT / SUBSCRIPTION</p>
-          <h1>My Subscription</h1>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Subscriptions"
+        title="Subscriptions"
+        description="Your plan, call allowance and billing cycle. Upgrade or change plan any time."
+        actions={activeSub ? <Badge variant={statusVariant(activeSub.status)}>{activeSub.status}</Badge> : undefined}
+      />
 
       {verifyState === "verifying" && (
         <div className="card u-border-color-var-line u-padding-var-space-5">
@@ -180,29 +185,27 @@ function AgentSubscriptionContent() {
         </div>
       )}
       {verifyState === "pending" && (
-        <div className="card" style={{ borderColor: UI_COLORS.value_tkxnwc, padding: "var(--space-5)" }}>
-          <p style={{ color: UI_COLORS.value_4oqi1n, fontWeight: 600, margin: 0 }}>Payment received — activation is pending. Refresh this page shortly; no need to pay again.</p>
+        <div className="card u-padding-var-space-5">
+          <p className="u-color-var-orange u-font-weight-600 u-margin-0">Payment received — activation is pending. Refresh this page shortly; no need to pay again.</p>
         </div>
       )}
 
       {error && <p className="form-error">{error}</p>}
 
       {activeSub && activePlan ? (
-        <div className="card u-padding-var-space-6">
-          <div className="u-display-flex u-justify-content-space-between u-align-items-flex-start">
-            <div>
-              <p className="form-label u-font-size-var-text-xs u-letter-spacing-0-08em u-margin-0-0-var-space-2">CURRENT PLAN</p>
-              <h2 className="u-font-500-28px-var-serif u-margin-0 u-letter-spacing-0-03em">{activePlan.name}</h2>
-              <p className="text-muted u-margin-top-var-space-1">${(activePlan.price_cents / 100).toFixed(2)} / month &middot; {activePlan.call_allowance} calls included</p>
-            </div>
-            <span className={`badge ${activeSub.status === "active" ? "badge-success" : ""}`} style={{ fontSize: 13, textTransform: "uppercase" }}>{activeSub.status}</span>
-          </div>
+        <section className="card card--spacious" aria-label="Current plan">
+          <SectionHeader
+            eyebrow="Current plan"
+            title={activePlan.name}
+            description={`$${(activePlan.price_cents / 100).toFixed(2)} / month · ${activePlan.call_allowance} calls included`}
+            actions={<Badge variant={statusVariant(activeSub.status)} className="u-text-transform-uppercase">{activeSub.status}</Badge>}
+          />
           <div className="u-margin-top-var-space-5 u-display-grid u-grid-template-columns-repeat-auto-fit-minmax-140px-1fr u-gap-var-space-4">
             <div>
               <p className="text-mono-sm u-margin-0-0-4px u-color-var-muted">CALLS USED</p>
               <p className="u-font-500-22px-var-mono u-margin-0">{activeSub.calls_used} / {activePlan.call_allowance}</p>
               {activePlan.call_allowance > 0 && (
-                <progress className="u-margin-top-var-space-2 u-width-100 u-height-4px" value={activeSub.calls_used} max={activePlan.call_allowance}></progress>
+                <progress className="u-margin-top-var-space-2 u-width-100 u-height-4px" value={activeSub.calls_used} max={activePlan.call_allowance} aria-label="Calls used this cycle"></progress>
               )}
             </div>
             <div>
@@ -214,29 +217,31 @@ function AgentSubscriptionContent() {
               <p className="u-font-500-18px-var-mono u-margin-0">{activeSub.auto_renew ? "Auto" : "Manual"}</p>
             </div>
           </div>
-        </div>
+        </section>
       ) : (
-        <div className="card u-padding-var-space-5 u-text-align-center">
-          <p className="text-muted u-margin-0">No active subscription. Choose a plan below to get started.</p>
-        </div>
+        <EmptyState
+          compact
+          icon={<CreditCard size={22} aria-hidden />}
+          title="No active subscription"
+          message="Choose a plan below to get started."
+        />
       )}
 
       {plans.length > 0 && (
-        <div>
-          <h2 className="u-font-500-18px-var-serif u-margin-0-0-var-space-4 u-letter-spacing-0-03em">
-            {activeSub ? "Upgrade or Change Plan" : "Available Plans"} 
-          </h2>
-          <div className="u-display-grid u-grid-template-columns-repeat-auto-fill-minmax-260px-1fr u-gap-var-space-4">
+        <section aria-label="Available plans">
+          <SectionHeader
+            title={activeSub ? "Upgrade or Change Plan" : "Available Plans"}
+            description="Plans are billed monthly through Stripe; free plans activate instantly."
+          />
+          <div className="u-display-grid u-grid-template-columns-repeat-auto-fill-minmax-260px-1fr u-gap-var-space-4 u-margin-top-var-space-4">
             {plans.map((p) => {
               const isCurrentPlan = activeSub?.plan_id === p.id;
               const isFree = p.price_cents === 0;
               return (
-                <div key={p.id} className="card" style={{
-                  padding: "var(--space-6)",
-                  display: "flex", flexDirection: "column",
-                  borderColor: isCurrentPlan ? "var(--accent)" : undefined,
-                  position: "relative",
-                }}>
+                <div
+                  key={p.id}
+                  className={`card u-padding-var-space-6 u-display-flex u-flex-direction-column u-position-relative${isCurrentPlan ? " u-border-color-var-accent" : ""}`}
+                >
                   {isCurrentPlan && (
                     <span className="u-position-absolute u-top-10px u-right-10px u-font-size-var-text-xs u-letter-spacing-1px u-text-transform-uppercase u-color-var-accent">Active</span>
                   )}
@@ -270,7 +275,7 @@ function AgentSubscriptionContent() {
               );
             })}
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

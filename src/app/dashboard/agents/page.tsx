@@ -1,12 +1,15 @@
 "use client";
 
-import { UI_COLORS } from "@/lib/ui-colors";
 import { Suspense, useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
 import { showToast } from "@/lib/use-toast";
+import { PageHeader } from "@/components/ui/page-header";
+import { FilterBar, FilterButton } from "@/components/ui/filter-bar";
+import { Badge } from "@/components/ui/badge";
+import { UserCheck } from "lucide-react";
 
 interface Agent {
   id: string;
@@ -138,13 +141,13 @@ function AgentsInner() {
     }
   }
 
-  function badgeClass(status: string) {
+  function approvalVariant(status: string) {
     switch (status) {
-      case "approved": return "badge badge-success";
-      case "rejected": return "badge badge-danger";
-      case "suspended": return "badge badge-warning";
-      case "pending": return "badge badge-info";
-      default: return "badge";
+      case "approved": return "success" as const;
+      case "rejected": return "danger" as const;
+      case "suspended": return "warning" as const;
+      case "pending": return "info" as const;
+      default: return "neutral" as const;
     }
   }
 
@@ -160,20 +163,24 @@ function AgentsInner() {
   const columns: Column<Agent>[] = [
     {
       key: "select", header: "",
-      render: (a) => <input type="checkbox" checked={selected.has(a.id)} onChange={() => toggleSelect(a.id)} aria-label={`Select ${a.id}`} style={{ accentColor: "var(--accent)" }} />,
+      render: (a) => <input type="checkbox" checked={selected.has(a.id)} onChange={() => toggleSelect(a.id)} aria-label={`Select ${a.id}`} />,
     },
     {
       key: "availability", header: "Status",
-      render: (a) => <span className={a.availability === "available" ? "text-success" : "text-muted"} style={{ fontSize: 16 }} title={a.availability}>{a.availability === "available" ? "\u25CF" : "\u25CB"}</span>,
+      render: (a) => (
+        <Badge variant={a.availability === "available" ? "success" : "neutral"} dot title={a.availability}>
+          {a.availability}
+        </Badge>
+      ),
     },
     {
       key: "user_name", header: "Name",
       render: (a) => <span><Link href={`/dashboard/agents/${a.id}`} className="clickable u-font-weight-500">{a.user_name || a.display_code || a.id.slice(0, 8)}</Link>{a.display_code && a.user_name && <span className="text-mono-sm u-white-space-nowrap u-margin-left-var-space-2 u-color-var-muted u-font-size-var-text-xs">{a.display_code}</span>}</span>,
     },
-    { key: "user_email", header: "Email", render: (a) => <span className="text-mono-sm">{a.user_email}</span> },
+    { key: "user_email", header: "Email", nowrap: true, render: (a) => <span className="text-mono-sm">{a.user_email}</span> },
     {
       key: "approval_status", header: "Approval",
-      render: (a) => <span className={badgeClass(a.approval_status)}>{a.approval_status}</span>,
+      render: (a) => <Badge variant={approvalVariant(a.approval_status)}>{a.approval_status}</Badge>,
     },
     {
       key: "funding", header: "Funding",
@@ -194,25 +201,25 @@ function AgentsInner() {
         if (a.funding_locked) {
           if (!a.funding_lock_enforced) {
             return (
-              <span
-                className="badge badge-warning"
+              <Badge
+                variant="warning"
                 title={`No funding for ${days ?? "?"} days — the funding lock is pending and not enforced; routing is not blocked`}
               >
                 Lock pending — not enforced
-              </span>
+              </Badge>
             );
           }
           return (
-            <span className="badge badge-danger" title="No funding for 14 days — locked out of routing until funds arrive">
+            <Badge variant="danger" title="No funding for 14 days — locked out of routing until funds arrive">
               Locked
-            </span>
+            </Badge>
           );
         }
         if (a.funding_warning) {
           return (
-            <span className="badge badge-warning" title={`No funding for ${days ?? "?"} days — the agent locks out on day 14`}>
+            <Badge variant="warning" title={`No funding for ${days ?? "?"} days — the agent locks out on day 14`}>
               Warning · {days ?? "?"}d
-            </span>
+            </Badge>
           );
         }
         return <span className="text-mono-sm">{balance}</span>;
@@ -223,11 +230,11 @@ function AgentsInner() {
       render: (a) => <span className="text-mono-sm">{a.skills?.slice(0, 3).join(", ") || "\u2014"}</span>,
     },
     {
-      key: "actions", header: "Actions", className: "actions-cell",
+      key: "actions", header: "Actions", className: "actions-cell", align: "right",
       render: (a) => (
         <div className="stack-h u-gap-6px u-justify-content-flex-end">
           {a.approval_status !== "approved" && (
-            <button className="btn btn-sm" style={{ background: "var(--accent)", color: UI_COLORS.value_ualwzu, border: "none", whiteSpace: "nowrap" }} onClick={() => updateApproval(a.id, "approved")}>Approve</button>
+            <button className="btn btn-sm btn-primary u-white-space-nowrap" onClick={() => updateApproval(a.id, "approved")}>Approve</button>
           )}
           {a.approval_status !== "rejected" && (
             <button className="btn btn-sm btn-secondary u-white-space-nowrap" onClick={() => updateApproval(a.id, "rejected")}>Decline</button>
@@ -243,49 +250,82 @@ function AgentsInner() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> OPERATIONS / AGENTS</p>
-          <h1>Agents</h1>
-        </div>
-        <div className="search-bar">
-          <input className="input u-min-width-220px" type="search" placeholder="Search by name or email..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
-          <Link href="/dashboard/agents/new" className="btn btn-primary">+ Invite</Link>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Agents"
+        title="Agents"
+        description="Approve, suspend or remove agent profiles. Open an agent to see their full Agent 360 record."
+        actions={
+          <>
+            {pendingCount != null && pendingCount > 0 && <Badge variant="warning">{pendingCount} pending approval</Badge>}
+            <Link href="/dashboard/agents/new" className="btn btn-primary btn-sm">+ Invite</Link>
+          </>
+        }
+      />
 
-      <div className="filter-bar u-margin-bottom-var-space-1">
-        {["", "pending", "approved", "rejected", "suspended"].map((s) => (
-          <button key={s} className={`btn btn-sm${statusFilter === s ? " btn-primary" : " btn-secondary"}`} onClick={() => { setStatusFilter(s); setPage(1); }} style={{ textTransform: "capitalize" }}>
-            {s || "All"}
-            {s === "pending" && pendingCount != null && pendingCount > 0 && (
-              <span className="badge badge-danger u-margin-left-6px u-font-size-var-text-xs">{pendingCount}</span>
-            )}
-          </button>
-        ))}
-        <span className="text-mono-sm u-margin-left-auto u-white-space-nowrap u-color-var-muted">{total} total</span>
-      </div>
+      <FilterBar meta={`${total} total`}>
+        <div className="filter-bar__group" role="tablist" aria-label="Filter agents by approval status">
+          {["", "pending", "approved", "rejected", "suspended"].map((s) => (
+            <FilterButton
+              key={s}
+              type="button"
+              role="tab"
+              aria-selected={statusFilter === s}
+              active={statusFilter === s}
+              onClick={() => { setStatusFilter(s); setPage(1); }}
+              className="u-text-transform-capitalize"
+            >
+              {s || "All"}
+              {s === "pending" && pendingCount != null && pendingCount > 0 && (
+                <Badge variant="danger" className="u-margin-left-6px u-font-size-var-text-xs">{pendingCount}</Badge>
+              )}
+            </FilterButton>
+          ))}
+        </div>
+        <div className="u-position-relative u-flex-1-1-220px u-max-width-340px">
+          <input
+            className="input"
+            type="search"
+            placeholder="Search by name or email..."
+            aria-label="Search agents"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+          />
+          {searchInput && (
+            <button
+              onClick={() => setSearchInput("")}
+              aria-label="Clear search"
+              className="u-position-absolute u-right-8px u-top-50 u-transform-translatey-50 u-background-none u-border-none u-cursor-pointer u-color-var-muted u-font-size-var-text-md"
+            >
+              ×
+            </button>
+          )}
+        </div>
+      </FilterBar>
 
       {selected.size > 0 && (
-        <div className="card u-padding-var-space-3-var-space-4 u-margin-bottom-var-space-2 u-display-flex u-gap-var-space-2 u-align-items-center u-background-var-panel">
+        <div className="card u-padding-14px u-display-flex u-gap-var-space-2 u-align-items-center u-background-var-panel">
           <span className="text-mono-sm">{selected.size} selected</span>
           <button className="btn btn-sm btn-ghost" onClick={() => setSelected(new Set())}>Clear</button>
         </div>
       )}
 
       <DataTable
-          columns={columns}
-          data={agents}
-          loading={loading}
-          emptyMessage="No agents found. Try adjusting search or filters, or invite a new agent."
-          page={page}
-          totalPages={totalPages}
-          total={total}
-          onPageChange={setPage}
-          sortBy=""
-          order="desc"
-          onSort={() => {}}
-        />
+        columns={columns}
+        data={agents}
+        loading={loading}
+        emptyTitle={debouncedQ || statusFilter ? "No matching agents" : "No agents yet"}
+        emptyIcon={<UserCheck size={22} aria-hidden />}
+        emptyMessage={debouncedQ || statusFilter ? "Try adjusting search or filters." : "No agents found. Invite a new agent to get started."}
+        emptyAction={debouncedQ || statusFilter ? { label: "Clear filters", onClick: () => { setSearchInput(""); setStatusFilter(""); setPage(1); } } : { label: "Invite agent", href: "/dashboard/agents/new" }}
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        onPageChange={setPage}
+        sortBy=""
+        order="desc"
+        onSort={() => {}}
+        ariaLabel="Agents"
+      />
     </div>
   );
 }

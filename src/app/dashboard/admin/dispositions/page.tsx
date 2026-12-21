@@ -5,7 +5,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
 import { showToast } from "@/lib/use-toast";
-import { DISPOSITION_LABELS, DISPOSITION_COLORS } from "@/server/constants";
+import { DISPOSITION_LABELS } from "@/server/constants";
+import { PageHeader } from "@/components/ui/page-header";
+import { FilterBar, FilterButton } from "@/components/ui/filter-bar";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import { StatCard } from "@/components/ui/stat-card";
+import EmptyState from "@/components/empty-state";
+import { ClipboardCheck } from "lucide-react";
 
 interface DispositionRow {
   id: string;
@@ -18,7 +24,15 @@ interface DispositionRow {
 }
 
 const OUTCOME_LABELS = DISPOSITION_LABELS;
-const OUTCOME_COLORS = DISPOSITION_COLORS;
+const OUTCOME_VARIANTS: Record<string, BadgeVariant> = {
+  sold: "success",
+  not_interested: "warning",
+  no_answer: "neutral",
+  dead_call: "neutral",
+  dead_air: "neutral",
+  follow_up: "info",
+  disqualified: "danger",
+};
 const PAGE_SIZE = 10;
 
 function AdminDispositionsInner() {
@@ -192,7 +206,7 @@ function AdminDispositionsInner() {
     {
       key: "outcome",
       header: "Outcome",
-      render: (d) => <span className={`badge ${OUTCOME_COLORS[d.outcome] ?? ""}`}>{OUTCOME_LABELS[d.outcome] ?? d.outcome}</span>,
+      render: (d) => <Badge variant={OUTCOME_VARIANTS[d.outcome] ?? "neutral"}>{OUTCOME_LABELS[d.outcome] ?? d.outcome}</Badge>,
     },
     {
       key: "notes",
@@ -201,26 +215,29 @@ function AdminDispositionsInner() {
         const text = d.notes ?? "—";
         const truncated = text.length > 80 ? text.slice(0, 80) + "…" : text;
         return (
-          <span
+          <button
+            type="button"
             title={d.notes ?? undefined}
-            style={{ maxWidth: 240, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "inline-block", cursor: d.notes ? "pointer" : "default", verticalAlign: "middle" }}
+            className="u-background-none u-border-0 u-padding-0 u-max-width-240px u-overflow-hidden u-text-overflow-ellipsis u-white-space-nowrap u-display-inline-block u-text-align-left"
             onClick={() => {
               if (d.notes && d.notes.length > 80) alert(d.notes);
             }}
           >
             {truncated}
-          </span>
+          </button>
         );
       },
     },
     {
       key: "created_at",
       header: "Date",
+      nowrap: true,
       render: (d) => <span className="text-mono-sm">{new Date(d.created_at).toLocaleString()}</span>,
     },
     {
       key: "actions",
       header: "Actions",
+      align: "right",
       render: (d) => (
         <>
           {!d.admin_confirmed ? (
@@ -228,7 +245,7 @@ function AdminDispositionsInner() {
               {confirming === d.id ? "Confirming..." : "Confirm"}
             </button>
           ) : (
-            <span className="badge badge-success">Confirmed</span>
+            <Badge variant="success">Confirmed</Badge>
           )}
         </>
       ),
@@ -238,6 +255,7 @@ function AdminDispositionsInner() {
   if (loading)
     return (
       <div className="dashboard-page">
+        <div className="skeleton skeleton-text u-height-38px u-width-280px" />
         <div className="stack u-gap-var-space-3">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="skeleton skeleton-text" />
@@ -248,22 +266,42 @@ function AdminDispositionsInner() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow">
-            <i /> ADMIN / DISPOSITIONS
-          </p>
-          <h1>Dispositions</h1>
+      <PageHeader
+        eyebrow="Dispositions"
+        title="Dispositions"
+        description="Call outcomes recorded by agents — confirm each one so it counts as admin-reviewed."
+        actions={<Badge variant="neutral">{filtered.length} shown</Badge>}
+      />
+
+      <FilterBar
+        meta={`${filtered.length} result(s)${filtered.length > PAGE_SIZE ? ` — page ${safePage}/${totalPages}` : ""}`}
+      >
+        <div className="filter-bar__group" role="tablist" aria-label="Disposition review filter">
+          <FilterButton
+            type="button"
+            role="tab"
+            aria-selected={tab === "pending"}
+            active={tab === "pending"}
+            onClick={() => handleTabChange("pending")}
+          >
+            Pending Review
+          </FilterButton>
+          <FilterButton
+            type="button"
+            role="tab"
+            aria-selected={tab === "all"}
+            active={tab === "all"}
+            onClick={() => handleTabChange("all")}
+          >
+            All
+          </FilterButton>
         </div>
-      </div>
-      <div className="filter-bar u-display-flex u-gap-var-space-2 u-flex-wrap-wrap u-align-items-center">
-        <button className={`btn btn-sm ${tab === "pending" ? "btn-primary" : "btn-secondary"}`} onClick={() => handleTabChange("pending")}>
-          Pending Review
-        </button>
-        <button className={`btn btn-sm ${tab === "all" ? "btn-primary" : "btn-secondary"}`} onClick={() => handleTabChange("all")}>
-          All
-        </button>
-        <select className="input u-max-width-180px" value={outcomeFilter} onChange={(e) => handleOutcomeChange(e.target.value)}>
+        <select
+          className="input u-max-width-180px"
+          aria-label="Filter by outcome"
+          value={outcomeFilter}
+          onChange={(e) => handleOutcomeChange(e.target.value)}
+        >
           <option value="">All outcomes</option>
           {Object.entries(OUTCOME_LABELS).map(([v, label]) => (
             <option key={v} value={v}>
@@ -289,62 +327,51 @@ function AdminDispositionsInner() {
             </button>
           )}
         </div>
-        <span className="text-mono-sm u-margin-left-auto">
-          {filtered.length} result(s){filtered.length > PAGE_SIZE ? ` — page ${safePage}/${totalPages}` : ""}
-        </span>
-      </div>
+      </FilterBar>
 
-      <div className="card u-display-flex u-gap-var-space-5 u-flex-wrap-wrap u-padding-var-space-4 u-margin-top-var-space-3">
-        <div>
-          <span className="text-muted u-font-size-var-text-xs">
-            Pending
-          </span>
-          <p className="u-font-500-24px-1-var-mono u-color-var-orange">{summary.pending}</p>
-        </div>
-        <div>
-          <span className="text-muted u-font-size-var-text-xs">
-            Confirmed
-          </span>
-          <p className="u-font-500-24px-1-var-mono u-color-var-accent">{summary.confirmed}</p>
-        </div>
-        <div className="u-flex-1 u-min-width-200px">
-          <span className="text-muted u-font-size-var-text-xs">
-            Per-agent
-          </span>
-          <div className="u-display-flex u-gap-var-space-2 u-flex-wrap-wrap u-margin-top-var-space-1">
+      <section className="u-display-grid u-grid-template-columns-repeat-auto-fit-minmax-220px-1fr u-gap-var-space-4" aria-label="Disposition summary">
+        <StatCard label="Pending" value={summary.pending} sub="Awaiting admin review" accent="amber" />
+        <StatCard label="Confirmed" value={summary.confirmed} sub="Admin-reviewed" accent="purple" />
+        <div className="card">
+          <div className="stat-card-label">Per-agent (sold / total)</div>
+          <div className="u-display-flex u-gap-var-space-2 u-flex-wrap-wrap u-margin-top-var-space-2">
             {Object.entries(summary.perAgent)
               .slice(0, 6)
               .map(([key, s]) => (
-                <span key={key} className="badge u-font-size-var-text-xs" title={key}>
+                <Badge key={key} variant="neutral" title={key}>
                   {key}: {s.sold}/{s.total}
-                  {s.pending > 0 ? ` (${s.pending}⏳)` : ""}
-                </span>
+                  {s.pending > 0 ? ` (${s.pending} pending)` : ""}
+                </Badge>
               ))}
             {Object.keys(summary.perAgent).length === 0 && <span className="text-muted u-font-size-var-text-xs">—</span>}
           </div>
         </div>
-      </div>
+      </section>
 
       {filtered.length === 0 ? (
-        <p className="text-muted u-margin-top-var-space-4">
-          {debouncedQ || outcomeFilter ? `No dispositions match your filter.` : "No dispositions found."}
-        </p>
+        <EmptyState
+          icon={<ClipboardCheck size={22} aria-hidden />}
+          title="No dispositions found"
+          message={debouncedQ || outcomeFilter ? "No dispositions match your filter." : "No dispositions found."}
+          action={debouncedQ || outcomeFilter ? { label: "Clear filters", onClick: () => { setSearchInput(""); handleOutcomeChange(""); } } : undefined}
+        />
       ) : (
-        <div className="u-margin-top-var-space-4">
-          <DataTable
-            columns={columns}
-            data={paged}
-            loading={false}
-            emptyMessage="No dispositions found."
-            page={safePage}
-            totalPages={totalPages}
-            total={filtered.length}
-            onPageChange={(p) => setPage(p)}
-            sortBy=""
-            order="desc"
-            onSort={() => {}}
-          />
-        </div>
+        <DataTable
+          columns={columns}
+          data={paged}
+          loading={false}
+          emptyTitle="No dispositions found"
+          emptyIcon={<ClipboardCheck size={22} aria-hidden />}
+          emptyMessage="No dispositions found."
+          page={safePage}
+          totalPages={totalPages}
+          total={filtered.length}
+          onPageChange={(p) => setPage(p)}
+          sortBy=""
+          order="desc"
+          onSort={() => {}}
+          ariaLabel="Dispositions"
+        />
       )}
     </div>
   );

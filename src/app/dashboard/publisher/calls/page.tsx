@@ -1,13 +1,18 @@
 "use client";
 
 import { Suspense, useState, useEffect, useCallback, useMemo, useRef } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
 import Sparkline from "@/components/sparkline";
 import { showToast } from "@/lib/use-toast";
 import { formatCents } from "@/lib/format";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { Badge } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import { PhoneCall } from "lucide-react";
 
 interface CallRow {
   id: string;
@@ -169,9 +174,9 @@ function PublisherCallsInner() {
       header: "Status",
       sortable: true,
       render: (c) => (
-        <span className={`badge ${c.connected ? "badge-success" : "badge-info"}`}>
+        <Badge variant={c.connected ? "success" : "info"}>
           {c.connected ? "Connected" : c.status ?? "—"}
-        </span>
+        </Badge>
       ),
     },
     {
@@ -198,6 +203,7 @@ function PublisherCallsInner() {
   if (loading) {
     return (
       <div className="dashboard-page">
+        <div className="skeleton skeleton-text u-height-38px u-width-280px" />
         <div className="stack u-gap-var-space-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="skeleton skeleton-text" />
@@ -209,103 +215,87 @@ function PublisherCallsInner() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow">
-            <i /> PUBLISHER / CALLS
-          </p>
-          <h1>Calls</h1>
-        </div>
-        <div className="u-display-flex u-gap-var-space-2 u-align-items-center">
-          <span className="text-mono-sm u-color-var-muted">
-            {filtered.length} of {total} total{debouncedQ ? " (filtered)" : ""}
-          </span>
-          <button className="btn btn-secondary btn-sm" onClick={() => { fetchCalls(); showToast("Refreshing calls…", "info"); }}>
-            Refresh
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Calls"
+        title="Calls"
+        description="Every call routed through your tracking links — filter by caller, campaign, status or date."
+        actions={
+          <>
+            <Badge variant="neutral">{filtered.length} of {total} total{debouncedQ ? " (filtered)" : ""}</Badge>
+            <button className="btn btn-ghost btn-sm" onClick={() => { fetchCalls(); showToast("Refreshing calls…", "info"); }}>
+              Refresh
+            </button>
+          </>
+        }
+      />
 
       {sparklineData && sparklineData.length >= 2 && (
-        <section className="card card--spacious">
-          <div className="u-display-flex u-justify-content-space-between u-align-items-center u-flex-wrap-wrap u-gap-var-space-3">
-            <div>
-              <h2 className="u-font-500-16px-var-serif u-margin-0">Payout Trend</h2>
-              <p className="text-muted u-font-size-var-text-xs u-margin-4px-0-0">Daily payout (de-duplicated by day)</p>
-            </div>
-            <span className="text-mono-sm u-color-var-muted">
-              {formatCents(sparklineData.reduce((a, b) => a + b, 0))} total · {formatCents(Math.max(...sparklineData))} peak
-            </span>
-          </div>
+        <section className="card" aria-label="Payout trend">
+          <SectionHeader
+            title="Payout Trend"
+            description="Daily payout (de-duplicated by day)"
+            actions={
+              <span className="text-mono-sm u-color-var-muted">
+                {formatCents(sparklineData.reduce((a, b) => a + b, 0))} total · {formatCents(Math.max(...sparklineData))} peak
+              </span>
+            }
+          />
           <div className="u-width-100 u-overflow-hidden u-margin-top-var-space-4">
             <Sparkline data={sparklineData} width={720} height={52} responsive />
           </div>
         </section>
       )}
 
-      <div className="filter-bar">
-        <div className="filter-bar__primary">
-          <div className="u-position-relative u-flex-1-1-260px u-max-width-380px">
-            <input
-              className="input"
-              placeholder="Search caller, campaign, status, date…"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              aria-label="Search calls"
-            />
-            {searchInput && (
-              <button
-                onClick={() => setSearchInput("")}
-                aria-label="Clear search"
-                className="u-position-absolute u-right-10px u-top-50 u-transform-translatey-50 u-background-none u-border-none u-cursor-pointer u-color-var-muted u-font-size-var-text-md u-line-height-1"
-              >
-                ×
-              </button>
-            )}
-          </div>
+      <FilterBar
+        meta={`${filtered.length > PAGE_SIZE ? `Page ${safePage} of ${totalPages}` : `${filtered.length} call(s)`}${debouncedQ ? " (filtered)" : ""}`}
+      >
+        <div className="u-position-relative u-flex-1-1-260px u-max-width-380px">
+          <input
+            className="input"
+            placeholder="Search caller, campaign, status, date…"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            aria-label="Search calls"
+          />
+          {searchInput && (
+            <button
+              onClick={() => setSearchInput("")}
+              aria-label="Clear search"
+              className="u-position-absolute u-right-10px u-top-50 u-transform-translatey-50 u-background-none u-border-none u-cursor-pointer u-color-var-muted u-font-size-var-text-md u-line-height-1"
+            >
+              ×
+            </button>
+          )}
         </div>
-        <span className="filter-bar__meta">
-          {filtered.length > PAGE_SIZE ? `Page ${safePage} of ${totalPages}` : `${filtered.length} call(s)`}{debouncedQ ? " (filtered)" : ""}
-        </span>
-      </div>
+      </FilterBar>
 
       <section className="card card--spacious">
-
         {filtered.length === 0 ? (
-          <div className="empty-state">
-            <p>
-              <strong>{debouncedQ ? `No calls match “${debouncedQ}”` : "No calls yet"}</strong>
-            </p>
-            <p className="text-muted">{debouncedQ ? "Try a different search or clear the filter." : "Calls routed through your campaign will appear here."}</p>
-            {debouncedQ ? (
-              <button className="btn btn-secondary btn-sm u-margin-top-var-space-4" onClick={() => setSearchInput("")}>
-                Clear search
-              </button>
-            ) : (
-              <div className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-4 u-justify-content-center u-flex-wrap-wrap">
-                <Link href="/dashboard/publisher/campaigns" className="btn btn-primary btn-sm">
-                  View Campaigns
-                </Link>
-                <Link href="/dashboard/publisher" className="btn btn-secondary btn-sm">
-                  Back to Overview
-                </Link>
-              </div>
-            )}
-          </div>
+          <EmptyState
+            icon={<PhoneCall size={22} aria-hidden />}
+            title={debouncedQ ? `No calls match “${debouncedQ}”` : "No calls yet"}
+            message={debouncedQ ? "Try a different search or clear the filter." : "Calls routed through your campaign will appear here."}
+            action={debouncedQ
+              ? { label: "Clear search", onClick: () => setSearchInput("") }
+              : { label: "View Campaigns", href: "/dashboard/publisher/campaigns" }}
+          />
         ) : (
           <DataTable
-              columns={columns}
-              data={paged}
-              loading={false}
-              emptyMessage={debouncedQ ? `No calls match “${debouncedQ}”.` : "No calls yet."}
-              page={safePage}
-              totalPages={totalPages}
-              total={filtered.length}
-              onPageChange={setPage}
-              sortBy={sortBy}
-              order={order}
-              onSort={handleSort}
-            />
+            columns={columns}
+            data={paged}
+            loading={false}
+            emptyTitle="No calls yet"
+            emptyIcon={<PhoneCall size={22} aria-hidden />}
+            emptyMessage={debouncedQ ? `No calls match “${debouncedQ}”.` : "Calls routed through your campaign will appear here."}
+            page={safePage}
+            totalPages={totalPages}
+            total={filtered.length}
+            onPageChange={setPage}
+            sortBy={sortBy}
+            order={order}
+            onSort={handleSort}
+            ariaLabel="Publisher calls"
+          />
         )}
       </section>
     </div>

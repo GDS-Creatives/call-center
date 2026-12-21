@@ -1,12 +1,17 @@
 "use client";
 
-import { UI_COLORS } from "@/lib/ui-colors";
 import { Suspense, useState, useEffect, useMemo, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
 import { showToast } from "@/lib/use-toast";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import { Mail, Building2 } from "lucide-react";
 
 interface Invite {
   id: string;
@@ -131,6 +136,7 @@ function RecruitInner() {
 
   if (loading) return (
     <div className="dashboard-page">
+      <div className="skeleton skeleton-text u-height-38px u-width-280px" />
       <div className="stack u-gap-var-space-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
     </div>
   );
@@ -152,48 +158,77 @@ function RecruitInner() {
   const totalPages = Math.max(1, Math.ceil(filteredInvites.length / PAGE_SIZE));
   const paginatedInvites = useMemo(() => filteredInvites.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), [filteredInvites, page]);
 
+  function inviteStatusVariant(status: string): BadgeVariant {
+    if (status === "accepted") return "success";
+    if (status === "pending") return "warning";
+    if (status === "expired") return "danger";
+    return "neutral";
+  }
+
   const inviteColumns: Column<Invite>[] = [
     { key: "invitee_email", header: "Email", render: (inv) => <span className="text-mono-sm u-font-weight-500">{inv.invitee_email}</span> },
-    { key: "status", header: "Status", render: (inv) => <span className={`badge${inv.status === "accepted" ? " badge-success" : inv.status === "pending" ? " badge-warning" : inv.status === "expired" ? " badge-danger" : ""}`}>{inv.status}</span> },
-    { key: "token", header: "Link", render: (inv) => <span className="text-mono-sm u-font-size-var-text-xs">{origin}/register?invite={inv.token.slice(0, 8)}…</span> },
-    { key: "created_at", header: "Date", render: (inv) => <span className="text-mono-sm">{new Date(inv.created_at).toLocaleDateString()}</span> },
+    { key: "status", header: "Status", render: (inv) => <Badge variant={inviteStatusVariant(inv.status)}>{inv.status}</Badge> },
+    { key: "token", header: "Link", nowrap: true, render: (inv) => <span className="text-mono-sm u-font-size-var-text-xs">{origin}/register?invite={inv.token.slice(0, 8)}…</span> },
+    { key: "created_at", header: "Date", nowrap: true, render: (inv) => <span className="text-mono-sm">{new Date(inv.created_at).toLocaleDateString()}</span> },
   ];
 
   const subColumns: Column<any>[] = [
     { key: "name", header: "Name", render: (a) => <span className="u-font-weight-500">{a.name}</span> },
-    { key: "slug", header: "Slug", render: (a) => <span className="text-mono-sm">{a.slug}</span> },
-    { key: "commission_rate", header: "Commission", render: (a) => <span className="badge badge-info">{a.commission_rate}%</span> },
+    { key: "slug", header: "Slug", nowrap: true, render: (a) => <span className="text-mono-sm">{a.slug}</span> },
+    { key: "commission_rate", header: "Commission", render: (a) => <Badge variant="info">{a.commission_rate}%</Badge> },
   ];
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> AGENT / RECRUIT</p>
-          <h1>Recruit</h1>
-        </div>
-        <div className="search-bar">
-          <input className="input u-max-width-180px" type="search" placeholder="Search invites..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Recruit"
+        title="Recruit"
+        description="Invite agents to the platform and manage sub-agencies under your account."
+        actions={<Badge variant="neutral">{invites.length} invites sent</Badge>}
+      />
 
-      {error && <p className="form-error">{error}</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
       {success && <p className="form-success u-color-var-acid">{success}</p>}
 
-      <div className="card">
-        <div className="u-display-flex u-justify-content-space-between u-align-items-center u-gap-var-space-3 u-margin-bottom-var-space-3 u-flex-wrap-wrap">
-          <h2>Sub-Agencies</h2>
-          <div className="filter-bar filter-bar--plain u-flex-1-1-220px u-max-width-320px u-justify-content-flex-end">
-            <input className="input u-max-width-260px" type="search" placeholder="Search sub-agencies..." value={subQ} onChange={(e) => setSubQ(e.target.value)} />
-          </div>
+      <FilterBar meta={`${filteredInvites.length} invite(s)${debouncedQ ? " (filtered)" : ""}`}>
+        <div className="u-position-relative u-flex-1-1-220px u-max-width-340px">
+          <input className="input" type="search" aria-label="Search invites" placeholder="Search invites..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+          {searchInput && (
+            <button
+              onClick={() => setSearchInput("")}
+              aria-label="Clear search"
+              className="u-position-absolute u-right-8px u-top-50 u-transform-translatey-50 u-background-none u-border-none u-cursor-pointer u-color-var-muted u-font-size-var-text-md"
+            >
+              ×
+            </button>
+          )}
         </div>
-        {filteredSubs.length === 0 ? (
-          <p className="text-muted u-padding-var-space-3-0 u-font-size-var-text-xs">{subAgencies.length === 0 ? "No sub-agencies yet. Create one below." : `No sub-agencies match "${subQ}".`}</p>
-        ) : (
-          <DataTable
+      </FilterBar>
+
+      <section className="card" aria-label="Sub-agencies">
+        <SectionHeader
+          title="Sub-Agencies"
+          description="Agencies you created under your parent account."
+          actions={
+            <input className="input u-max-width-260px" type="search" aria-label="Search sub-agencies" placeholder="Search sub-agencies..." value={subQ} onChange={(e) => setSubQ(e.target.value)} />
+          }
+        />
+        <div className="u-margin-top-var-space-3">
+          {filteredSubs.length === 0 ? (
+            <EmptyState
+              compact
+              icon={<Building2 size={22} aria-hidden />}
+              title={subAgencies.length === 0 ? "No sub-agencies yet" : "No matching sub-agencies"}
+              message={subAgencies.length === 0 ? "Create one below." : `No sub-agencies match "${subQ}".`}
+              action={subAgencies.length > 0 ? { label: "Clear search", onClick: () => setSubQ("") } : undefined}
+            />
+          ) : (
+            <DataTable
               columns={subColumns as any}
               data={filteredSubs}
-              emptyMessage="No sub-agencies"
+              emptyTitle="No sub-agencies yet"
+              emptyIcon={<Building2 size={22} aria-hidden />}
+              emptyMessage="Create one below."
               page={1}
               totalPages={1}
               total={filteredSubs.length}
@@ -201,49 +236,60 @@ function RecruitInner() {
               sortBy="name"
               order="asc"
               onSort={() => {}}
+              ariaLabel="Sub-agencies"
             />
-        )}
+          )}
+        </div>
         <button className="btn btn-primary btn-sm u-margin-top-var-space-4" onClick={() => setShowCreateSub(!showCreateSub)}>
           {showCreateSub ? "Cancel" : "Create Sub-Agency"}
         </button>
         {showCreateSub && (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-4)", marginTop: "var(--space-4)", padding: "var(--space-4)", border: "1px solid var(--line)", borderRadius: "var(--radius-input)", background: UI_COLORS.value_q66x6h }}>
+          <div className="u-display-grid u-grid-template-columns-1fr-1fr u-gap-var-space-4 u-margin-top-var-space-4 u-padding-var-space-4 u-border-1px-solid-var-line u-border-radius-var-radius-input">
             <div className="form-group">
-              <label className="form-label">Agency name</label>
-              <input className="input" placeholder="Acme Sub" value={subName} onChange={(e) => setSubName(e.target.value)} />
+              <label className="form-label" htmlFor="sub-name">Agency name</label>
+              <input id="sub-name" className="input" placeholder="Acme Sub" value={subName} onChange={(e) => setSubName(e.target.value)} />
             </div>
             <div className="form-group">
-              <label className="form-label">Slug</label>
-              <input className="input" placeholder="acme-sub" value={subSlug} onChange={(e) => setSubSlug(e.target.value)} />
+              <label className="form-label" htmlFor="sub-slug">Slug</label>
+              <input id="sub-slug" className="input" placeholder="acme-sub" value={subSlug} onChange={(e) => setSubSlug(e.target.value)} />
             </div>
             <div className="form-group">
-              <label className="form-label">Commission Rate (%)</label>
-              <input className="input" type="number" min={0} max={100} value={subCommission} onChange={(e) => setSubCommission(Number(e.target.value))} />
+              <label className="form-label" htmlFor="sub-commission">Commission Rate (%)</label>
+              <input id="sub-commission" className="input" type="number" min={0} max={100} value={subCommission} onChange={(e) => setSubCommission(Number(e.target.value))} />
             </div>
             <div className="u-display-flex u-align-items-flex-end">
               <button className="btn btn-primary btn-sm u-height-42px u-width-100" onClick={handleCreateSub} disabled={sending || !subName || !subSlug}>Create</button>
             </div>
           </div>
         )}
-      </div>
+      </section>
 
-      <div className="card">
-        <h2>Send Invite</h2>
-        <div className="filter-bar filter-bar--plain u-margin-top-var-space-3 u-padding-0 u-gap-var-space-3">
-          <input className="input u-flex-1" type="email" placeholder="email@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <button className="btn btn-primary btn-sm u-height-38px u-white-space-nowrap" onClick={handleSendInvite} disabled={sending || !email}>{sending ? "Sending..." : "Send Invite"}</button>
+      <section className="card" aria-label="Send invite">
+        <SectionHeader title="Send Invite" description="The invitee receives a registration link by email." />
+        <div className="u-display-flex u-gap-var-space-3 u-margin-top-var-space-3 u-flex-wrap-wrap">
+          <input className="input u-flex-1 u-min-width-220px" type="email" aria-label="Invite email" placeholder="email@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <button className="btn btn-primary btn-sm u-min-height-40px u-white-space-nowrap" onClick={handleSendInvite} disabled={sending || !email}>{sending ? "Sending..." : "Send Invite"}</button>
         </div>
-      </div>
+      </section>
 
-      <div className="card">
-        <h2>Invites Sent ({filteredInvites.length})</h2>
-        {filteredInvites.length === 0 ? (
-          <div className="empty-state"><p>{invites.length === 0 ? "No invites sent yet. Send your first invite above." : `No invites match "${debouncedQ}".`}</p></div>
-        ) : (
-          <DataTable
+      <section className="card" aria-label="Invites sent">
+        <SectionHeader title={`Invites Sent (${filteredInvites.length})`} description="Every invite sent from this account." />
+        <div className="u-margin-top-var-space-3">
+          {filteredInvites.length === 0 ? (
+            <EmptyState
+              compact
+              icon={<Mail size={22} aria-hidden />}
+              title={invites.length === 0 ? "No invites sent yet" : "No matching invites"}
+              message={invites.length === 0 ? "Send your first invite above." : `No invites match "${debouncedQ}".`}
+              action={invites.length > 0 ? { label: "Clear search", onClick: () => setSearchInput("") } : undefined}
+            />
+          ) : (
+            <DataTable
               columns={inviteColumns}
               data={paginatedInvites}
-              emptyMessage="No invites"
+              emptyTitle="No invites sent yet"
+              emptyIcon={<Mail size={22} aria-hidden />}
+              emptyMessage="Send your first invite above."
               page={page}
               totalPages={totalPages}
               total={filteredInvites.length}
@@ -251,9 +297,11 @@ function RecruitInner() {
               sortBy="created_at"
               order="desc"
               onSort={() => {}}
+              ariaLabel="Invites sent"
             />
-        )}
-      </div>
+          )}
+        </div>
+      </section>
     </div>
   );
 }

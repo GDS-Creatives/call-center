@@ -1,10 +1,12 @@
 "use client";
 
-import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { showToast } from "@/lib/use-toast";
 import { usePublishers } from "@/features/publishers/use-publishers";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Badge } from "@/components/ui/badge";
 
 export default function NewCampaignPage() {
   const router = useRouter();
@@ -92,42 +94,22 @@ export default function NewCampaignPage() {
   };
 
   return (
-    <div className="dashboard-page u-padding-bottom-var-space-6">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> OPERATIONS / CAMPAIGNS / NEW <span className="u-color-var-muted u-letter-spacing-0-8px u-margin-left-10px">• STEP {step} OF 2 — {step === 1 ? "BASIC INFO" : "PRICING & PUBLISHERS"}</span></p>
-          <h1>{step === 1 ? "Create Campaign" : "Pricing & Publishers"}</h1>
-          <p className="text-muted u-font-size-var-text-xs u-margin-top-6px u-max-width-560px">{step === 1 ? "Start with the basics — name and how calls will be routed." : "Set what a qualified call is worth and who can send traffic."}</p>
-        </div>
-      </div>
+    <div className="dashboard-page">
+      <PageHeader
+        eyebrow={`Campaigns · Step ${step} of 2`}
+        title={step === 1 ? "Create Campaign" : "Pricing & Publishers"}
+        description={step === 1 ? "Start with the basics — name and how calls will be routed." : "Set what a qualified call is worth and who can send traffic."}
+        actions={
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => router.push("/dashboard/campaigns")}>
+            Back to Campaigns
+          </button>
+        }
+      />
 
-      {/* progress eyebrow */}
-      <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", border: "1px solid var(--line)", borderRadius: "var(--radius-card)", background: UI_COLORS.value_aqtigj, backdropFilter: "blur(8px)" }}>
-        <div className="u-display-flex u-align-items-center u-gap-10px u-flex-1">
-          {[
-            { n: 1, label: "Basic Info" },
-            { n: 2, label: "Pricing & Publishers" },
-          ].map((s, idx) => {
-            const active = step === s.n;
-            const done = step > s.n;
-            return (
-              <div key={s.n} className="u-display-flex u-align-items-center u-gap-10px u-flex-1">
-                <div className="u-display-flex u-align-items-center u-gap-var-space-2 u-min-width-0">
-                  <span style={{
-                    width: 28, height: 28, borderRadius: 9999, display: "grid", placeItems: "center",
-                    font: "700 11px var(--mono)", border: "1px solid " + (active || done ? "var(--acid)" : "var(--line)"),
-                    background: done ? "var(--acid)" : active ? UI_COLORS.value_ns07e5 : "transparent",
-                    color: done ? UI_COLORS.value_oioz : active ? "var(--acid)" : "var(--muted)", boxShadow: active ? UI_COLORS.value_g13gez : "none",
-                    flexShrink: 0,
-                  }}>{done ? "✓" : s.n}</span>
-                  <span style={{ font: active ? "600 12px var(--sans)" : "500 12px var(--sans)", color: active ? "var(--ink)" : done ? "var(--muted)" : "var(--muted)", whiteSpace: "nowrap", letterSpacing: "-0.01em" }}>{s.label}</span>
-                </div>
-                {idx === 0 && <div style={{ flex: 1, height: 1, background: step === 2 ? "var(--acid)" : "var(--line)", opacity: step === 2 ? 1 : 0.6, margin: "0 4px" }} />}
-              </div>
-            );
-          })}
-        </div>
-        <span className="text-mono-sm u-font-size-var-text-xs u-color-var-muted u-white-space-nowrap u-display-none">2 steps</span>
+      {/* progress */}
+      <div className="card u-padding-10px-14px u-display-flex u-align-items-center u-gap-var-space-2 u-flex-wrap-wrap" aria-label="Progress">
+        <Badge variant={step === 1 ? "purple" : "success"} dot>1 · Basic Info</Badge>
+        <Badge variant={step === 2 ? "purple" : "neutral"} dot>2 · Pricing & Publishers</Badge>
       </div>
 
       <form onSubmit={handleSubmit} className="u-display-contents">
@@ -136,11 +118,11 @@ export default function NewCampaignPage() {
 
             {step === 1 && (
               <section className="card card--form">
-                <div className="u-display-flex u-align-items-center u-gap-10px">
-                  <span style={{ width: 6, height: 18, borderRadius: 9999, background: "var(--acid)", boxShadow: UI_COLORS.value_dtb29h }} aria-hidden />
-                  <h2 className="u-font-500-18px-var-serif u-margin-0 u-letter-spacing-0-03em">Basic Info</h2>
-                  <span className="badge u-margin-left-auto u-font-size-var-text-xs u-letter-spacing-0-8px">STEP 1</span>
-                </div>
+                <SectionHeader
+                  title="Basic Info"
+                  description="Name and routing for this campaign."
+                  actions={<Badge variant="neutral">STEP 1</Badge>}
+                />
                 <div className="form-group">
                   <label className="form-label" htmlFor="name">Campaign name <span className="u-color-var-acid">*</span></label>
                   <input id="name" className="input" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Illinois Auto Leads" required autoFocus />
@@ -156,21 +138,17 @@ export default function NewCampaignPage() {
                 </div>
                 <div className="form-group">
                   <label className="form-label u-display-flex u-align-items-center u-gap-var-space-2 u-cursor-pointer u-font-size-var-text-xs">
-                    <input type="checkbox" checked={recordCalls} onChange={(e) => setRecordCalls(e.target.checked)} style={{ accentColor: "var(--acid)", width: 16, height: 16 }} />
+                    <input type="checkbox" checked={recordCalls} onChange={(e) => setRecordCalls(e.target.checked)} />
                     Record calls
                   </label>
                   <span className="text-muted text-mono-sm u-font-size-var-text-xs u-margin-top-var-space-1 u-display-block">When enabled, qualified calls are recorded for QA and dispute review. Can be changed later in General tab.</span>
                 </div>
-                {error && (
-                  <div className="card" style={{ padding: "var(--space-3) var(--space-4)", border: UI_COLORS.value_y80ww4, background: UI_COLORS.value_ttk7mv }}>
-                    <p style={{ margin: 0, fontSize: 13, color: UI_COLORS.dangerText }}>{error}</p>
-                  </div>
-                )}
+                {error && <p className="form-error" role="alert">{error}</p>}
                 <div className="u-display-flex u-gap-10px u-margin-top-2px">
                   <button type="button" className="btn btn-secondary u-flex-1 u-justify-content-center" onClick={() => router.push("/dashboard/campaigns")}>
                     Cancel
                   </button>
-                  <button type="button" className="btn btn-primary" onClick={handleContinue} disabled={!canContinueStep1()} style={{ flex: 1.2, justifyContent: "center", opacity: canContinueStep1() ? 1 : 0.6 }}>
+                  <button type="button" className="btn btn-primary u-flex-1 u-justify-content-center" onClick={handleContinue} disabled={!canContinueStep1()}>
                     Continue → Pricing
                   </button>
                 </div>
@@ -180,11 +158,11 @@ export default function NewCampaignPage() {
             {step === 2 && (
               <>
                 <section className="card card--form">
-                  <div className="u-display-flex u-align-items-center u-gap-10px">
-                    <span style={{ width: 6, height: 18, borderRadius: 9999, background: "var(--acid)", boxShadow: UI_COLORS.value_dtb29h }} aria-hidden />
-                    <h2 className="u-font-500-18px-var-serif u-margin-0 u-letter-spacing-0-03em">Pricing</h2>
-                    <span className="badge u-margin-left-auto u-font-size-var-text-xs u-letter-spacing-0-8px">STEP 2</span>
-                  </div>
+                  <SectionHeader
+                    title="Pricing"
+                    description="What a qualified call is worth."
+                    actions={<Badge variant="neutral">STEP 2</Badge>}
+                  />
                   <div className="form-group">
                     <label className="form-label" htmlFor="price">Price per qualified call <span className="u-color-var-acid">*</span></label>
                     <div className="u-display-flex u-align-items-center u-gap-var-space-2">
@@ -210,51 +188,46 @@ export default function NewCampaignPage() {
                 </section>
 
                 <section className="card card--form">
-                  <div className="u-display-flex u-align-items-center u-gap-10px u-margin-bottom-2px">
-                    <h2 className="u-font-500-18px-var-serif u-margin-0 u-letter-spacing-0-03em">Publishers</h2>
-                    <span className="badge u-font-size-var-text-xs">{publisherIds.length} selected</span>
-                    <span className="text-muted text-mono-sm u-margin-left-auto u-font-size-var-text-xs">multi-select</span>
-                  </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 196, overflowY: "auto", border: "1px solid var(--line)", borderRadius: 10, padding: 10, background: UI_COLORS.value_16hvat }}>
+                  <SectionHeader
+                    title="Publishers"
+                    description="Select one or more publishers sending traffic for this campaign. Leave empty for none."
+                    actions={<Badge variant="neutral">{publisherIds.length} selected</Badge>}
+                  />
+                  <div className="u-display-flex u-flex-direction-column u-gap-var-space-2 u-max-height-200px u-overflow-y-auto u-border-1px-solid-var-line u-border-radius-8px u-padding-10px">
                     {publishers.length === 0 ? (
                       <span className="text-muted text-mono-sm u-font-size-var-text-xs">No publishers yet — create one in Admin → Publishers.</span>
                     ) : (
                       publishers.map((p) => {
                         const checked = publisherIds.includes(p.id);
                         return (
-                          <label key={p.id} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, cursor: "pointer", padding: "6px 8px", borderRadius: 8, background: checked ? UI_COLORS.value_ns078z : "transparent", border: "1px solid " + (checked ? UI_COLORS.value_ns07zo : "transparent") }}>
+                          <label
+                            key={p.id}
+                            className={`u-display-flex u-align-items-center u-gap-10px u-font-size-var-text-sm u-cursor-pointer u-padding-6px-10px u-border-radius-8px u-border-1px-solid-var-line${checked ? " u-background-var-panel" : ""}`}
+                          >
                             <input
                               type="checkbox"
                               checked={checked}
                               onChange={(e) => {
                                 setPublisherIds((prev) => (e.target.checked ? [...prev, p.id] : prev.filter((id) => id !== p.id)));
                               }}
-                              style={{ accentColor: "var(--acid)" }}
                             />
-                            <span style={{ fontWeight: checked ? 600 : 400 }}>{p.name}</span>
-                            {checked && <span className="badge badge-success u-margin-left-auto u-font-size-var-text-xs">selected</span>}
+                            <span className={checked ? "u-font-weight-600" : "u-font-weight-400"}>{p.name}</span>
+                            {checked && <Badge variant="success" className="u-margin-left-auto u-font-size-var-text-xs">selected</Badge>}
                           </label>
                         );
                       })
                     )}
                   </div>
-                  <span className="text-muted text-mono-sm u-font-size-var-text-xs u-margin-top-var-space-1 u-display-block">
-                    Select one or more publishers sending traffic for this campaign. Leave empty for none.
-                  </span>
                 </section>
 
-                {error && (
-                  <div className="card" style={{ padding: "var(--space-3) var(--space-4)", border: UI_COLORS.value_y80ww4, background: UI_COLORS.value_ttk7mv }}>
-                    <p style={{ margin: 0, fontSize: 13, color: UI_COLORS.dangerText }}>{error}</p>
-                  </div>
-                )}
+                {error && <p className="form-error" role="alert">{error}</p>}
               </>
             )}
           </div>
 
           <div className="stack u-flex-1 u-gap-var-space-4 u-min-width-260px">
             <section className="card card--form">
-              <h2 className="u-font-500-18px-var-serif u-margin-0 u-letter-spacing-0-03em">Summary</h2>
+              <SectionHeader title="Summary" description="Review before creating." />
               {loadingAgency ? (
                 <div className="skeleton skeleton-text u-width-100" />
               ) : (
@@ -275,7 +248,7 @@ export default function NewCampaignPage() {
                   <dd className="text-mono-sm">{publisherIds.length ? `${publisherIds.length} selected` : "None"}</dd>
                 </dl>
               )}
-              <div style={{ marginTop: 8, padding: "8px 10px", borderRadius: 8, background: UI_COLORS.value_ns06ng, border: UI_COLORS.value_sdev5f }}>
+              <div className="u-margin-top-var-space-2 u-padding-8px-10px u-border-radius-8px u-background-var-panel">
                 <p className="text-muted text-mono-sm u-font-size-var-text-xs u-margin-0 u-line-height-1-5">
                   {step === 1 ? "Step 1 of 2 — finish basic info to unlock pricing." : "Ready to create — review pricing and publishers, then save."}
                 </p>
@@ -283,7 +256,7 @@ export default function NewCampaignPage() {
             </section>
 
             {step === 2 && (
-              <div className="card" style={{ padding: "var(--space-4)", background: UI_COLORS.value_nabv0a, border: UI_COLORS.value_sdev3p }}>
+              <div className="card u-padding-var-space-4">
                 <p className="u-margin-0 u-font-size-var-text-xs u-color-var-muted u-line-height-1-6">
                   Publishers use the <span className="u-color-var-ink u-font-weight-600">campaign_publishers</span> join (multi-select). Leave empty to keep campaign open.
                 </p>
@@ -293,16 +266,12 @@ export default function NewCampaignPage() {
         </div>
 
         {/* sticky save bar */}
-        <div style={{
-          position: "sticky", bottom: 0, zIndex: 20, marginTop: "var(--space-6)",
-          display: "flex", alignItems: "center", gap: 12, padding: "12px 14px",
-          background: UI_COLORS.value_9h4ua4,
-          border: "1px solid var(--line)", borderRadius: "var(--radius-card)",
-          boxShadow: UI_COLORS.value_xjb8xe,
-          backdropFilter: "blur(10px)"
-        }}>
+        <div
+          className="u-position-sticky u-display-flex u-align-items-center u-gap-var-space-3 u-margin-top-var-space-6 u-padding-12px-14px u-background-var-panel u-border-1px-solid-var-line u-border-radius-var-radius-card"
+          style={{ bottom: 0, zIndex: 20 }}
+        >
           <div className="u-display-flex u-align-items-center u-gap-var-space-2 u-min-width-0">
-            <span className="badge u-font-size-var-text-xs u-letter-spacing-0-7px">STEP {step} / 2</span>
+            <Badge variant="neutral" className="u-font-size-var-text-xs u-letter-spacing-0-7px">STEP {step} / 2</Badge>
             <span className="text-mono-sm u-font-size-var-text-xs u-color-var-muted u-overflow-hidden u-text-overflow-ellipsis u-white-space-nowrap">
               {step === 1 ? (name ? `"${name}"` : "Name required to continue") : (price ? `Will create at $${parseFloat(price || "0").toFixed(2)}/call • ${publisherIds.length} publisher${publisherIds.length === 1 ? "" : "s"}` : "Price required")}
             </span>
@@ -317,7 +286,7 @@ export default function NewCampaignPage() {
               Cancel
             </button>
             {step === 1 ? (
-              <button type="button" className="btn btn-primary" onClick={handleContinue} disabled={!canContinueStep1()} style={{ minWidth: 132, justifyContent: "center", opacity: canContinueStep1() ? 1 : 0.6 }}>
+              <button type="button" className="btn btn-primary u-min-width-128px u-justify-content-center" onClick={handleContinue} disabled={!canContinueStep1()}>
                 Continue
               </button>
             ) : (

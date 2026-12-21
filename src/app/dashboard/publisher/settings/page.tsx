@@ -1,10 +1,12 @@
 "use client";
 
-import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { showToast } from "@/lib/use-toast";
 import { formatCents } from "@/lib/format";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Badge } from "@/components/ui/badge";
 
 interface PublisherSettings {
   id: string;
@@ -67,6 +69,7 @@ export default function PublisherSettingsPage() {
   if (loading)
     return (
       <div className="dashboard-page">
+        <div className="skeleton skeleton-text u-height-38px u-width-280px" />
         <div className="stack u-gap-var-space-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="skeleton skeleton-text" />
@@ -75,27 +78,21 @@ export default function PublisherSettingsPage() {
       </div>
     );
 
+  const retreaverVariant = data?.retreaver_status === "active" ? "success" : data?.retreaver_status === "paused" ? "warning" : "info";
+
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow">
-            <i /> PUBLISHER / SETTINGS
-          </p>
-          <h1>Settings</h1>
-          <p className="text-muted u-font-size-var-text-xs u-margin-top-6px u-max-width-560px">
-            Manage your contact email. Name and pricing are managed by the platform admin — contact support for changes.
-          </p>
-        </div>
-        <span className={`badge ${data?.retreaver_status === "active" ? "badge-success" : data?.retreaver_status === "paused" ? "badge-warning" : "badge-info"}`}>
-          {data?.retreaver_status ?? "—"}
-        </span>
-      </div>
+      <PageHeader
+        eyebrow="Publisher"
+        title="Settings"
+        description="Manage your contact email. Name and pricing are managed by the platform admin — contact support for changes."
+        actions={<Badge variant={retreaverVariant}>{data?.retreaver_status ?? "—"}</Badge>}
+      />
 
       <div className="publisher-settings-grid">
         <section className="card card--spacious">
-          <h2 className="u-font-500-18px-var-serif u-margin-0-0-var-space-4">Profile</h2>
-          <div className="u-overflow-x-auto">
+          <SectionHeader title="Profile" description="Your publisher account details." />
+          <div className="u-overflow-x-auto u-margin-top-var-space-3">
             <dl className="data-list">
               <dt>Name</dt>
               <dd>{data?.name ?? "—"}</dd>
@@ -105,13 +102,11 @@ export default function PublisherSettingsPage() {
               <dd className="text-mono-sm">{data?.fixed_price_cents ? formatCents(data.fixed_price_cents) : "—"}</dd>
               <dt>Retreaver Status</dt>
               <dd>
-                <span className={`badge ${data?.retreaver_status === "active" ? "badge-success" : data?.retreaver_status === "paused" ? "badge-warning" : "badge-info"}`}>
-                  {data?.retreaver_status ?? "—"}
-                </span>
+                <Badge variant={retreaverVariant}>{data?.retreaver_status ?? "—"}</Badge>
               </dd>
               <dt>Email</dt>
               <dd>
-                <div className="filter-bar filter-bar--plain u-gap-10px u-padding-0">
+                <div className="u-display-flex u-gap-10px u-flex-wrap-wrap">
                   <input
                     className="input u-max-width-320px u-flex-1-1-220px"
                     type="email"
@@ -147,9 +142,9 @@ export default function PublisherSettingsPage() {
         </section>
 
         <section className="card card--spacious">
-          <h2 className="u-font-500-16px-var-serif u-margin-0-0-var-space-4">Help & Actions</h2>
-          <div className="stack u-gap-14px">
-            <div style={{ padding: "var(--space-4)", border: "1px solid var(--line)", borderRadius: "var(--radius-input)", background: UI_COLORS.value_8ufu1l }}>
+          <SectionHeader title="Help & Actions" description="Updates the platform team handles for you." />
+          <div className="stack u-gap-14px u-margin-top-var-space-3">
+            <div className="u-padding-var-space-4 u-border-1px-solid-var-line u-border-radius-var-radius-input u-background-var-panel">
               <p className="u-font-weight-600 u-font-size-var-text-xs u-margin-0">Need to update name or pricing?</p>
               <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0">
                 These fields are managed by the platform. Reach out to your account manager or use the support channel.

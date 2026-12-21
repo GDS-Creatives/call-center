@@ -15,6 +15,13 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
 import { formatCents } from "@/lib/format";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { StatCard } from "@/components/ui/stat-card";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import ErrorState from "@/components/error-state";
 
 const PAGE_SIZE = 50;
 
@@ -199,19 +206,18 @@ function statusLabel(status: CallStatus): string {
   return "Reconciled";
 }
 
-function statusBadgeClass(status: CallStatus): string {
-  if (status === "reconciled") return "cc-badge cc-badge--green";
-  if (status === "short") return "cc-badge cc-badge--amber";
-  if (status === "unknown") return "cc-badge cc-badge--amber";
-  if (status === "mismatch") return "cc-badge cc-badge--red";
-  return "cc-badge";
+function statusBadgeVariant(status: CallStatus): BadgeVariant {
+  if (status === "reconciled") return "success";
+  if (status === "short" || status === "unknown") return "warning";
+  if (status === "mismatch") return "danger";
+  return "neutral";
 }
 
-function invoiceBadgeClass(status: string | null): string {
-  if (status === "paid" || status === "void") return "cc-badge cc-badge--green";
-  if (status === "failed") return "cc-badge cc-badge--red";
-  if (status === "open" || status === "overdue") return "cc-badge cc-badge--amber";
-  return "cc-badge";
+function invoiceBadgeVariant(status: string | null): BadgeVariant {
+  if (status === "paid" || status === "void") return "success";
+  if (status === "failed") return "danger";
+  if (status === "open" || status === "overdue") return "warning";
+  return "neutral";
 }
 
 function agentOptionName(agent: AgentOption): string {
@@ -281,15 +287,12 @@ function SummaryMetric({
   danger?: boolean;
 }) {
   return (
-    <article className="cc-metric">
-      <span className="cc-metric__label">{label}</span>
-      {loading ? (
-        <span className="skeleton skeleton-text u-display-block" aria-hidden="true" />
-      ) : (
-        <span className={`cc-metric__value${danger ? " u-color-var-danger" : ""}`}>{value}</span>
-      )}
-      <span className="cc-metric__foot">{loading ? "Checking this page…" : foot}</span>
-    </article>
+    <StatCard
+      label={label}
+      value={loading ? "…" : value}
+      sub={loading ? "Checking this page…" : foot}
+      accent={danger ? "red" : "purple"}
+    />
   );
 }
 
@@ -487,7 +490,7 @@ function AdminReconciliationInner() {
       header: "Verdict / why",
       render: (row) => (
         <div className="u-max-width-320px">
-          <span className={statusBadgeClass(row.status)}>{statusLabel(row.status)}</span>
+          <Badge variant={statusBadgeVariant(row.status)}>{statusLabel(row.status)}</Badge>
           <span className="text-muted u-display-block u-margin-top-2px">
             Rules applied: {REGIME_LABEL[row.regime] ?? row.regime}
           </span>
@@ -548,16 +551,19 @@ function AdminReconciliationInner() {
       key: "invoice",
       header: "Invoice",
       render: (row) => {
-        if (!row.invoice_id) return <span className="cc-badge">No invoice</span>;
+        if (!row.invoice_id) return <Badge variant="neutral">No invoice</Badge>;
         const total = cents(row.invoice_total_cents);
         return (
           <span className="u-font-size-var-text-xs u-white-space-nowrap">
             <strong className="text-mono-sm u-display-block">
               {total === null ? "Total unavailable" : signedCents(total)}
             </strong>
-            <span className={`${invoiceBadgeClass(row.invoice_status)} u-margin-top-6px`}>
+            <Badge
+              variant={invoiceBadgeVariant(row.invoice_status)}
+              className="u-display-flex u-width-fit-content u-margin-top-6px"
+            >
               {row.invoice_status ?? "unknown"}
-            </span>
+            </Badge>
           </span>
         );
       },
@@ -655,7 +661,7 @@ function AdminReconciliationInner() {
             {row.agent_code ?? row.agent_id.slice(0, 8)}
           </span>
         </span>
-      ) : <span className="cc-badge">Agency pot</span>,
+      ) : <Badge variant="neutral">Agency pot</Badge>,
     },
     {
       key: "ledger_sum",
@@ -685,9 +691,7 @@ function AdminReconciliationInner() {
       header: "Status / difference",
       render: (row) => (
         <div className="u-max-width-280px">
-          <span className={row.ok ? "cc-badge cc-badge--green" : "cc-badge cc-badge--red"}>
-            {row.ok ? "Adds up" : "Does not add up"}
-          </span>
+          <Badge variant={row.ok ? "success" : "danger"}>{row.ok ? "Adds up" : "Does not add up"}</Badge>
           <span className={`u-display-block u-font-size-var-text-xs u-margin-top-6px ${row.ok ? "text-muted" : "u-color-var-danger"}`}>
             Displayed minus ledger: {signedCents(row.displayed_balance_cents - row.ledger_sum_cents)}
           </span>
@@ -709,20 +713,43 @@ function AdminReconciliationInner() {
 
   return (
     <div className="dashboard-page cc-page cc-reconciliation">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> ADMIN / FINANCE</p>
-          <h1 className="u-margin-8px-0-0">Reconciliation</h1>
-          <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0 u-max-width-620px">
-            Who was supposed to pay, who actually paid, and whether every wallet still equals its ledger.
-          </p>
-        </div>
-        <Link href="/dashboard/admin/payments" className="btn btn-secondary">Back to Payments</Link>
-      </div>
+      <PageHeader
+        eyebrow="Finance"
+        title="Reconciliation"
+        description="Who was supposed to pay, who actually paid, and whether every wallet still equals its ledger."
+        actions={<Link href="/dashboard/admin/payments" className="btn btn-ghost btn-sm">Back to Payments</Link>}
+      />
 
-      <section className="filter-bar" aria-label="Reconciliation filters">
-        <div className="form-group u-flex-1 u-min-width-220px u-max-width-280px">
-          <label className="form-label" htmlFor="reconciliation-account">Account</label>
+      <FilterBar
+        meta={
+          loading
+            ? directoriesLoading ? "Loading filters and ledger…" : "Loading ledger…"
+            : `Page ${page} of ${totalPages} · ${pagination.total} filtered calls`
+        }
+        actions={
+          <>
+            {hasFilters ? (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setQuery({ agency_id: "", agent_id: "", page: 1 })}
+              >
+                Clear filters
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              disabled={loading}
+              onClick={() => setReloadToken((token) => token + 1)}
+            >
+              {loading ? "Refreshing…" : "Refresh"}
+            </button>
+          </>
+        }
+      >
+        <label className="u-display-flex u-flex-direction-column u-gap-var-space-1 u-flex-1-1-220px u-max-width-280px" htmlFor="reconciliation-account">
+          <span className="text-muted u-font-size-var-text-xs">Account</span>
           <select
             id="reconciliation-account"
             className="input"
@@ -739,10 +766,10 @@ function AdminReconciliationInner() {
               </option>
             ))}
           </select>
-        </div>
+        </label>
 
-        <div className="form-group u-flex-1 u-min-width-220px u-max-width-280px">
-          <label className="form-label" htmlFor="reconciliation-agent">Agent</label>
+        <label className="u-display-flex u-flex-direction-column u-gap-var-space-1 u-flex-1-1-220px u-max-width-280px" htmlFor="reconciliation-agent">
+          <span className="text-muted u-font-size-var-text-xs">Agent</span>
           <select
             id="reconciliation-agent"
             className="input"
@@ -759,34 +786,8 @@ function AdminReconciliationInner() {
               </option>
             ))}
           </select>
-        </div>
-
-        <div className="u-display-flex u-gap-var-space-2 u-flex-wrap-wrap">
-          {hasFilters ? (
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => setQuery({ agency_id: "", agent_id: "", page: 1 })}
-            >
-              Clear filters
-            </button>
-          ) : null}
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            disabled={loading}
-            onClick={() => setReloadToken((token) => token + 1)}
-          >
-            {loading ? "Refreshing…" : "Refresh"}
-          </button>
-        </div>
-
-        <span className="filter-bar__meta">
-          {loading
-            ? directoriesLoading ? "Loading filters and ledger…" : "Loading ledger…"
-            : `Page ${page} of ${totalPages} · ${pagination.total} filtered calls`}
-        </span>
-      </section>
+        </label>
+      </FilterBar>
 
       {directoryError ? (
         <p className="u-color-var-danger u-font-size-var-text-xs u-margin-0" role="status">{directoryError}</p>
@@ -797,17 +798,11 @@ function AdminReconciliationInner() {
       </p>
 
       {error ? (
-        <section className="empty-state card" role="alert" aria-labelledby="reconciliation-error-title">
-          <p><strong id="reconciliation-error-title">Reconciliation could not be loaded</strong></p>
-          <p>{error}</p>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm u-margin-top-var-space-4"
-            onClick={() => setReloadToken((token) => token + 1)}
-          >
-            Retry
-          </button>
-        </section>
+        <ErrorState
+          title="Reconciliation could not be loaded"
+          message={error}
+          onRetry={() => setReloadToken((token) => token + 1)}
+        />
       ) : (
         <>
           <section className="cc-metrics cc-metrics--5" aria-label="Call verdicts on this page" aria-busy={loading}>
@@ -847,26 +842,25 @@ function AdminReconciliationInner() {
             </section>
           ) : null}
 
-          <section className="card card--spacious u-padding-18px" aria-labelledby="wallets-title">
-            <div className="u-display-flex u-align-items-center u-justify-content-space-between u-gap-var-space-3 u-flex-wrap-wrap">
-              <div>
-                <h2 id="wallets-title" className="settings-card-title u-font-size-var-text-sm">Wallets: does the money add up?</h2>
-                <p className="settings-card-sub">
-                  Ledger sum beside the displayed balance for every pot. All pots are checked on every load; call filters and pagination do not narrow this table.
-                </p>
-              </div>
-              <span className={walletIssueCount > 0 ? "cc-badge cc-badge--red" : "cc-badge cc-badge--green"}>
-                {walletIssueCount > 0 ? `${walletIssueCount} need review` : `${pots.length} checked`}
-              </span>
-            </div>
+          <section className="card" aria-label="Wallets: does the money add up?">
+            <SectionHeader
+              title="Wallets: does the money add up?"
+              description="Ledger sum beside the displayed balance for every pot. All pots are checked on every load; call filters and pagination do not narrow this table."
+              actions={
+                <Badge variant={walletIssueCount > 0 ? "danger" : "success"}>
+                  {walletIssueCount > 0 ? `${walletIssueCount} need review` : `${pots.length} checked`}
+                </Badge>
+              }
+            />
 
             {!loading && pots.length === 0 ? (
-              <div className="empty-state">
-                <p><strong>No wallet entries yet</strong></p>
-                <p>Wallet pots will appear here as soon as the ledger has rows to check.</p>
-              </div>
+              <EmptyState
+                compact
+                title="No wallet entries yet"
+                message="Wallet pots will appear here as soon as the ledger has rows to check."
+              />
             ) : (
-              <div className="u-overflow-x-auto u-margin-top-var-space-3" role="region" aria-labelledby="wallets-title">
+              <div className="u-overflow-x-auto u-margin-top-var-space-3" role="region" aria-label="Wallet pots">
                 <DataTable
                   columns={potColumns}
                   data={pots}
@@ -885,33 +879,22 @@ function AdminReconciliationInner() {
             )}
           </section>
 
-          <section className="card card--spacious u-padding-18px" aria-labelledby="calls-title">
-            <div className="u-display-flex u-align-items-center u-justify-content-space-between u-gap-var-space-3 u-flex-wrap-wrap">
-              <div>
-                <h2 id="calls-title" className="settings-card-title u-font-size-var-text-sm">Calls: who paid what</h2>
-                <p className="settings-card-sub">
-                  Actual charges sit next to the expected charges. When this page contains a mismatch, those rows come first; every available issue is printed under the verdict.
-                </p>
-              </div>
-              <span className="text-mono-sm text-muted">{pagination.total} filtered calls</span>
-            </div>
+          <section className="card" aria-label="Calls: who paid what">
+            <SectionHeader
+              title="Calls: who paid what"
+              description="Actual charges sit next to the expected charges. When this page contains a mismatch, those rows come first; every available issue is printed under the verdict."
+              actions={<span className="text-mono-sm text-muted">{pagination.total} filtered calls</span>}
+            />
 
             {!loading && calls.length === 0 ? (
-              <div className="empty-state">
-                <p><strong>{hasFilters ? "No calls match these filters" : "No calls to reconcile"}</strong></p>
-                <p>{hasFilters ? "Clear the account and agent filters to see the full ledger." : "Calls will appear here after they enter the ledger reconciliation view."}</p>
-                {hasFilters ? (
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm u-margin-top-var-space-4"
-                    onClick={() => setQuery({ agency_id: "", agent_id: "", page: 1 })}
-                  >
-                    Clear filters
-                  </button>
-                ) : null}
-              </div>
+              <EmptyState
+                compact
+                title={hasFilters ? "No calls match these filters" : "No calls to reconcile"}
+                message={hasFilters ? "Clear the account and agent filters to see the full ledger." : "Calls will appear here after they enter the ledger reconciliation view."}
+                action={hasFilters ? { label: "Clear filters", onClick: () => setQuery({ agency_id: "", agent_id: "", page: 1 }) } : undefined}
+              />
             ) : (
-              <div className="u-overflow-x-auto u-margin-top-var-space-3" role="region" aria-labelledby="calls-title">
+              <div className="u-overflow-x-auto u-margin-top-var-space-3" role="region" aria-label="Reconciled calls">
                 <DataTable
                   columns={callColumns}
                   data={calls}

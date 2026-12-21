@@ -1,11 +1,16 @@
 "use client";
 
-import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect, Suspense } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { showToast } from "@/lib/use-toast";
 import { usePublishers } from "@/features/publishers/use-publishers";
 import { useSkills } from "@/features/skills/use-skills";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Tabs, TabTrigger } from "@/components/ui/tabs";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import { Megaphone } from "lucide-react";
 
 interface CampaignDetail {
 	id: string;
@@ -35,13 +40,6 @@ const STRATEGY_LABELS: Record<string, string> = {
 	priority: "Priority",
 	round_robin: "Round robin",
 };
-const STATUS_COLORS: Record<string, string> = {
-	draft: "",
-	active: "badge-success",
-	paused: "",
-	archived: "",
-};
-
 const TABS = [
 	{ key: "general", label: "General" },
 	{ key: "publishers", label: "Publishers" },
@@ -49,6 +47,21 @@ const TABS = [
 	{ key: "rtb", label: "RTB & Numbers" },
 	{ key: "assignments", label: "Assignments" },
 ] as const;
+
+const TAB_DESCRIPTIONS: Record<string, string> = {
+	general: "Routing, price, status, and recording — the campaign core.",
+	publishers: "Multi-select which publishers can send traffic — uses campaign_publishers.",
+	bidding: "Manual bid overrides apply immediately to billing and payout.",
+	rtb: "Real-time bidding and Retreaver intake numbers.",
+	assignments: "Agencies, agents, endpoints, and policy.",
+};
+
+function campaignStatusVariant(status: string): BadgeVariant {
+	if (status === "active") return "success";
+	if (status === "paused") return "warning";
+	if (status === "archived") return "danger";
+	return "neutral";
+}
 
 /**
  * Price editor that commits on blur/Enter instead of every keystroke.
@@ -502,10 +515,10 @@ function CampaignDetailInner() {
 	if (loading)
 		return (
 			<div className='dashboard-page'>
+				<div className='skeleton skeleton-text u-height-38px u-width-280px' />
 				<div className='stack gap-4'>
-					<div className='skeleton skeleton-text w-200' />
 					<div className='skeleton skeleton-text w-320' />
-					<div className='split' style={{ "--gap": "var(--space-5)" } as React.CSSProperties}>
+					<div className='split'>
 						<div className='skeleton skeleton-text height-200 flex-2' />
 						<div className='skeleton skeleton-text height-200 flex-1' />
 					</div>
@@ -516,144 +529,104 @@ function CampaignDetailInner() {
 	if (!campaign)
 		return (
 			<div className='dashboard-page'>
-				<div className='card p-8 text-center'>
-					<h2 className="font-serif font-semibold u-font-size-24px u-margin-0-0-var-space-4">
-						Campaign not found
-					</h2>
-					<button
-						className='btn btn-secondary'
-						onClick={() => router.push("/dashboard/campaigns")}>
-						Back to campaigns
-					</button>
-				</div>
+				<PageHeader eyebrow="Campaign" title="Campaign not found" description="This campaign may have been deleted." />
+				<EmptyState
+					icon={<Megaphone size={22} aria-hidden />}
+					title="Campaign not found"
+					message="The campaign you opened does not exist any more."
+					action={{ label: "Back to campaigns", href: "/dashboard/campaigns" }}
+				/>
 			</div>
 		);
 
 	return (
 		<div className='dashboard-page'>
-			<div className='dashboard-page-header'>
-				<div className="u-min-width-0">
-					<p className='eyebrow'>
-						<i /> OPERATIONS / CAMPAIGN{" "}
-						<span className="u-color-var-muted u-margin-left-var-space-2">
-							• {TABS.find((t) => t.key === activeTab)?.label.toUpperCase()}
-						</span>
-					</p>
-					{editingName ? (
-						<div className="flex items-center gap-2 mt-2 flex-wrap">
-							<input
-								className='input font-sans font-semibold text-lg max-w-400'
-								type='text'
-								value={editName}
-								onChange={(e) => setEditName(e.target.value)}
-								onKeyDown={(e) => e.key === "Enter" && handleRename()}
-								autoFocus
-							/>
-							<button
-								className='btn btn-primary'
-								onClick={handleRename}
-								disabled={saving === "name"}>
-								{saving === "name" ? <span className='spinner' /> : "Save"}
-							</button>
-							<button
-								className='btn btn-secondary'
-								onClick={() => setEditingName(false)}>
-								Cancel
-							</button>
-						</div>
-					) : (
-						<h1 className="flex items-center gap-3 flex-wrap">
-							<span className="text-ellipsis">
-								{campaign.name}
-							</span>
-							<button
-								className='quiet-button text-sm'
-								onClick={() => {
-									setEditName(campaign.name);
-									setEditingName(true);
-								}}>
-								✎
-							</button>
-						</h1>
-					)}
-				</div>
-				<div className='stack-h gap-2 items-center flex-wrap justify-end'>
-					{campaign.retreaver_cid ? (
-						<span className='badge badge-success'>
-							Deployed on Retreaver · cid {campaign.retreaver_cid}
-						</span>
-					) : (
-						<span className='badge'>Not on Retreaver</span>
-					)}
-					<button
-						className='btn btn-primary'
-						onClick={deployToRetreaver}
-						disabled={deploying}>
-						{deploying ? <span className='spinner' /> : "Deploy to Retreaver"}
-					</button>
-					<button
-						className='btn btn-secondary'
-						onClick={() => router.push("/dashboard/campaigns")}>
-						Back
-					</button>
-				</div>
-			</div>
-
-			{/* Tabs */}
-			<div
-				role='tablist'
-				aria-label='Campaign sections'
-				className="flex gap-1 border-b-line pb-0 overflow-x-auto mt-2 no-scrollbar">
-				{TABS.map((t) => {
-					const isActive = activeTab === t.key;
-					return (
+			<PageHeader
+				eyebrow="Campaign"
+				title={campaign.name}
+				description={TAB_DESCRIPTIONS[activeTab]}
+				actions={
+					<>
+						{campaign.retreaver_cid ? (
+							<Badge variant="success">
+								Deployed on Retreaver · cid {campaign.retreaver_cid}
+							</Badge>
+						) : (
+							<Badge variant="neutral">Not on Retreaver</Badge>
+						)}
 						<button
-							key={t.key}
-							role='tab'
-							aria-selected={isActive}
-							onClick={() => setTab(t.key as TabKey)}
-							className={[
-								"tab-btn px-3 font-mono text-xs tracking-wider uppercase whitespace-nowrap border-0 border-b-2 border-b-transparent bg-transparent border-radius-top cursor-pointer mb-n1 transition-all",
-								isActive ? "bg-accent-12 text-ink border-b-acid" : "text-muted",
-							].join(" ")}
-						>
-							{t.label}
+							className='btn btn-ghost btn-sm'
+							onClick={() => {
+								setEditName(campaign.name);
+								setEditingName(true);
+							}}
+							aria-label="Rename campaign"
+							title="Rename campaign">
+							✎ Rename
 						</button>
-					);
-				})}
-			</div>
-			<p
-				className="text-muted text-mono-sm text-xs u-margin-6px-2px-0 u-letter-spacing-0-4px">
-				{activeTab === "general" &&
-					"Routing, price, status, and recording — the campaign core."}
-				{activeTab === "publishers" &&
-					"Multi-select which publishers can send traffic — uses campaign_publishers."}
-				{activeTab === "bidding" &&
-					"Manual bid overrides apply immediately to billing and payout."}
-				{activeTab === "rtb" &&
-					"Real-time bidding and Retreaver intake numbers."}
-				{activeTab === "assignments" &&
-					"Agencies, agents, endpoints, and policy."}
-			</p>
+						<button
+							className='btn btn-primary btn-sm'
+							onClick={deployToRetreaver}
+							disabled={deploying}>
+							{deploying ? <span className='spinner' /> : "Deploy to Retreaver"}
+						</button>
+						<button
+							className='btn btn-ghost btn-sm'
+							onClick={() => router.push("/dashboard/campaigns")}>
+							Back
+						</button>
+					</>
+				}
+				tabs={
+					<Tabs value={activeTab} onValueChange={(v) => setTab(v as TabKey)}>
+						{TABS.map((t) => (
+							<TabTrigger key={t.key} value={t.key}>
+								{t.label}
+							</TabTrigger>
+						))}
+					</Tabs>
+				}
+			/>
+
+			{editingName && (
+				<div className="card u-padding-14px u-display-flex u-align-items-center u-gap-var-space-2 u-flex-wrap-wrap">
+					<input
+						className='input font-sans font-semibold u-max-width-400px'
+						type='text'
+						aria-label="Campaign name"
+						value={editName}
+						onChange={(e) => setEditName(e.target.value)}
+						onKeyDown={(e) => e.key === "Enter" && handleRename()}
+						autoFocus
+					/>
+					<button
+						className='btn btn-primary btn-sm'
+						onClick={handleRename}
+						disabled={saving === "name"}>
+						{saving === "name" ? <span className='spinner' /> : "Save"}
+					</button>
+					<button
+						className='btn btn-ghost btn-sm'
+						onClick={() => setEditingName(false)}>
+						Cancel
+					</button>
+				</div>
+			)}
 
 			{/* Tab contents */}
-			<div className="u-margin-top-var-space-5">
+			<div>
 				{activeTab === "general" && (
 					<div className='camp-grid'>
 						<div>
 							<section className="card u-padding-var-space-6">
-								<div
-									className="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-var-space-4">
-									<h2
-										className="u-font-500-18px-var-serif u-margin-0 u-letter-spacing-0-03em">
-										General
-									</h2>
-									<span
-										className={`badge ${STATUS_COLORS[campaign.status]}`}
-										style={{ textTransform: "uppercase", fontSize: 13 }}>
-										{campaign.status}
-									</span>
-								</div>
+								<SectionHeader
+									title="General"
+									actions={
+										<Badge variant={campaignStatusVariant(campaign.status)} className="u-text-transform-uppercase">
+											{campaign.status}
+										</Badge>
+									}
+								/>
 								<dl className='data-list'>
 									<dt>Routing</dt>
 									<dd className='my-2'>
@@ -814,14 +787,8 @@ function CampaignDetailInner() {
 									Archiving hides the campaign from active views.
 								</p>
 								<button
-									className='btn btn-secondary'
-									onClick={() => update("status", "archived")}
-									style={{
-										width: "100%",
-										justifyContent: "center",
-										borderColor: UI_COLORS.dangerBorder,
-										color: UI_COLORS.dangerText,
-									}}>
+									className='btn btn-secondary btn-danger u-width-100 u-justify-content-center'
+									onClick={() => update("status", "archived")}>
 									{saving === "status" ? (
 										<span className='spinner' />
 									) : (
@@ -860,18 +827,7 @@ function CampaignDetailInner() {
 							(legacy <span className='text-mono-sm'>publisher_id</span> stays
 							synced to first).
 						</p>
-						<div
-							style={{
-								display: "flex",
-								flexDirection: "column",
-								gap: 8,
-								maxHeight: 320,
-								overflowY: "auto",
-								border: "1px solid var(--line)",
-								borderRadius: 10,
-								padding: 12,
-								background: UI_COLORS.value_16huk4,
-							}}>
+						<div className="u-display-flex u-flex-direction-column u-gap-var-space-2 u-max-height-320px u-overflow-y-auto u-border-1px-solid-var-line u-border-radius-8px u-padding-12px">
 							{publishers.length === 0 ? (
 								<span
 									className="text-muted text-mono-sm u-font-size-var-text-xs">
@@ -883,21 +839,7 @@ function CampaignDetailInner() {
 									return (
 										<label
 											key={p.id}
-											style={{
-												display: "flex",
-												alignItems: "center",
-												gap: 10,
-												fontSize: 13,
-												cursor: "pointer",
-												padding: "7px 10px",
-												borderRadius: 8,
-												border:
-													"1px solid " +
-													(checked ? UI_COLORS.value_ns084u : "transparent"),
-												background: checked
-													? UI_COLORS.value_ns079u
-													: "transparent",
-											}}>
+											className={`u-display-flex u-align-items-center u-gap-10px u-font-size-var-text-sm u-cursor-pointer u-padding-6px-10px u-border-radius-8px${checked ? " u-background-var-panel" : ""}`}>
 											<input
 												type='checkbox'
 												checked={checked}
@@ -907,16 +849,14 @@ function CampaignDetailInner() {
 														: campaignPublishers.filter((id) => id !== p.id);
 													setCampaignPublishers(next);
 												}}
-												style={{ accentColor: "var(--acid)" }}
 											/>
-											<span style={{ fontWeight: checked ? 600 : 400 }}>
+											<span className={checked ? "u-font-weight-600" : "u-font-weight-400"}>
 												{p.name}
 											</span>
 											{checked && (
-												<span
-													className="badge badge-success u-margin-left-auto u-font-size-var-text-xs">
+												<Badge variant="success" className="u-margin-left-auto u-font-size-var-text-xs">
 													selected
-												</span>
+												</Badge>
 											)}
 										</label>
 									);
@@ -1057,14 +997,7 @@ function CampaignDetailInner() {
 							onChange={(e) => setBidNote(e.target.value)}
 						/>
 						{bidOverride && (
-							<div
-								style={{
-									marginTop: 14,
-									padding: "10px 12px",
-									borderRadius: 8,
-									border: UI_COLORS.value_sdev1z,
-									background: UI_COLORS.value_ns06ng,
-								}}>
+							<div className="u-margin-top-14px u-padding-10px-12px u-border-radius-8px u-border-1px-solid-var-line u-background-var-panel">
 								<p
 									className="text-mono-sm u-font-size-var-text-xs u-margin-0 u-color-var-muted">
 									Active override:{" "}
@@ -1084,14 +1017,7 @@ function CampaignDetailInner() {
 							</div>
 						)}
 						{(campaign.visibility === "exclusive" || campaign.is_exclusive) && (
-							<div
-								style={{
-									marginTop: 16,
-									padding: 14,
-									borderRadius: 12,
-									border: UI_COLORS.value_ci7u9o,
-									background: UI_COLORS.value_6dh7gk,
-								}}>
+							<div className="u-margin-top-var-space-4 u-padding-14px u-border-radius-8px u-border-1px-solid-var-line u-background-var-panel">
 								<p
 									className="text-mono-sm u-font-size-var-text-xs u-font-weight-700 u-margin-0-0-4px u-color-var-ink">
 									Exclusive access — only selected agencies/agents see and
@@ -1484,24 +1410,14 @@ function CampaignDetailInner() {
 													<button
 														key={a.id}
 														type='button'
-														className={
-															assignments.assigned_agency_ids.includes(a.id)
-																? "badge badge-success"
-																: "badge"
-														}
-														onClick={() => toggleAssignment("agency", a.id)}
-														style={{
-															cursor: "pointer",
-															border: 0,
-															fontFamily: "var(--mono)",
-															fontSize: 13,
-															padding: "7px 12px",
-															fontWeight:
-																assignments.assigned_agency_ids.includes(a.id)
-																	? 700
-																	: 500,
-														}}>
-														{a.name}
+														className="u-background-none u-border-0 u-padding-0 u-cursor-pointer"
+														aria-pressed={assignments.assigned_agency_ids.includes(a.id)}
+														onClick={() => toggleAssignment("agency", a.id)}>
+														<Badge
+															variant={assignments.assigned_agency_ids.includes(a.id) ? "success" : "neutral"}
+															className="u-font-family-var-mono u-cursor-pointer">
+															{a.name}
+														</Badge>
 													</button>
 												))}
 												{assignments.agencies.length === 0 && (
@@ -1526,24 +1442,14 @@ function CampaignDetailInner() {
 													<button
 														key={a.id}
 														type='button'
-														className={
-															assignments.assigned_agent_ids.includes(a.id)
-																? "badge badge-success"
-																: "badge"
-														}
-														onClick={() => toggleAssignment("agent", a.id)}
-														style={{
-															cursor: "pointer",
-															border: 0,
-															fontFamily: "var(--mono)",
-															fontSize: 13,
-															padding: "7px 12px",
-															fontWeight:
-																assignments.assigned_agent_ids.includes(a.id)
-																	? 700
-																	: 500,
-														}}>
-														{a.name}
+														className="u-background-none u-border-0 u-padding-0 u-cursor-pointer"
+														aria-pressed={assignments.assigned_agent_ids.includes(a.id)}
+														onClick={() => toggleAssignment("agent", a.id)}>
+														<Badge
+															variant={assignments.assigned_agent_ids.includes(a.id) ? "success" : "neutral"}
+															className="u-font-family-var-mono u-cursor-pointer">
+															{a.name}
+														</Badge>
 													</button>
 												))}
 												{assignments.agents.length === 0 && (
@@ -1579,18 +1485,15 @@ function CampaignDetailInner() {
 														<button
 															key={s}
 															type='button'
-															className={on ? "badge badge-success" : "badge"}
+															className="u-background-none u-border-0 u-padding-0 u-cursor-pointer"
+															aria-pressed={on}
 															onClick={() => toggleRequiredSkill(s)}
-															disabled={saving === "required_skills"}
-															style={{
-																cursor: "pointer",
-																border: 0,
-																fontFamily: "var(--mono)",
-																fontSize: 13,
-																padding: "7px 12px",
-																fontWeight: on ? 700 : 500,
-															}}>
-															{s}
+															disabled={saving === "required_skills"}>
+															<Badge
+																variant={on ? "success" : "neutral"}
+																className="u-font-family-var-mono u-cursor-pointer">
+																{s}
+															</Badge>
 														</button>
 													);
 												})}

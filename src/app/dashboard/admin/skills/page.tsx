@@ -1,9 +1,13 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback } from "react";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
 import { showToast } from "@/lib/use-toast";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Badge } from "@/components/ui/badge";
+import { Boxes } from "lucide-react";
 
 interface Product {
   id: string;
@@ -21,13 +25,9 @@ const DEFAULT_PRODUCTS: Array<{ name: string; slug: string; sort: number }> = [
   { name: "ACA", slug: "aca", sort: 3 },
 ];
 
-const PAGE_SIZE = 10;
-
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
-  const [creating, setCreating] = useState(false);
-  const [error, setError] = useState("");
 
   const fetchProducts = useCallback(async () => {
     const res = await fetch("/api/v1/skills");
@@ -53,6 +53,7 @@ export default function AdminProductsPage() {
           } catch { /* best effort */ }
         }
         setProducts(rows);
+        setLoading(false);
         return;
       }
       setProducts(rows.sort((a, b) => a.sort - b.sort));
@@ -94,21 +95,29 @@ export default function AdminProductsPage() {
   }
 
   const columns: Column<Product>[] = [
-    { key: "name", header: "Product", render: (p) => <span className="text-mono-sm u-font-weight-500">{p.name}</span> },
-    { key: "slug", header: "Slug", render: (p) => <span className="text-mono-sm">{p.slug}</span> },
-    { key: "active", header: "Status", render: (p) => <span className={`badge ${p.active ? "badge-success" : "badge-warning"}`}>{p.active ? "Active" : "Inactive"}</span> },
+    { key: "name", header: "Product", render: (p) => <span className="u-font-weight-500">{p.name}</span> },
+    { key: "slug", header: "Slug", nowrap: true, render: (p) => <span className="text-mono-sm">{p.slug}</span> },
+    {
+      key: "active", header: "Status",
+      render: (p) => <Badge variant={p.active ? "success" : "warning"}>{p.active ? "Active" : "Inactive"}</Badge>,
+    },
     {
       key: "visibility", header: "Visible to",
       render: (p) => (
-        <button className={`badge ${(p.visibility ?? "default") === "exclusive" ? "badge-warning" : "badge-info"}`}
-          title="Click to toggle agent visibility" style={{ cursor: "pointer", border: 0 }}
-          onClick={() => toggleVisibility(p)}>
-          {(p.visibility ?? "default") === "exclusive" ? "Heads only" : "All agents"}
+        <button
+          type="button"
+          className="u-background-none u-border-0 u-padding-0 u-cursor-pointer"
+          title="Click to toggle agent visibility"
+          onClick={() => toggleVisibility(p)}
+        >
+          <Badge variant={(p.visibility ?? "default") === "exclusive" ? "warning" : "info"} className="u-cursor-pointer">
+            {(p.visibility ?? "default") === "exclusive" ? "Heads only" : "All agents"}
+          </Badge>
         </button>
       ),
     },
     {
-      key: "actions", header: "Actions", className: "actions-cell",
+      key: "actions", header: "Actions", align: "right",
       render: (p) => (
         <button className="btn btn-sm btn-secondary" onClick={() => toggleActive(p)}>{p.active ? "Disable" : "Enable"}</button>
       ),
@@ -117,28 +126,31 @@ export default function AdminProductsPage() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> ADMIN / PRODUCTS</p>
-          <h1>Products</h1>
-          <p className="u-font-size-var-text-xs u-color-var-muted u-margin-top-var-space-1 u-max-width-720px">
-            Three product verticals: Final Expense, Medicare, ACA. Agents pick their products in Settings; campaigns route to matching agents.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Products"
+        title="Products"
+        description="Three product verticals: Final Expense, Medicare, ACA. Agents pick their products in Settings; campaigns route to matching agents."
+        actions={<Badge variant="neutral">{products.length} products</Badge>}
+      />
 
       {loading ? (
-        <div className="stack u-gap-var-space-3">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+        <div className="stack u-gap-var-space-3">
+          {Array.from({ length: 3 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}
+        </div>
       ) : (
-        <section className="card u-padding-var-space-6">
-          <p className="text-muted u-font-size-var-text-xs u-margin-top-var-space-3">
-            Products appear in agent profiles and campaign targeting. Disabling a product hides it from new agent selections but keeps existing tags.
-          </p>
-          <DataTable
+        <section className="card" aria-label="Products">
+          <SectionHeader
+            title="All products"
+            description="Products appear in agent profiles and campaign targeting. Disabling a product hides it from new agent selections but keeps existing tags."
+          />
+          <div className="u-margin-top-var-space-3">
+            <DataTable
               columns={columns}
               data={products}
               loading={false}
-              emptyMessage="No products configured."
+              emptyTitle="No products configured"
+              emptyIcon={<Boxes size={22} aria-hidden />}
+              emptyMessage="Products appear in agent profiles and campaign targeting."
               page={1}
               totalPages={1}
               total={products.length}
@@ -146,7 +158,9 @@ export default function AdminProductsPage() {
               sortBy="sort"
               order="asc"
               onSort={() => {}}
+              ariaLabel="Products"
             />
+          </div>
         </section>
       )}
     </div>

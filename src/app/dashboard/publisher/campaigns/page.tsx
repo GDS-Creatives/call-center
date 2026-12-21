@@ -1,13 +1,17 @@
 "use client";
 
 import { Suspense, useState, useEffect, useCallback, useMemo, useRef } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
 import Sparkline from "@/components/sparkline";
 import { showToast } from "@/lib/use-toast";
 import { formatCents } from "@/lib/format";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { FilterBar } from "@/components/ui/filter-bar";
+import EmptyState from "@/components/empty-state";
+import { Megaphone } from "lucide-react";
 
 interface CampaignRow {
   campaign_id: string | null;
@@ -162,6 +166,7 @@ function PublisherCampaignsInner() {
   if (loading) {
     return (
       <div className="dashboard-page">
+        <div className="skeleton skeleton-text u-height-38px u-width-280px" />
         <div className="stack u-gap-var-space-3">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="skeleton skeleton-text" />
@@ -173,104 +178,90 @@ function PublisherCampaignsInner() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow">
-            <i /> PUBLISHER / CAMPAIGNS
-          </p>
-          <h1>Campaigns</h1>
-        </div>
-        <div className="u-display-flex u-gap-var-space-2 u-align-items-center">
-          <span className="text-mono-sm u-color-var-muted">
-            {filtered.length} campaign(s){debouncedQ ? " (filtered)" : ""}
-          </span>
-          <button className="btn btn-secondary btn-sm" onClick={() => { fetchCampaigns(); showToast("Refreshing campaigns…", "info"); }}>
-            Refresh
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Campaigns"
+        title="Campaigns"
+        description="Per-campaign calls, qualified calls and payout attributed to your tracking links."
+        actions={
+          <>
+            <span className="text-mono-sm u-color-var-muted">
+              {filtered.length} campaign(s){debouncedQ ? " (filtered)" : ""}
+            </span>
+            <button className="btn btn-ghost btn-sm" onClick={() => { fetchCampaigns(); showToast("Refreshing campaigns…", "info"); }}>
+              Refresh
+            </button>
+          </>
+        }
+      />
 
       {sparklineData && sparklineData.length >= 2 && (
-        <section className="card card--spacious">
-          <div className="u-display-flex u-justify-content-space-between u-align-items-center u-flex-wrap-wrap u-gap-var-space-3">
-            <div>
-              <h2 className="u-font-500-16px-var-serif u-margin-0">Payout by Campaign</h2>
-              <p className="text-muted u-font-size-var-text-xs u-margin-4px-0-0">Distribution of earned payout across campaigns (high → low)</p>
-            </div>
-            <span className="text-mono-sm u-color-var-muted">
-              {formatCents(sparklineData.reduce((a, b) => a + b, 0))} total
-            </span>
-          </div>
+        <section className="card" aria-label="Payout by campaign">
+          <SectionHeader
+            title="Payout by Campaign"
+            description="Distribution of earned payout across campaigns (high → low)"
+            actions={<span className="text-mono-sm u-color-var-muted">{formatCents(sparklineData.reduce((a, b) => a + b, 0))} total</span>}
+          />
           <div className="u-width-100 u-overflow-hidden u-margin-top-var-space-4">
             <Sparkline data={sparklineData} width={720} height={48} responsive />
           </div>
         </section>
       )}
 
-      <div className="filter-bar">
-        <div className="filter-bar__primary">
-          <div className="u-position-relative u-flex-1-1-260px u-max-width-380px">
-            <input
-              className="input"
-              placeholder="Search campaign, price, payout…"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              aria-label="Search campaigns"
-            />
-            {searchInput && (
-              <button
-                onClick={() => setSearchInput("")}
-                aria-label="Clear search"
-                className="u-position-absolute u-right-10px u-top-50 u-transform-translatey-50 u-background-none u-border-none u-cursor-pointer u-color-var-muted u-font-size-var-text-md u-line-height-1"
-              >
-                ×
-              </button>
-            )}
-          </div>
+      <FilterBar
+        meta={`${filtered.length > PAGE_SIZE ? `Page ${safePage} of ${totalPages}` : `${filtered.length} campaign(s)`}${debouncedQ ? " (filtered)" : ""}`}
+      >
+        <div className="u-position-relative u-flex-1-1-260px u-max-width-380px">
+          <input
+            className="input"
+            placeholder="Search campaign, price, payout…"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            aria-label="Search campaigns"
+          />
+          {searchInput && (
+            <button
+              onClick={() => setSearchInput("")}
+              aria-label="Clear search"
+              className="u-position-absolute u-right-10px u-top-50 u-transform-translatey-50 u-background-none u-border-none u-cursor-pointer u-color-var-muted u-font-size-var-text-md u-line-height-1"
+            >
+              ×
+            </button>
+          )}
         </div>
-        <span className="filter-bar__meta">
-          {filtered.length > PAGE_SIZE ? `Page ${safePage} of ${totalPages}` : `${filtered.length} campaign(s)`}{debouncedQ ? " (filtered)" : ""}
-        </span>
-      </div>
+      </FilterBar>
 
       <section className="card card--spacious">
-
         {campaigns.length === 0 ? (
-          <div className="empty-state">
-            <p>
-              <strong>No campaign data yet</strong>
-            </p>
-            <p className="text-muted">Once calls are attributed to you, they&apos;ll appear here per campaign.</p>
-            <div className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-4 u-justify-content-center u-flex-wrap-wrap">
-              <Link href="/dashboard/publisher" className="btn btn-primary btn-sm">
-                Back to Overview
-              </Link>
-              <button className="btn btn-secondary btn-sm" onClick={() => showToast("Contact your account manager to get assigned to campaigns.", "info")}>
-                Need campaigns?
-              </button>
-            </div>
-          </div>
+          <EmptyState
+            icon={<Megaphone size={22} aria-hidden />}
+            title="No campaign data yet"
+            message="Once calls are attributed to you, they'll appear here per campaign."
+            action={{ label: "Back to Overview", href: "/dashboard/publisher" }}
+          />
         ) : filtered.length === 0 ? (
-          <div className="empty-state">
-            <p>No campaigns match &quot;{debouncedQ}&quot;.</p>
-            <button className="btn btn-secondary btn-sm u-margin-top-var-space-4" onClick={() => setSearchInput("")}>
-              Clear search
-            </button>
-          </div>
+          <EmptyState
+            icon={<Megaphone size={22} aria-hidden />}
+            title="No matching campaigns"
+            message={`No campaigns match “${debouncedQ}”.`}
+            action={{ label: "Clear search", onClick: () => setSearchInput("") }}
+          />
         ) : (
           <DataTable
-              columns={columns}
-              data={paged}
-              loading={false}
-              emptyMessage="No campaigns match your search."
-              page={safePage}
-              totalPages={totalPages}
-              total={filtered.length}
-              onPageChange={setPage}
-              sortBy={sortBy}
-              order={order}
-              onSort={handleSort}
-            />
+            columns={columns}
+            data={paged}
+            loading={false}
+            emptyTitle="No campaign data yet"
+            emptyIcon={<Megaphone size={22} aria-hidden />}
+            emptyMessage="Once calls are attributed to you, they'll appear here per campaign."
+            page={safePage}
+            totalPages={totalPages}
+            total={filtered.length}
+            onPageChange={setPage}
+            sortBy={sortBy}
+            order={order}
+            onSort={handleSort}
+            ariaLabel="Publisher campaigns"
+          />
         )}
       </section>
     </div>

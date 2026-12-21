@@ -6,6 +6,12 @@ import { createPortal } from "react-dom";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
 import { showToast } from "@/lib/use-toast";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import { Building2 } from "lucide-react";
 
 interface Publisher {
   id: string;
@@ -91,22 +97,8 @@ function Kebab({ children, isLoading }: { children: React.ReactNode; isLoading?:
     open && pos ? (
       <div
         data-kebab-menu
-        style={{
-          position: "fixed",
-          top: pos.top,
-          left: pos.left,
-          minWidth: 172,
-          maxWidth: 220,
-          background: UI_COLORS.value_nj982p,
-          border: "1px solid var(--line)",
-          borderRadius: 10,
-          padding: 6,
-          display: "flex",
-          flexDirection: "column",
-          gap: 4,
-          zIndex: 9999,
-          boxShadow: UI_COLORS.value_kb5hqk,
-        }}
+        className="u-position-fixed u-border-1px-solid-var-line u-border-radius-8px u-padding-6px u-display-flex u-flex-direction-column u-gap-var-space-1"
+        style={{ top: pos.top, left: pos.left, minWidth: 172, maxWidth: 220, background: UI_COLORS.value_nj982p, boxShadow: UI_COLORS.value_kb5hqk, zIndex: 9999 }}
       >
         {children}
       </div>
@@ -120,19 +112,10 @@ function Kebab({ children, isLoading }: { children: React.ReactNode; isLoading?:
         aria-label="Actions"
         aria-expanded={open}
         disabled={isLoading}
-        style={{
-          cursor: isLoading ? "wait" : "pointer",
-          padding: "6px 10px",
-          borderRadius: 8,
-          border: "1px solid var(--line)",
-          background: open ? UI_COLORS.value_p932ap : "transparent",
-          fontSize: 16,
-          lineHeight: 1,
-          userSelect: "none",
-          opacity: isLoading ? 0.6 : 1,
-        }}
+        className="u-cursor-pointer u-padding-6px-10px u-border-radius-8px u-border-1px-solid-var-line u-background-none u-font-size-var-text-base u-line-height-1"
+        style={isLoading ? { cursor: "wait", opacity: 0.6 } : undefined}
       >
-        {isLoading ? <span className="spinner" style={{ width: 12, height: 12, borderWidth: 2, display: "inline-block", verticalAlign: "middle" }} /> : "⋮"}
+        {isLoading ? <span className="spinner" /> : "⋮"}
       </button>
       {typeof document !== "undefined" && menu ? createPortal(menu, document.body) : menu}
     </>
@@ -415,10 +398,13 @@ export default function AdminPublishersPage() {
     { key: "fixed_price_cents", header: "Fixed price", render: (p) => <span className="text-mono-sm">{p.fixed_price_cents != null ? `$${(p.fixed_price_cents / 100).toFixed(2)}` : "—"}</span> },
     {
       key: "retreaver_status", header: "Retreaver", sortable: true,
-      render: (p) => <span className={`badge ${p.retreaver_status === "active" ? "badge-success" : p.retreaver_status === "paused" ? "badge-warning" : p.retreaver_status === "error" ? "badge-danger" : ""}`}>{p.retreaver_status}</span>,
+      render: (p) => {
+        const variant: BadgeVariant = p.retreaver_status === "active" ? "success" : p.retreaver_status === "paused" ? "warning" : p.retreaver_status === "error" ? "danger" : "neutral";
+        return <Badge variant={variant}>{p.retreaver_status}</Badge>;
+      },
     },
-    { key: "active", header: "Status", render: (p) => <span className={`badge ${p.active ? "badge-success" : ""}`}>{p.active ? "Active" : "Disabled"}</span> },
-    { key: "created_at", header: "Created", sortable: true, render: (p) => <span className="text-mono-sm">{new Date(p.created_at).toLocaleDateString()}</span> },
+    { key: "active", header: "Status", render: (p) => <Badge variant={p.active ? "success" : "neutral"}>{p.active ? "Active" : "Disabled"}</Badge> },
+    { key: "created_at", header: "Created", sortable: true, nowrap: true, render: (p) => <span className="text-mono-sm">{new Date(p.created_at).toLocaleDateString()}</span> },
     {
       key: "actions", header: "Actions", className: "actions-cell",
       render: (p) => {
@@ -430,34 +416,34 @@ export default function AdminPublishersPage() {
               <span className="badge badge-success u-text-align-center">Portal linked</span>
             ) : (
               <button className="btn btn-sm btn-secondary u-width-100 u-display-flex u-align-items-center u-justify-content-center u-gap-6px" onClick={() => sendInvite(p)} disabled={isRowLoading}>
-                {loadingType === "invite" && isRowLoading ? <><span className="spinner" style={{ width: 12, height: 12, borderWidth: 2 }} /> Sending...</> : "Invite"}
+                {loadingType === "invite" && isRowLoading ? <><span className="spinner" /> Sending...</> : "Invite"}
               </button>
             )}
             {p.retreaver_status === "unprovisioned" && (
               <button className="btn btn-sm btn-secondary u-width-100 u-display-flex u-align-items-center u-justify-content-center u-gap-6px" onClick={() => provision(p)} disabled={isRowLoading}>
-                {loadingType === "provision" && isRowLoading ? <><span className="spinner" style={{ width: 12, height: 12, borderWidth: 2 }} /> Provisioning...</> : "Provision"}
+                {loadingType === "provision" && isRowLoading ? <><span className="spinner" /> Provisioning...</> : "Provision"}
               </button>
             )}
             {p.retreaver_status === "active" && (
               <button className="btn btn-sm btn-secondary u-width-100 u-display-flex u-align-items-center u-justify-content-center u-gap-6px" onClick={() => setStatus(p, "paused")} disabled={isRowLoading}>
-                {loadingType === "paused" && isRowLoading ? <><span className="spinner" style={{ width: 12, height: 12, borderWidth: 2 }} /> Pausing...</> : "Pause"}
+                {loadingType === "paused" && isRowLoading ? <><span className="spinner" /> Pausing...</> : "Pause"}
               </button>
             )}
             {p.retreaver_status === "paused" && (
               <button className="btn btn-sm btn-secondary u-width-100 u-display-flex u-align-items-center u-justify-content-center u-gap-6px" onClick={() => setStatus(p, "active")} disabled={isRowLoading}>
-                {loadingType === "active" && isRowLoading ? <><span className="spinner" style={{ width: 12, height: 12, borderWidth: 2 }} /> Resuming...</> : "Resume"}
+                {loadingType === "active" && isRowLoading ? <><span className="spinner" /> Resuming...</> : "Resume"}
               </button>
             )}
             {p.retreaver_status === "error" && (
               <button className="btn btn-sm btn-secondary u-width-100 u-display-flex u-align-items-center u-justify-content-center u-gap-6px" onClick={() => provision(p)} disabled={isRowLoading}>
-                {loadingType === "provision" && isRowLoading ? <><span className="spinner" style={{ width: 12, height: 12, borderWidth: 2 }} /> Retrying...</> : "Retry"}
+                {loadingType === "provision" && isRowLoading ? <><span className="spinner" /> Retrying...</> : "Retry"}
               </button>
             )}
             <button className="btn btn-sm btn-secondary u-width-100 u-display-flex u-align-items-center u-justify-content-center u-gap-6px" onClick={() => toggleActive(p)} disabled={isRowLoading}>
-              {loadingType === "toggleActive" && isRowLoading ? <><span className="spinner" style={{ width: 12, height: 12, borderWidth: 2 }} /> Updating...</> : p.active ? "Disable" : "Enable"}
+              {loadingType === "toggleActive" && isRowLoading ? <><span className="spinner" /> Updating...</> : p.active ? "Disable" : "Enable"}
             </button>
             <button className="btn btn-sm btn-danger u-width-100 u-display-flex u-align-items-center u-justify-content-center u-gap-6px" onClick={() => handleDelete(p)} disabled={isRowLoading}>
-              {loadingType === "delete" && isRowLoading ? <><span className="spinner" style={{ width: 12, height: 12, borderWidth: 2 }} /> Deleting...</> : "Delete"}
+              {loadingType === "delete" && isRowLoading ? <><span className="spinner" /> Deleting...</> : "Delete"}
             </button>
           </Kebab>
         );
@@ -472,45 +458,33 @@ export default function AdminPublishersPage() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div className="u-min-width-0">
-          <p className="eyebrow"><i /> ADMIN / PUBLISHERS <span className="u-color-var-muted u-margin-left-var-space-2">• {filtered.length} TOTAL</span></p>
-          <h1>Publishers</h1>
-            <p className="text-muted u-font-size-var-text-xs u-margin-top-6px u-max-width-560px">Invite traffic partners, set fixed price, and sync with Retreaver. Use the publisher multi-select on campaign pages.</p>
-          {lastSync && <p className="text-mono-sm u-margin-top-6px u-color-var-muted u-font-size-var-text-xs">Last sync: {new Date(lastSync).toLocaleString()}</p>}
-          {connection && (
-            <span className={`badge ${connection.ok ? "badge-success" : "badge-danger"}`} style={{ marginTop: 8, display: "inline-flex" }}>
-              {connection.ok
-                ? `Connected · ${connection.latency_ms ?? "?"}ms`
-                : connection.message}
-            </span>
-          )}
-        </div>
-        <div className="stack-h u-gap-var-space-2 u-align-items-center u-flex-wrap-wrap u-align-self-flex-start">
-          <button className="btn btn-primary u-white-space-nowrap" onClick={scrollToInvite}>
-            + Invite publisher
-          </button>
-          <button className="btn btn-secondary" onClick={checkConnection} disabled={checking}>
-            {checking ? <span className="spinner" /> : "Check status"}
-          </button>
-          <button className="btn btn-secondary" onClick={syncCalls} disabled={syncing}>
-            {syncing ? <span className="spinner" /> : "Sync calls"}
-          </button>
-          <button className="btn btn-secondary" onClick={syncCampaigns} disabled={syncingCampaigns}>
-            {syncingCampaigns ? <span className="spinner" /> : "Sync campaigns"}
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Publishers"
+        title="Publishers"
+        description="Invite traffic partners, set fixed price, and sync with Retreaver. Use the publisher multi-select on campaign pages."
+        actions={
+          <>
+            {connection && (
+              <Badge variant={connection.ok ? "success" : "danger"} dot>
+                {connection.ok
+                  ? `Connected · ${connection.latency_ms ?? "?"}ms`
+                  : connection.message}
+              </Badge>
+            )}
+            <button className="btn btn-primary btn-sm u-white-space-nowrap" onClick={scrollToInvite}>
+              + Invite publisher
+            </button>
+          </>
+        }
+      />
 
-      <section className="card u-padding-var-space-6 u-margin-bottom-var-space-5">
-        <div className="u-display-flex u-align-items-flex-start u-justify-content-space-between u-gap-var-space-3 u-margin-bottom-var-space-4 u-flex-wrap-wrap">
-          <div>
-            <h2 className="u-font-500-18px-var-serif u-margin-0 u-letter-spacing-0-03em u-display-flex u-align-items-center u-gap-var-space-2"><span className="u-width-6px u-height-18px u-border-radius-var-radius-pill u-background-var-acid" aria-hidden /> Invite publisher</h2>
-            <p className="text-muted u-font-size-var-text-xs u-margin-4px-0-0 u-line-height-1-5">Add to directory, then provision on Retreaver. Fixed price is per qualified call.</p>
-          </div>
-          <span className="badge u-font-size-var-text-xs u-letter-spacing-0-7px">DIRECTORY</span>
-        </div>
-        <form onSubmit={handleCreate} className="admin-add-grid">
+      <section className="card u-padding-var-space-6">
+        <SectionHeader
+          eyebrow="Directory"
+          title="Invite publisher"
+          description="Add to directory, then provision on Retreaver. Fixed price is per qualified call."
+        />
+        <form onSubmit={handleCreate} className="admin-add-grid u-margin-top-var-space-4">
           <div className="form-group">
             <label className="form-label" htmlFor="pub-name">Name</label>
             <input id="pub-name" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Acme Media" required maxLength={255} />
@@ -537,35 +511,61 @@ export default function AdminPublishersPage() {
         <p className="text-muted u-font-size-var-text-xs u-margin-top-var-space-3">Fixed price in dollars — stored as cents (×100). Leave empty to pay the campaign max payout.</p>
       </section>
 
-      <div className="filter-bar">
-        <input className="input u-max-width-320px" type="search" placeholder="Search name, email, afid…" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <select className="input u-max-width-180px" value={activeFilter} onChange={(e) => setActiveFilter(e.target.value as any)}>
+      <FilterBar
+        meta={`${filtered.length} publishers • ${publishers.filter((p) => p.active).length} active${lastSync ? ` • Last sync: ${new Date(lastSync).toLocaleString()}` : ""}`}
+        actions={
+          <>
+            <button className="btn btn-ghost btn-sm" onClick={checkConnection} disabled={checking}>
+              {checking ? <span className="spinner" /> : "Check status"}
+            </button>
+            <button className="btn btn-ghost btn-sm" onClick={syncCalls} disabled={syncing}>
+              {syncing ? <span className="spinner" /> : "Sync calls"}
+            </button>
+            <button className="btn btn-ghost btn-sm" onClick={syncCampaigns} disabled={syncingCampaigns}>
+              {syncingCampaigns ? <span className="spinner" /> : "Sync campaigns"}
+            </button>
+          </>
+        }
+      >
+        <input className="input u-max-width-320px" type="search" aria-label="Search publishers" placeholder="Search name, email, afid…" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <select className="input u-max-width-180px" aria-label="Filter by status" value={activeFilter} onChange={(e) => setActiveFilter(e.target.value as any)}>
           <option value="">All statuses</option>
           <option value="active">Active</option>
           <option value="disabled">Disabled</option>
         </select>
-        <span className="text-mono-sm u-margin-left-auto u-white-space-nowrap">{filtered.length} publishers • {publishers.filter((p) => p.active).length} active</span>
-      </div>
+      </FilterBar>
 
       <section className="card card--table u-overflow-visible">
-        <div className="card-header">
-          <div>
-            <h3 className="u-font-500-15px-var-serif u-letter-spacing-0-02em u-margin-0">All publishers</h3>
-            <p className="text-muted text-mono-sm u-font-size-var-text-xs u-margin-2px-0-0">{filtered.length} shown • fixed price inline • Retreaver badge</p>
-          </div>
-          <button className="btn btn-primary btn-sm u-white-space-nowrap" onClick={scrollToInvite}>+ Invite publisher</button>
-        </div>
-      {loading ? (
-        <div className="stack u-gap-var-space-3 u-padding-16px-18px">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
-      ) : publishers.length === 0 ? (
-        <p className="text-muted u-padding-18px">No publishers yet. Add your first publisher above — then provision on Retreaver.</p>
-      ) : filtered.length === 0 ? (
-        <div className="empty-state u-padding-18px"><p>No publishers match &quot;{search}&quot;.</p></div>
-      ) : (
-        <DataTable
+        <SectionHeader
+          title="All publishers"
+          description={`${filtered.length} shown • fixed price inline • Retreaver badge`}
+        />
+        <div className="u-margin-top-var-space-3">
+        {loading ? (
+          <div className="stack u-gap-var-space-3 u-padding-16px-18px">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+        ) : publishers.length === 0 ? (
+          <EmptyState
+            compact
+            icon={<Building2 size={22} aria-hidden />}
+            title="No publishers yet"
+            message="Add your first publisher above — then provision on Retreaver."
+            action={{ label: "Invite publisher", onClick: scrollToInvite }}
+          />
+        ) : filtered.length === 0 ? (
+          <EmptyState
+            compact
+            icon={<Building2 size={22} aria-hidden />}
+            title="No matching publishers"
+            message={`No publishers match "${search}".`}
+            action={{ label: "Clear search", onClick: () => setSearch("") }}
+          />
+        ) : (
+          <DataTable
             columns={columns}
             data={paged}
             loading={false}
+            emptyTitle="No publishers found"
+            emptyIcon={<Building2 size={22} aria-hidden />}
             emptyMessage="No publishers found."
             page={page}
             totalPages={totalPages}
@@ -574,21 +574,28 @@ export default function AdminPublishersPage() {
             sortBy={sortBy}
             order={order}
             onSort={handleSort}
+            ariaLabel="Publishers"
           />
-      )}
+        )}
+        </div>
       </section>
 
-      <section className="card u-padding-var-space-6 u-margin-top-var-space-5">
-        <h2 className="u-font-500-18px-var-serif u-margin-0-0-var-space-2 u-letter-spacing-0-03em">Retreaver Performance</h2>
-        <p className="text-muted u-margin-0-0-var-space-4">
-          Finished calls from the Retreaver sync. Margin = call revenue (from Retreaver) − publisher payout.
-        </p>
+      <section className="card u-padding-var-space-6">
+        <SectionHeader
+          title="Retreaver Performance"
+          description="Finished calls from the Retreaver sync. Margin = call revenue (from Retreaver) − publisher payout."
+        />
         {!report || report.rows.length === 0 ? (
-          <p className="text-muted">No synced calls yet. Run &quot;Sync Retreaver calls&quot; or wait for the scheduled sync.</p>
+          <EmptyState
+            compact
+            icon={<Building2 size={22} aria-hidden />}
+            title="No synced calls yet"
+            message="Run Sync calls or wait for the scheduled sync."
+          />
         ) : (
           <>
-            <div className="data-table-wrap">
-              <table className="data-table">
+            <div className="data-table-wrap u-margin-top-var-space-3">
+              <table className="data-table" aria-label="Retreaver performance">
                 <thead>
                   <tr>
                     <th>Publisher</th>
@@ -607,11 +614,11 @@ export default function AdminPublishersPage() {
                     return (
                       <tr key={r.publisher_id ?? "unassigned"}>
                         <td>{r.publisher_name ?? "Unassigned"}</td>
-                        <td className="text-mono-sm">{r.calls}</td>
-                        <td className="text-mono-sm">{r.connected_calls}</td>
-                        <td className="text-mono-sm">${(payout / 100).toFixed(2)}</td>
-                        <td className="text-mono-sm">${(revenue / 100).toFixed(2)}</td>
-                        <td className={`text-mono-sm ${margin < 0 ? "text-danger" : ""}`}>${(margin / 100).toFixed(2)}</td>
+                        <td className="text-mono-sm cell-nowrap">{r.calls}</td>
+                        <td className="text-mono-sm cell-nowrap">{r.connected_calls}</td>
+                        <td className="text-mono-sm cell-nowrap">${(payout / 100).toFixed(2)}</td>
+                        <td className="text-mono-sm cell-nowrap">${(revenue / 100).toFixed(2)}</td>
+                        <td className={`text-mono-sm cell-nowrap ${margin < 0 ? "text-danger" : ""}`}>${(margin / 100).toFixed(2)}</td>
                       </tr>
                     );
                   })}

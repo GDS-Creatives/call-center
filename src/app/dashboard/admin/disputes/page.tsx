@@ -5,6 +5,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
 import { showToast } from "@/lib/use-toast";
+import { PageHeader } from "@/components/ui/page-header";
+import { FilterBar, FilterButton } from "@/components/ui/filter-bar";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import { ShieldAlert } from "lucide-react";
 
 interface CallRow {
   id: string;
@@ -227,8 +232,8 @@ function DisputesInner() {
       key: "state",
       header: "State",
       render: (c) => {
-        const color = c.state === "disputed" ? "badge-danger" : c.state === "ended" ? "badge-success" : c.state === "failed" ? "badge" : "badge-warning";
-        return <span className={`badge ${color}`}>{c.state}</span>;
+        const variant: BadgeVariant = c.state === "disputed" ? "danger" : c.state === "ended" ? "success" : c.state === "failed" ? "neutral" : "warning";
+        return <Badge variant={variant}>{c.state}</Badge>;
       },
     },
     {
@@ -258,6 +263,7 @@ function DisputesInner() {
   if (loading)
     return (
       <div className="dashboard-page">
+        <div className="skeleton skeleton-text u-height-38px u-width-280px" />
         <div className="stack u-gap-var-space-3">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="skeleton skeleton-text" />
@@ -268,32 +274,42 @@ function DisputesInner() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow">
-            <i /> ADMIN / DISPUTES
-          </p>
-          <h1>Disputes</h1>
-          <p className="text-muted u-font-size-var-text-xs u-margin-top-6px">
-            Calls marked as disputed during the live call. Admin reviews and decides payout — agents cannot hide disputed calls.
-          </p>
+      <PageHeader
+        eyebrow="Disputes"
+        title="Disputes"
+        description="Calls marked as disputed during the live call. Admin reviews and decides payout — agents cannot hide disputed calls."
+        actions={
+          <>
+            <Link href="/dashboard/calls?state=disputed" className="btn btn-ghost btn-sm">View in Calls</Link>
+            <Link href="/dashboard/admin/dispositions" className="btn btn-ghost btn-sm">Dispositions</Link>
+          </>
+        }
+      />
+
+      <FilterBar
+        meta={`${filtered.length} result(s)${filtered.length > PAGE_SIZE ? ` — page ${safePage}/${totalPages}` : ""} ${debouncedQ ? "(filtered)" : ""}`}
+        actions={searchInput ? <button className="btn btn-sm btn-ghost" onClick={() => setSearchInput("")}>Clear search</button> : undefined}
+      >
+        <div className="filter-bar__group" role="tablist" aria-label="Dispute filter">
+          <FilterButton
+            type="button"
+            role="tab"
+            aria-selected={filter === "disputed"}
+            active={filter === "disputed"}
+            onClick={() => handleFilterChange("disputed")}
+          >
+            Pending Disputed
+          </FilterButton>
+          <FilterButton
+            type="button"
+            role="tab"
+            aria-selected={filter === "all"}
+            active={filter === "all"}
+            onClick={() => handleFilterChange("all")}
+          >
+            All
+          </FilterButton>
         </div>
-        <div className="u-display-flex u-gap-var-space-2">
-          <Link href="/dashboard/calls?state=disputed" className="btn btn-ghost btn-sm">
-            View in Calls
-          </Link>
-          <Link href="/dashboard/admin/dispositions" className="btn btn-ghost btn-sm">
-            Dispositions
-          </Link>
-        </div>
-      </div>
-      <div className="filter-bar">
-        <button className={`btn btn-sm ${filter === "disputed" ? "btn-primary" : "btn-secondary"}`} onClick={() => handleFilterChange("disputed")}>
-          Pending Disputed
-        </button>
-        <button className={`btn btn-sm ${filter === "all" ? "btn-primary" : "btn-secondary"}`} onClick={() => handleFilterChange("all")}>
-          All
-        </button>
         <div className="u-position-relative u-flex-1-1-220px u-max-width-340px">
           <input
             className="input"
@@ -312,32 +328,34 @@ function DisputesInner() {
             </button>
           )}
         </div>
-        <span className="text-muted u-font-size-var-text-xs u-white-space-nowrap u-margin-left-auto">
-          {filtered.length} result(s){filtered.length > PAGE_SIZE ? ` — page ${safePage}/${totalPages}` : ""} {debouncedQ ? "(filtered)" : ""}
-        </span>
-      </div>
+      </FilterBar>
+
       {filtered.length === 0 ? (
-        <div className="card u-padding-var-space-6 u-text-align-center">
-          <p className="text-muted">{debouncedQ ? `No disputed calls match “${debouncedQ}”.` : "No disputed calls — all clear."}</p>
-          <p className="u-font-size-var-text-xs u-color-var-muted u-margin-top-var-space-2">
-            When an agent or system marks a call <code>disputed</code>, it appears here for admin review. Use <code>PATCH /api/v1/calls/{"{id}"}</code> with{" "}
-            <code>{"{state:\"disputed\"}"}</code> from the call detail to create a test disputed call.
-          </p>
-        </div>
+        <EmptyState
+          icon={<ShieldAlert size={22} aria-hidden />}
+          title={debouncedQ ? "No matching disputes" : "No disputed calls — all clear"}
+          message={debouncedQ ? `No disputed calls match “${debouncedQ}”.` : "When an agent or system marks a call disputed, it appears here for admin review."}
+          description={debouncedQ ? undefined : "Mark a call disputed from its detail to create a test case."}
+          action={debouncedQ ? { label: "Clear search", onClick: () => setSearchInput("") } : undefined}
+          className="card"
+        />
       ) : (
         <DataTable
-            columns={columns}
-            data={paged}
-            loading={false}
-            emptyMessage="No disputed calls — all clear."
-            page={safePage}
-            totalPages={totalPages}
-            total={filtered.length}
-            onPageChange={(p) => setPage(p)}
-            sortBy="started_at"
-            order="desc"
-            onSort={() => {}}
-          />
+          columns={columns}
+          data={paged}
+          loading={false}
+          emptyTitle="No disputed calls — all clear"
+          emptyIcon={<ShieldAlert size={22} aria-hidden />}
+          emptyMessage="No disputed calls — all clear."
+          page={safePage}
+          totalPages={totalPages}
+          total={filtered.length}
+          onPageChange={(p) => setPage(p)}
+          sortBy="started_at"
+          order="desc"
+          onSort={() => {}}
+          ariaLabel="Disputed calls"
+        />
       )}
     </div>
   );

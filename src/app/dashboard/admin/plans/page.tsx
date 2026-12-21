@@ -11,6 +11,11 @@ import {
   billingModeToFlag,
   type AgencyBillingMode,
 } from "@/domain/agency-billing";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Badge } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import { CreditCard } from "lucide-react";
 
 interface AgentPlan {
   id: string;
@@ -246,18 +251,18 @@ export default function AdminPlansPage() {
     const columns: Column<AgentPlan>[] = [
     { key: "name", header: "Name", render: (p) => <strong>{p.name}</strong> },
     // Price stored as integer cents to avoid float drift (display via /100)
-    { key: "price_cents", header: "Price", render: (p) => <span>${(p.price_cents / 100).toFixed(2)}</span> },
-    { key: "call_allowance", header: "Call Allowance", render: (p) => p.call_allowance === 0 ? <span className="badge badge-info">Unlimited</span> : <span>{p.call_allowance}</span> },
+    { key: "price_cents", header: "Price", nowrap: true, render: (p) => <span className="text-mono-sm">${(p.price_cents / 100).toFixed(2)}</span> },
+    { key: "call_allowance", header: "Call Allowance", render: (p) => p.call_allowance === 0 ? <Badge variant="info">Unlimited</Badge> : <span className="text-mono-sm">{p.call_allowance}</span> },
     {
       key: "billing_type", header: "Billing",
-      render: (p) => <span className={`badge ${p.billing_type === 'postpaid' ? 'badge-info' : 'badge-success'}`}>{p.billing_type ?? 'prepaid'}</span>,
+      render: (p) => <Badge variant={p.billing_type === 'postpaid' ? 'info' : 'success'}>{p.billing_type ?? 'prepaid'}</Badge>,
     },
     {
       key: "active", header: "Status",
-      render: (p) => <span className={`badge ${p.active ? "badge-success" : ""}`}>{p.active ? "Active" : "Inactive"}</span>,
+      render: (p) => <Badge variant={p.active ? "success" : "neutral"}>{p.active ? "Active" : "Inactive"}</Badge>,
     },
     {
-      key: "actions", header: "", className: "actions-cell",
+      key: "actions", header: "", align: "right",
       render: (p) => (
         <div className="u-display-flex u-gap-6px u-justify-content-flex-end">
           <button className="btn btn-sm" onClick={() => openEditForm(p)}>Edit</button>
@@ -272,6 +277,7 @@ export default function AdminPlansPage() {
 
   if (loading) return (
     <div className="dashboard-page">
+      <div className="skeleton skeleton-text u-height-38px u-width-280px" />
       <div className="stack u-gap-var-space-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
     </div>
   );
@@ -282,15 +288,16 @@ export default function AdminPlansPage() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> ADMIN / SUBSCRIPTION PLANS</p>
-          <h1>Agent Plans</h1>
-        </div>
-        <button className="btn btn-primary" onClick={() => { resetForm(); setShowForm(true); }}>
-          New Plan
-        </button>
-      </div>
+      <PageHeader
+        eyebrow="Plans"
+        title="Agent Plans"
+        description="Subscription tiers agents can buy, plus the billing mode each agency runs on."
+        actions={
+          <button className="btn btn-primary btn-sm" onClick={() => { resetForm(); setShowForm(true); }}>
+            New Plan
+          </button>
+        }
+      />
 
       {showForm && (
         <Modal label={editingPlan ? "Edit Plan" : "Create New Plan"} onClose={resetForm}>
@@ -345,18 +352,14 @@ export default function AdminPlansPage() {
         </Modal>
       )}
 
-      <section className="card u-margin-bottom-var-space-5">
-        <div className="panel-head">
-          <div>
-            <span className="section-label">AGENCY BILLING MODE</span>
-            <h2>Pay-as-you-go or Subscription + wallet</h2>
-          </div>
-        </div>
-        <p className="text-muted u-font-size-var-text-xs u-margin-0-0-var-space-3">
-          New agencies default to Pay-as-you-go. Every agency keeps the mode it has until an admin changes it here.
-        </p>
+      <section className="card">
+        <SectionHeader
+          eyebrow="Agency billing mode"
+          title="Pay-as-you-go or Subscription + wallet"
+          description="New agencies default to Pay-as-you-go. Every agency keeps the mode it has until an admin changes it here."
+        />
         {agencies.length === 0 ? (
-          <div className="empty-state"><p>No agencies yet.</p></div>
+          <EmptyState compact title="No agencies yet" message="Agencies appear here once created under Admin → Agencies." />
         ) : (
           <div className="u-overflow-x-auto">
             <table className="data-table">
@@ -389,7 +392,10 @@ export default function AdminPlansPage() {
       <DataTable
         columns={columns}
         data={pagedPlans}
-        emptyMessage="No plans created yet."
+        emptyTitle="No plans created yet"
+        emptyIcon={<CreditCard size={22} aria-hidden />}
+        emptyMessage="Create a plan so agents can subscribe."
+        emptyAction={{ label: "New Plan", onClick: () => { resetForm(); setShowForm(true); } }}
         page={safePage}
         totalPages={totalPages}
         total={plans.length}
@@ -397,6 +403,7 @@ export default function AdminPlansPage() {
         sortBy=""
         order="desc"
         onSort={() => {}}
+        ariaLabel="Agent plans"
       />
     </div>
   );

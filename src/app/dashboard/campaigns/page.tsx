@@ -6,6 +6,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
 import { showToast } from "@/lib/use-toast";
+import { PageHeader } from "@/components/ui/page-header";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import { Megaphone } from "lucide-react";
 
 interface Campaign {
   id: string;
@@ -107,55 +111,87 @@ function CampaignsInner() {
     }
   }
 
+  function statusVariantFor(status: string): BadgeVariant {
+    if (status === "active") return "success";
+    if (status === "paused") return "warning";
+    if (status === "archived") return "danger";
+    return "neutral";
+  }
+
   const columns: Column<Campaign>[] = [
     { key: "name", header: "Name", sortable: true, render: (c) => <span><Link href={`/dashboard/campaigns/${c.id}`} className="clickable u-font-weight-500">{c.name}</Link>{c.display_code && <span className="text-mono-sm u-margin-left-var-space-2 u-color-var-muted u-font-size-var-text-xs">{c.display_code}</span>}</span> },
-    { key: "status", header: "Status", sortable: true, render: (c) => <span className={`badge${c.status === "active" ? " badge-success" : c.status === "paused" ? " badge-warning" : c.status === "archived" ? " badge-danger" : ""}`}>{c.status}</span> },
+    { key: "status", header: "Status", sortable: true, render: (c) => <Badge variant={statusVariantFor(c.status)}>{c.status}</Badge> },
     { key: "routing_strategy", header: "Strategy", render: (c) => <span className="text-mono-sm">{c.routing_strategy}</span> },
-    { key: "price_cents", header: "Price", sortable: true, render: (c) => <span className="text-mono-sm u-color-var-accent">{c.price_cents != null ? formatCents(c.price_cents) : "\u2014"}</span> },
-    { key: "retreaver_cid", header: "Retreaver", render: (c) => c.retreaver_cid ? <span className="badge badge-success">Linked · {c.retreaver_cid}</span> : <span className="text-muted text-mono-sm">—</span> },
-    { key: "min_connected_seconds", header: "Min connect", render: (c) => <span className="text-mono-sm">{c.min_connected_seconds}s</span> },
-    { key: "created_at", header: "Created", sortable: true, render: (c) => <span className="text-mono-sm">{new Date(c.created_at).toLocaleDateString()}</span> },
+    { key: "price_cents", header: "Price", sortable: true, nowrap: true, render: (c) => <span className="text-mono-sm u-color-var-accent">{c.price_cents != null ? formatCents(c.price_cents) : "\u2014"}</span> },
+    { key: "retreaver_cid", header: "Retreaver", nowrap: true, render: (c) => c.retreaver_cid ? <Badge variant="success">Linked · {c.retreaver_cid}</Badge> : <span className="text-muted text-mono-sm">—</span> },
+    { key: "min_connected_seconds", header: "Min connect", nowrap: true, render: (c) => <span className="text-mono-sm">{c.min_connected_seconds}s</span> },
+    { key: "created_at", header: "Created", sortable: true, nowrap: true, render: (c) => <span className="text-mono-sm">{new Date(c.created_at).toLocaleDateString()}</span> },
   ];
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> OPERATIONS / CAMPAIGNS</p>
-          <h1>Campaigns</h1>
-        </div>
-        <div className="search-bar">
-          <input className="input u-min-width-220px" type="search" placeholder="Search campaigns..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
-          <button className="btn btn-secondary btn-sm" onClick={handleSync} disabled={syncing} title="Pull latest campaigns, pause states and deletions from Retreaver (also auto-syncs every 10 minutes)">
-            {syncing ? "Syncing…" : "Sync Retreaver"}
-          </button>
-          <Link href="/dashboard/campaigns/new" className="btn btn-primary">+ Create</Link>
-        </div>
-      </div>
-      {lastSync && <p className="text-mono-sm u-color-var-muted u-font-size-var-text-xs u-margin-0-0-8px">Last Retreaver sync: {lastSync} · auto-syncs every 10 min</p>}
-      <div className="filter-bar">
-        <select className="select u-max-width-160px" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+      <PageHeader
+        eyebrow="Campaigns"
+        title="Campaigns"
+        description="Every campaign, its routing strategy and price. Open a campaign to edit pricing, publishers and assignments."
+        actions={
+          <>
+            <button className="btn btn-ghost btn-sm" onClick={handleSync} disabled={syncing} title="Pull latest campaigns, pause states and deletions from Retreaver (also auto-syncs every 10 minutes)">
+              {syncing ? "Syncing…" : "Sync Retreaver"}
+            </button>
+            <Link href="/dashboard/campaigns/new" className="btn btn-primary btn-sm">+ Create</Link>
+          </>
+        }
+      />
+
+      <FilterBar
+        meta={`${total} campaigns${lastSync ? ` · Last Retreaver sync: ${lastSync} · auto-syncs every 10 min` : ""}`}
+      >
+        <select className="select u-max-width-160px" aria-label="Filter by status" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
           <option value="">All current</option>
           <option value="draft">Draft</option>
           <option value="active">Active</option>
           <option value="paused">Paused</option>
           <option value="archived">Archived</option>
         </select>
-        <span className="text-mono-sm u-margin-left-auto u-color-var-muted u-font-size-var-text-xs">{total} campaigns</span>
-      </div>
+        <div className="u-position-relative u-flex-1-1-220px u-max-width-340px">
+          <input
+            className="input"
+            type="search"
+            placeholder="Search campaigns..."
+            aria-label="Search campaigns"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+          />
+          {searchInput && (
+            <button
+              onClick={() => setSearchInput("")}
+              aria-label="Clear search"
+              className="u-position-absolute u-right-8px u-top-50 u-transform-translatey-50 u-background-none u-border-none u-cursor-pointer u-color-var-muted u-font-size-var-text-md"
+            >
+              ×
+            </button>
+          )}
+        </div>
+      </FilterBar>
+
       <DataTable
-          columns={columns}
-          data={campaigns}
-          loading={loading}
-          emptyMessage="No campaigns found. Create your first campaign to start routing calls."
-          page={page}
-          totalPages={totalPages}
-          total={total}
-          onPageChange={setPage}
-          sortBy={sortBy}
-          order={order}
-          onSort={toggleSort}
-        />
+        columns={columns}
+        data={campaigns}
+        loading={loading}
+        emptyTitle={debouncedQ || statusFilter ? "No matching campaigns" : "No campaigns yet"}
+        emptyIcon={<Megaphone size={22} aria-hidden />}
+        emptyMessage={debouncedQ || statusFilter ? "Try adjusting search or filters." : "Create your first campaign to start routing calls."}
+        emptyAction={debouncedQ || statusFilter ? { label: "Clear filters", onClick: () => { setSearchInput(""); setStatusFilter(""); setPage(1); } } : { label: "New campaign", href: "/dashboard/campaigns/new" }}
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        onPageChange={setPage}
+        sortBy={sortBy}
+        order={order}
+        onSort={toggleSort}
+        ariaLabel="Campaigns"
+      />
     </div>
   );
 }

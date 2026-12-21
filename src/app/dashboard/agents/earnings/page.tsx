@@ -5,6 +5,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
+import { PageHeader } from "@/components/ui/page-header";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { Badge } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import { BarChart3 } from "lucide-react";
 
 interface EarningsRow {
   id: string;
@@ -102,49 +107,63 @@ function EarningsInner() {
 
   const columns: Column<EarningsRow>[] = [
     { key: "agent_id", header: "Agent", render: (r) => <Link href={`/dashboard/agents/${r.agent_id}`} className="clickable u-font-weight-500">{agentMap[r.agent_id] ?? r.agent_id.slice(0, 8)}</Link> },
-    { key: "call_count", header: "Calls", render: (r) => <span className="badge badge-info">{r.call_count}</span> },
-    { key: "total_seconds", header: "Duration", render: (r) => <span className="text-mono-sm">{formatDuration(r.total_seconds)}</span> },
-    { key: "total_cents", header: "Total", render: (r) => <span className="text-mono-sm u-color-var-accent u-font-weight-600">{formatCents(r.total_cents)}</span> },
-    { key: "avg_cents", header: "Avg / Call", render: (r) => <span className="text-mono-sm">{formatCents(r.avg_cents)}</span> },
+    { key: "call_count", header: "Calls", render: (r) => <Badge variant="info">{r.call_count}</Badge> },
+    { key: "total_seconds", header: "Duration", nowrap: true, render: (r) => <span className="text-mono-sm">{formatDuration(r.total_seconds)}</span> },
+    { key: "total_cents", header: "Total", nowrap: true, render: (r) => <span className="text-mono-sm u-color-var-accent u-font-weight-600">{formatCents(r.total_cents)}</span> },
+    { key: "avg_cents", header: "Avg / Call", nowrap: true, render: (r) => <span className="text-mono-sm">{formatCents(r.avg_cents)}</span> },
   ];
 
-  if (loading) return <div className="dashboard-page"><div className="stack u-gap-var-space-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div></div>;
+  if (loading) return <div className="dashboard-page"><div className="skeleton skeleton-text u-height-38px u-width-280px" /><div className="stack u-gap-var-space-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div></div>;
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> OPERATIONS / AGENT EARNINGS</p>
-          <h1>Agent Earnings</h1>
-        </div>
-        <div className="search-bar">
-          <input className="input u-min-width-180px" type="search" placeholder="Search agent..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
-          <span className="text-mono-sm u-white-space-nowrap">{formatCents(totalCents)} total · {totalCalls} calls</span>
-        </div>
-      </div>
-      <div className="filter-bar">
-        <input className="input u-max-width-160px" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-        <input className="input u-max-width-160px" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
-        <span className="text-mono-sm u-margin-left-auto u-color-var-muted u-font-size-var-text-xs">{filtered.length} agents shown</span>
-        {(startDate || endDate) && <button className="btn btn-ghost btn-sm" onClick={() => { setStartDate(""); setEndDate(""); }}>Clear dates</button>}
-      </div>
+      <PageHeader
+        eyebrow="Agent earnings"
+        title="Agent Earnings"
+        description="Calls, talk time and payout per agent for the selected dates — ranked by total earnings."
+        actions={<Badge variant="neutral">{formatCents(totalCents)} total · {totalCalls} calls</Badge>}
+      />
+
+      <FilterBar
+        meta={`${filtered.length} agents shown`}
+        actions={(startDate || endDate) ? (
+          <button className="btn btn-ghost btn-sm" onClick={() => { setStartDate(""); setEndDate(""); }}>Clear dates</button>
+        ) : undefined}
+      >
+        <input className="input u-max-width-160px" type="date" aria-label="Start date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+        <input className="input u-max-width-160px" type="date" aria-label="End date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+        <input className="input u-min-width-220px" type="search" placeholder="Search agent..." aria-label="Search agent" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+      </FilterBar>
+
       {rows.length === 0 ? (
-        <div className="empty-state"><p>No earnings data yet. Earnings appear after qualifying calls are completed.</p></div>
+        <EmptyState
+          icon={<BarChart3 size={22} aria-hidden />}
+          title="No earnings data yet"
+          message="Earnings appear after qualifying calls are completed."
+        />
       ) : filtered.length === 0 ? (
-        <div className="empty-state"><p>No agents match &quot;{debouncedQ}&quot;.</p></div>
+        <EmptyState
+          icon={<BarChart3 size={22} aria-hidden />}
+          title="No matching agents"
+          message={`No agents match “${debouncedQ}”.`}
+          action={{ label: "Clear search", onClick: () => setSearchInput("") }}
+        />
       ) : (
         <DataTable
-            columns={columns}
-            data={paginated}
-            emptyMessage="No earnings"
-            page={page}
-            totalPages={totalPages}
-            total={filtered.length}
-            onPageChange={setPage}
-            sortBy="total_cents"
-            order="desc"
-            onSort={() => {}}
-          />
+          columns={columns}
+          data={paginated}
+          emptyTitle="No earnings data yet"
+          emptyIcon={<BarChart3 size={22} aria-hidden />}
+          emptyMessage="Earnings appear after qualifying calls are completed."
+          page={page}
+          totalPages={totalPages}
+          total={filtered.length}
+          onPageChange={setPage}
+          sortBy="total_cents"
+          order="desc"
+          onSort={() => {}}
+          ariaLabel="Agent earnings"
+        />
       )}
     </div>
   );

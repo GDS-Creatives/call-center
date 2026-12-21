@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import Modal from "@/components/modal";
 import { showToast } from "@/lib/use-toast";
 import { useSkills } from "@/features/skills/use-skills";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Badge } from "@/components/ui/badge";
 
 export default function NewAgentPage() {
   const router = useRouter();
@@ -71,18 +74,22 @@ export default function NewAgentPage() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> OPERATIONS / AGENTS / INVITE</p>
-          <h1>Invite Agent</h1>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Agents"
+        title="Invite Agent"
+        description="Send an invite email and pre-select the vertical this agent should receive calls for."
+        actions={
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => router.push("/dashboard/agents")}>
+            Back to Agents
+          </button>
+        }
+      />
 
       <form onSubmit={handleSubmit}>
         <div className="split u-gap-var-space-6">
           <div className="stack u-flex-2 u-gap-var-space-5">
             <section className="card card--form">
-              <h2 className="u-font-500-18px-var-serif u-margin-0 u-letter-spacing-0-03em">Agent Email</h2>
+              <SectionHeader title="Agent Email" description="An invite email will be sent to this address." />
               <div className="form-group">
                 <label className="form-label" htmlFor="email">Email address</label>
                 <input
@@ -95,17 +102,17 @@ export default function NewAgentPage() {
                   required
                   autoComplete="off"
                 />
-                <span className="text-muted text-mono-sm u-font-size-var-text-xs u-margin-top-var-space-1 u-display-block">
-                  An invite email will be sent to this address.
-                </span>
               </div>
             </section>
 
             <section className="card card--form">
-              <div className="u-display-flex u-align-items-center u-justify-content-space-between u-margin-bottom-var-space-1">
-                <h2 className="u-font-500-18px-var-serif u-margin-0 u-letter-spacing-0-03em">Vertical</h2>
-                <button type="button" className="btn btn-sm btn-secondary" onClick={() => setShowNewVertical(true)}>+ New vertical</button>
-              </div>
+              <SectionHeader
+                title="Vertical"
+                description="Vertical can also be changed after the agent registers."
+                actions={
+                  <button type="button" className="btn btn-sm btn-secondary" onClick={() => setShowNewVertical(true)}>+ New vertical</button>
+                }
+              />
               <div className="form-group">
                 <label className="form-label">Select vertical for this agent</label>
                 <div className="stack-h u-gap-var-space-2 u-flex-wrap-wrap u-margin-top-var-space-1">
@@ -113,25 +120,24 @@ export default function NewAgentPage() {
                     <button
                       key={s}
                       type="button"
-                      className={skills.includes(s) ? "badge badge-success" : "badge"}
+                      className="u-background-none u-border-0 u-padding-0 u-cursor-pointer"
+                      aria-pressed={skills.includes(s)}
                       onClick={() => toggleSkill(s)}
-                      style={{ cursor: "pointer", border: 0, fontFamily: "var(--mono)", fontSize: 13 }}
                     >
-                      {s}
+                      <Badge variant={skills.includes(s) ? "success" : "neutral"} className="u-font-family-var-mono">
+                        {s}
+                      </Badge>
                     </button>
                   ))}
                   {SKILL_OPTIONS.length === 0 && <span className="text-muted text-mono-sm u-font-size-var-text-xs">No verticals yet — add one.</span>}
                 </div>
-                <span className="text-muted text-mono-sm u-font-size-var-text-xs u-margin-top-6px u-display-block">
-                  Vertical can also be changed after the agent registers.
-                </span>
               </div>
             </section>
           </div>
 
           <div className="stack u-flex-1 u-gap-var-space-4">
             <section className="card card--form">
-              <h2 className="u-font-500-18px-var-serif u-margin-0 u-letter-spacing-0-03em">Summary</h2>
+              <SectionHeader title="Summary" description="What the invite will include." />
               <dl className="data-list">
                 <dt>Email</dt>
                 <dd className="text-mono-sm">{email || "—"}</dd>

@@ -1,6 +1,5 @@
 "use client";
 
-import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { showToast } from "@/lib/use-toast";
@@ -10,6 +9,12 @@ import {
   buildPrivacyPolicyContent,
   PrivacyPolicyVersionRequiredError,
 } from "./privacy-content";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Tabs, TabTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import { FileText } from "lucide-react";
 
 interface CmsSection {
   id: string;
@@ -51,10 +56,10 @@ function mdToHtml(md: string): string {
 }
 
 const QUICK_TYPES = [
-  { slug: "faq", title: "FAQ", icon: "?", desc: "Questions & answers", color: UI_COLORS.acidDark },
-  { slug: "testimonials", title: "Testimonials", icon: "★", desc: "Customer quotes", color: UI_COLORS.cyan },
-  { slug: "privacy", title: "Privacy", icon: "§", desc: "Legal markdown", color: UI_COLORS.value_qz7z1x },
-  { slug: "terms", title: "Terms", icon: "≡", desc: "Legal markdown", color: UI_COLORS.value_kt3ysb },
+  { slug: "faq", title: "FAQ", icon: "?", desc: "Questions & answers" },
+  { slug: "testimonials", title: "Testimonials", icon: "★", desc: "Customer quotes" },
+  { slug: "privacy", title: "Privacy", icon: "§", desc: "Legal markdown" },
+  { slug: "terms", title: "Terms", icon: "≡", desc: "Legal markdown" },
 ] as const;
 
 export default function AdminCmsPage() {
@@ -277,9 +282,16 @@ export default function AdminCmsPage() {
     }
   }
 
+  const visibleSections = sections.filter((s) => !RETIRED_CMS_SLUGS.includes(s.slug) && !SEPARATED_BLOG_SLUGS.includes(s.slug));
+
   if (loading)
     return (
       <div className="dashboard-page">
+        <PageHeader
+          eyebrow="CMS"
+          title="Content Management"
+          description="Manage campaign ads, blog posts, FAQs and testimonials without code. Changes go live immediately."
+        />
         <div className="stack u-gap-var-space-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="skeleton skeleton-text" />
@@ -295,86 +307,21 @@ export default function AdminCmsPage() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow">
-            <i /> ADMIN / CMS
-          </p>
-          <h1>Content Management</h1>
-          <p className="text-muted u-font-size-var-text-xs u-margin-top-var-space-1 u-max-width-640px">Manage campaign ads, blog posts, FAQs and testimonials without code. Changes go live immediately. For homepage/agent banners use the Campaign Ads tab.</p>
-        </div>
-        <Link href="/dashboard/admin" className="btn btn-secondary">
-          Back to Admin
-        </Link>
-      </div>
-
-      {/* Segmented tab control: one capsule, pill active state, live counts */}
-      <div
-        role="tablist"
-        aria-label="Content areas"
-        style={{
-          display: "inline-flex",
-          gap: 4,
-          padding: 4,
-          marginBottom: "var(--space-4)",
-          borderRadius: 9999,
-          border: "1px solid var(--line)",
-          background: UI_COLORS.value_8ufu0q,
-          maxWidth: "100%",
-          overflowX: "auto",
-        }}
-      >
-        {(
-          [
-            { key: "sections", label: "Sections", hint: "Homepage content", count: sections.filter((s) => !RETIRED_CMS_SLUGS.includes(s.slug) && !SEPARATED_BLOG_SLUGS.includes(s.slug)).length },
-            { key: "ads", label: "Campaign Ads", hint: "Agent hero & feed", count: null },
-            { key: "blog", label: "Blog", hint: "Articles & updates", count: null },
-          ] as const
-        ).map((t) => {
-          const active = tab === t.key;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              title={t.hint}
-              onClick={() => setTab(t.key)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                border: 0,
-                cursor: "pointer",
-                borderRadius: 9999,
-                padding: "8px 16px",
-                fontSize: 13,
-                fontWeight: active ? 700 : 500,
-                color: active ? UI_COLORS.value_oioz : "var(--muted)",
-                background: active ? UI_COLORS.value_431zmf : "transparent",
-                boxShadow: active ? UI_COLORS.value_u4u1m4 : "none",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {t.label}
-              {t.count !== null && (
-                <span
-                  style={{
-                    fontSize: 13,
-                    fontFamily: "var(--mono)",
-                    padding: "1px 7px",
-                    borderRadius: 9999,
-                    background: active ? UI_COLORS.value_206jzx : UI_COLORS.value_206imu,
-                    color: active ? UI_COLORS.value_oioz : "var(--muted)",
-                  }}
-                >
-                  {t.count}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      <PageHeader
+        eyebrow="CMS"
+        title="Content Management"
+        description="Manage campaign ads, blog posts, FAQs and testimonials without code. Changes go live immediately. For homepage/agent banners use the Campaign Ads tab."
+        actions={<Link href="/dashboard/admin" className="btn btn-ghost btn-sm">Back to Admin</Link>}
+        tabs={
+          <Tabs value={tab} onValueChange={(v) => setTab(v as "sections" | "ads" | "blog")}>
+            <TabTrigger value="sections">
+              Sections <Badge variant="neutral">{visibleSections.length}</Badge>
+            </TabTrigger>
+            <TabTrigger value="ads">Campaign Ads</TabTrigger>
+            <TabTrigger value="blog">Blog</TabTrigger>
+          </Tabs>
+        }
+      />
 
       {tab === "blog" ? (
         <BlogManager />
@@ -383,7 +330,7 @@ export default function AdminCmsPage() {
       ) : (
       <>
       {/* Quick add */}
-      <div className="u-display-grid u-grid-template-columns-repeat-auto-fill-minmax-180px-1fr u-gap-var-space-3 u-margin-bottom-var-space-5">
+      <div className="u-display-grid u-grid-template-columns-repeat-auto-fill-minmax-180px-1fr u-gap-var-space-3">
         {QUICK_TYPES.map((t) => {
           const exists = sections.some((s) => s.slug === t.slug);
           const count = (() => {
@@ -396,6 +343,7 @@ export default function AdminCmsPage() {
           return (
             <button
               key={t.slug}
+              type="button"
               onClick={() => {
                 if (t.slug === "faq") ensureSection("faq", "FAQ", { items: [] });
                 else if (t.slug === "testimonials") ensureSection("testimonials", "Testimonials", { items: [] });
@@ -403,12 +351,11 @@ export default function AdminCmsPage() {
                 else if (t.slug === "terms") ensureSection("terms", "Terms of Service", { body: "" });
                 else ensureSection((t as { slug: string; title: string }).slug, (t as { slug: string; title: string }).title, { body: "" });
               }}
-              className="card"
-              style={{ padding: "14px 14px", display: "flex", alignItems: "center", gap: 12, cursor: "pointer", textAlign: "left", border: exists ? "1px solid var(--line)" : "1px dashed var(--line)", opacity: exists ? 1 : 0.9 }}
+              className="card u-padding-14px u-display-flex u-align-items-center u-gap-10px u-cursor-pointer u-text-align-left"
             >
-              <span style={{ width: 36, height: 36, borderRadius: 10, display: "grid", placeItems: "center", background: `${t.color}18`, border: `1px solid ${t.color}30`, color: t.color, fontWeight: 800, fontSize: 14 }}>{t.icon}</span>
+              <span className="u-font-weight-700 u-font-size-var-text-sm u-color-var-accent" aria-hidden>{t.icon}</span>
               <div className="u-min-width-0 u-flex-1">
-                <div className="u-font-weight-600 u-font-size-var-text-xs u-line-height-1">{t.title}</div>
+                <div className="u-font-weight-600 u-font-size-var-text-sm u-line-height-1">{t.title}</div>
                 <div className="text-muted u-font-size-var-text-xs u-margin-top-2px">{exists ? `${count} item${count === 1 ? "" : "s"} • click to edit` : t.desc}</div>
               </div>
               <span className="u-font-size-var-text-xs u-color-var-muted">{exists ? "Edit →" : "+ Add"}</span>
@@ -417,67 +364,74 @@ export default function AdminCmsPage() {
         })}
       </div>
 
-      <div className="split" style={{ "--gap": "1.5rem" } as React.CSSProperties}>
+      <div className="split">
         <div className="card u-flex-1">
-          <h2>Sections</h2>
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Slug</th>
-                <th>Title</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sections.filter((s) => !RETIRED_CMS_SLUGS.includes(s.slug) && !SEPARATED_BLOG_SLUGS.includes(s.slug)).map((s) => (
-                <tr key={s.id} style={s.slug === activeSlug ? { background: UI_COLORS.value_qu3c3u } : undefined}>
-                  <td className="clickable text-mono-sm" onClick={() => openSection(s)}>
-                    {s.slug}
-                  </td>
-                  <td className="clickable" onClick={() => openSection(s)}>
-                    {s.title}
-                  </td>
-                  <td>
-                    <button className={`btn btn-sm ${s.active ? "btn-secondary" : ""}`} onClick={() => toggleActive(s.slug, !s.active)} style={{ fontSize: 13 }}>
-                      {s.active ? "Active" : "Hidden"}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {sections.filter((s) => !RETIRED_CMS_SLUGS.includes(s.slug) && !SEPARATED_BLOG_SLUGS.includes(s.slug)).length === 0 && (
-                <tr>
-                  <td colSpan={3} className="text-muted u-text-align-center u-padding-var-space-4 u-font-size-var-text-xs">
-                    No sections yet — use Quick add above or create custom below.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+          <SectionHeader title="Sections" description="Homepage content — click a row to edit it." />
+          {visibleSections.length === 0 ? (
+            <EmptyState
+              compact
+              icon={<FileText size={22} aria-hidden />}
+              title="No sections yet"
+              message="Use Quick add above or create a custom section below."
+            />
+          ) : (
+            <div className="data-table-wrap u-margin-top-var-space-3">
+              <table className="data-table" aria-label="CMS sections">
+                <thead>
+                  <tr>
+                    <th>Slug</th>
+                    <th>Title</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleSections.map((s) => (
+                    <tr key={s.id} className={s.slug === activeSlug ? "u-background-var-panel" : undefined}>
+                      <td className="clickable text-mono-sm cell-nowrap" onClick={() => openSection(s)}>
+                        {s.slug}
+                      </td>
+                      <td className="clickable" onClick={() => openSection(s)}>
+                        {s.title}
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${s.active ? "btn-secondary" : ""}`}
+                          onClick={() => toggleActive(s.slug, !s.active)}
+                        >
+                          {s.active ? "Active" : "Hidden"}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           <div className="u-margin-top-18px u-border-top-1px-solid-var-line u-padding-top-14px">
-            <h3 className="u-font-size-var-text-xs u-font-weight-700 u-margin-bottom-var-space-2">+ New custom section</h3>
-            <div className="stack u-gap-var-space-2">
-              <input className="input u-font-family-var-mono u-font-size-var-text-xs" value={newSlug} onChange={(e) => setNewSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))} placeholder="slug e.g. banner (a-z, 0-9, -)" />
-              <input className="input u-font-size-var-text-xs" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Title e.g. Homepage Banner" />
+            <SectionHeader as="h3" title="+ New custom section" description="For advanced use — most teams use Quick add above. Slugs faq/testimonials/privacy/terms are seeded. Banners live in the Campaign Ads tab." />
+            <div className="stack u-gap-var-space-2 u-margin-top-var-space-3">
+              <input className="input u-font-family-var-mono u-font-size-var-text-xs" aria-label="New section slug" value={newSlug} onChange={(e) => setNewSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))} placeholder="slug e.g. banner (a-z, 0-9, -)" />
+              <input className="input u-font-size-var-text-xs" aria-label="New section title" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Title e.g. Homepage Banner" />
               <button className="btn btn-secondary btn-sm" onClick={createSection} disabled={creating}>
                 {creating ? "Creating..." : "Create custom section"}
               </button>
-              <span className="text-muted u-font-size-var-text-xs">For advanced use — most teams use Quick add above. Slugs faq/testimonials/privacy/terms are seeded. Banners live in the Campaign Ads tab.</span>
             </div>
           </div>
         </div>
 
         {activeSlug && (
           <div className="card u-flex-1-4" id={`edit-${activeSlug}`}>
-            <h2>Edit /{activeSlug}</h2>
+            <SectionHeader title={`Edit /${activeSlug}`} description="Changes go live immediately when you save." />
             <div className="stack u-gap-10px u-margin-top-var-space-3">
-              <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" />
+              <input className="input" aria-label="Section title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" />
 
               {isStructuredFaq && (
                 <div className="stack u-gap-var-space-3">
                   {faqItems.length === 0 && <p className="text-muted u-font-size-var-text-xs">No FAQs yet — add one below.</p>}
                   {faqItems.map((it, idx) => (
-                    <div key={idx} className="card" style={{ padding: 12, background: UI_COLORS.value_8ufu0q, border: "1px solid var(--line)" }}>
+                    <div key={idx} className="u-padding-12px u-border-1px-solid-var-line u-border-radius-8px">
                       <div className="stack u-gap-6px">
                         <div className="stack-h u-justify-content-space-between u-align-items-center">
                           <span className="text-mono-sm u-font-weight-700">#{idx + 1}</span>
@@ -488,9 +442,9 @@ export default function AdminCmsPage() {
                             Remove
                           </button>
                         </div>
-                        <input className="input u-font-size-var-text-xs" value={it.question} onChange={(e) => setFaqItems((prev) => prev.map((p, i) => (i === idx ? { ...p, question: e.target.value } : p)))} placeholder="Question (e.g. How does Coverage Calls work?)" />
-                        <input className="input u-font-size-var-text-xs" value={it.category} onChange={(e) => setFaqItems((prev) => prev.map((p, i) => (i === idx ? { ...p, category: e.target.value } : p)))} placeholder="Category (e.g. Voice & WebRTC)" />
-                        <textarea className="textarea u-font-size-var-text-xs" rows={3} value={it.answer} onChange={(e) => setFaqItems((prev) => prev.map((p, i) => (i === idx ? { ...p, answer: e.target.value } : p)))} placeholder="Answer (supports **bold** and [links](https://...))" />
+                        <input className="input u-font-size-var-text-xs" aria-label={`FAQ ${idx + 1} question`} value={it.question} onChange={(e) => setFaqItems((prev) => prev.map((p, i) => (i === idx ? { ...p, question: e.target.value } : p)))} placeholder="Question (e.g. How does Coverage Calls work?)" />
+                        <input className="input u-font-size-var-text-xs" aria-label={`FAQ ${idx + 1} category`} value={it.category} onChange={(e) => setFaqItems((prev) => prev.map((p, i) => (i === idx ? { ...p, category: e.target.value } : p)))} placeholder="Category (e.g. Voice & WebRTC)" />
+                        <textarea className="textarea u-font-size-var-text-xs" aria-label={`FAQ ${idx + 1} answer`} rows={3} value={it.answer} onChange={(e) => setFaqItems((prev) => prev.map((p, i) => (i === idx ? { ...p, answer: e.target.value } : p)))} placeholder="Answer (supports **bold** and [links](https://...))" />
                       </div>
                     </div>
                   ))}
@@ -502,7 +456,7 @@ export default function AdminCmsPage() {
                 <div className="stack u-gap-var-space-3">
                   {testimonialItems.length === 0 && <p className="text-muted u-font-size-var-text-xs">No testimonials yet — add one below.</p>}
                   {testimonialItems.map((it, idx) => (
-                    <div key={idx} className="card" style={{ padding: 12, background: UI_COLORS.value_8ufu0q, border: "1px solid var(--line)" }}>
+                    <div key={idx} className="u-padding-12px u-border-1px-solid-var-line u-border-radius-8px">
                       <div className="stack u-gap-6px">
                         <div className="stack-h u-justify-content-space-between u-align-items-center">
                           <span className="text-mono-sm u-font-weight-700">#{idx + 1}</span>
@@ -510,9 +464,9 @@ export default function AdminCmsPage() {
                             Remove
                           </button>
                         </div>
-                        <input className="input u-font-size-var-text-xs" value={it.name} onChange={(e) => setTestimonialItems((prev) => prev.map((p, i) => (i === idx ? { ...p, name: e.target.value } : p)))} placeholder="Name — e.g. Sarah M." />
-                        <input className="input u-font-size-var-text-xs" value={it.role} onChange={(e) => setTestimonialItems((prev) => prev.map((p, i) => (i === idx ? { ...p, role: e.target.value } : p)))} placeholder="Role / Company — e.g. Agency Owner" />
-                        <textarea className="textarea u-font-size-var-text-xs" rows={3} value={it.quote} onChange={(e) => setTestimonialItems((prev) => prev.map((p, i) => (i === idx ? { ...p, quote: e.target.value } : p)))} placeholder="Quote — e.g. Coverage Calls doubled our close rate." />
+                        <input className="input u-font-size-var-text-xs" aria-label={`Testimonial ${idx + 1} name`} value={it.name} onChange={(e) => setTestimonialItems((prev) => prev.map((p, i) => (i === idx ? { ...p, name: e.target.value } : p)))} placeholder="Name — e.g. Sarah M." />
+                        <input className="input u-font-size-var-text-xs" aria-label={`Testimonial ${idx + 1} role`} value={it.role} onChange={(e) => setTestimonialItems((prev) => prev.map((p, i) => (i === idx ? { ...p, role: e.target.value } : p)))} placeholder="Role / Company — e.g. Agency Owner" />
+                        <textarea className="textarea u-font-size-var-text-xs" aria-label={`Testimonial ${idx + 1} quote`} rows={3} value={it.quote} onChange={(e) => setTestimonialItems((prev) => prev.map((p, i) => (i === idx ? { ...p, quote: e.target.value } : p)))} placeholder="Quote — e.g. Coverage Calls doubled our close rate." />
                       </div>
                     </div>
                   ))}
@@ -546,7 +500,7 @@ export default function AdminCmsPage() {
                       </span>
                     </div>
                   )}
-                  <div className="stack-h u-justify-content-space-between u-align-items-center">
+                  <div className="stack-h u-justify-content-space-between u-align-items-center u-flex-wrap-wrap u-gap-var-space-2">
                     <span className="text-muted u-font-size-var-text-xs">Markdown supported: # ## ###, **bold**, *italic*, - lists, [links](https://...)</span>
                     <button className="btn btn-sm btn-secondary u-font-size-var-text-xs" onClick={() => setPreview((v) => !v)}>
                       {preview ? "Edit" : "Preview"}
@@ -557,7 +511,7 @@ export default function AdminCmsPage() {
 
 Your content here..." />
                   ) : (
-                    <div className="card" style={{ minHeight: 240, maxHeight: 480, overflow: "auto", background: "white", color: UI_COLORS.value_ne32, padding: 14, border: "1px solid var(--line)", fontSize: 13 }} dangerouslySetInnerHTML={{ __html: mdToHtml(bodyText || "_Nothing yet_") }} />
+                    <div className="card u-min-height-240px u-max-height-480px u-overflow-auto" dangerouslySetInnerHTML={{ __html: mdToHtml(bodyText || "_Nothing yet_") }} />
                   )}
                 </div>
               )}
@@ -566,7 +520,7 @@ Your content here..." />
                 <textarea className="textarea u-font-family-var-mono u-font-size-var-text-xs" rows={14} value={contentText} onChange={(e) => setContentText(e.target.value)} placeholder='{"items": []}' />
               )}
 
-              <div className="stack-h u-gap-var-space-2">
+              <div className="stack-h u-gap-var-space-2 u-flex-wrap-wrap">
                 <button className="btn btn-primary btn-sm" onClick={save} disabled={saving}>
                   {saving ? "Saving..." : "Save & Publish"}
                 </button>

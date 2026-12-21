@@ -3,6 +3,12 @@
 import { useState, useEffect, useMemo } from "react";
 import { formatCents } from "@/lib/format";
 import Sparkline from "@/components/sparkline";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { StatCard } from "@/components/ui/stat-card";
+import EmptyState from "@/components/empty-state";
+import { TrendingUp } from "lucide-react";
 
 interface RevenueDay {
   date: string;
@@ -58,68 +64,72 @@ export default function AdminRevenuePage() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> ADMIN / FINANCE</p>
-          <h1>Revenue</h1>
-        </div>
-        <select className="input u-max-width-160px" value={days} onChange={(e) => setDays(Number(e.target.value))}>
+      <PageHeader
+        eyebrow="Finance"
+        title="Revenue"
+        description="Paid invoices over the selected window — zero-filled so daily averages stay correct."
+      />
+
+      <FilterBar meta={loading ? "Loading…" : `${totalInvoices} paid invoices`}>
+        <select
+          className="input u-max-width-160px"
+          aria-label="Revenue period"
+          value={days}
+          onChange={(e) => setDays(Number(e.target.value))}
+        >
           <option value={7}>Last 7 days</option>
           <option value={30}>Last 30 days</option>
           <option value={90}>Last 90 days</option>
         </select>
-      </div>
+      </FilterBar>
 
-      <div className="grid-4 u-margin-bottom-var-space-6">
-        <div className="card stat-card">
-          <p className="text-mono-sm">TOTAL REVENUE</p>
-          <p className="stat-value">{formatCents(total)}</p>
-        </div>
-        <div className="card stat-card">
-          <p className="text-mono-sm">INVOICE COUNT</p>
-          <p className="stat-value">{totalInvoices}</p>
-          <span className="form-hint u-font-size-var-text-xs">Paid invoices in period (was “Paid Invoices” — renamed for clarity)</span>
-        </div>
-        <div className="card stat-card">
-          <p className="text-mono-sm">AVG / DAY</p>
-          <p className="stat-value">{formatCents(avgPerDay)}</p>
-          <span className="form-hint u-font-size-var-text-xs">Total ÷ {days} days (zero-filled)</span>
-        </div>
-        <div className="card stat-card">
-          <p className="text-mono-sm">PERIOD</p>
-          <p className="stat-value u-font-size-var-text-xl">{days}d</p>
-        </div>
-      </div>
+      <section className="grid-4" aria-label="Revenue summary">
+        <StatCard label="Total revenue" value={formatCents(total)} sub="Paid invoices in period" accent="purple" />
+        <StatCard label="Invoice count" value={totalInvoices} sub={`Paid invoices in last ${days} days`} accent="blue" />
+        <StatCard label="Avg / day" value={formatCents(avgPerDay)} sub={`Total ÷ ${days} days (zero-filled)`} accent="amber" />
+        <StatCard label="Period" value={`${days}d`} sub="Selected window" accent="green" />
+      </section>
 
       {chartRows.length > 1 && (
-        <section className="card u-margin-bottom-var-space-6">
-          <h2>Revenue Trend</h2>
-          <p className="text-muted u-font-size-var-text-xs u-margin-0-0-var-space-3">Zero-filled to {days} days for correct averaging</p>
-          <div className="u-width-100 u-overflow-hidden">
+        <section className="card" aria-label="Revenue trend">
+          <SectionHeader
+            title="Revenue Trend"
+            description={`Zero-filled to ${days} days for correct averaging`}
+          />
+          <div className="u-width-100 u-overflow-hidden u-margin-top-var-space-3">
             <Sparkline data={chartRows.map((r) => Number(r.revenue_cents))} width={720} height={64} responsive />
           </div>
         </section>
       )}
 
-      <section className="card">
-        <h2>Daily Breakdown</h2>
+      <section className="card" aria-label="Daily breakdown">
+        <SectionHeader title="Daily Breakdown" description="Revenue and invoice count per day." />
         {loading ? (
-          <div className="stack u-gap-var-space-3">{Array.from({ length: 5 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+          <div className="stack u-gap-var-space-3 u-margin-top-var-space-3">
+            {Array.from({ length: 5 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}
+          </div>
         ) : rows.length === 0 ? (
-          <p className="text-muted u-font-size-var-text-xs">No paid invoices in this period.</p>
+          <EmptyState
+            compact
+            icon={<TrendingUp size={22} aria-hidden />}
+            title="No paid invoices yet"
+            message="No paid invoices in this period. Pick a longer window or check back after the next billing run."
+          />
         ) : (
-          <table className="table">
-            <thead><tr><th>Date</th><th>Invoices</th><th className="text-right">Revenue</th></tr></thead>
-            <tbody>
-              {[...rows].reverse().map((r) => (
-                <tr key={r.date}>
-                  <td>{r.date.slice(0, 10)}</td>
-                  <td>{r.count}</td>
-                  <td className="text-right text-mono-sm">{formatCents(Number(r.revenue_cents))}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="data-table-wrap u-margin-top-var-space-3">
+            <table className="data-table" aria-label="Daily revenue">
+              <thead><tr><th>Date</th><th>Invoices</th><th className="cell-right">Revenue</th></tr></thead>
+              <tbody>
+                {[...rows].reverse().map((r) => (
+                  <tr key={r.date}>
+                    <td className="cell-nowrap">{r.date.slice(0, 10)}</td>
+                    <td className="cell-nowrap">{r.count}</td>
+                    <td className="cell-right cell-nowrap text-mono-sm">{formatCents(Number(r.revenue_cents))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </div>
