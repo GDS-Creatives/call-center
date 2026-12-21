@@ -2,472 +2,520 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import gsap from "gsap";
 import {
-  Send,
-  Sparkles,
-  ShieldCheck,
+  ArrowRight,
   CheckCircle2,
+  Clock,
   Mail,
   PhoneCall,
-  ArrowRight,
   Play,
-  MessageSquare,
+  Send,
+  ShieldCheck,
 } from "lucide-react";
+import styles from "./contact.module.css";
+import {
+  EMPTY_CONTACT_FORM,
+  validateContactForm,
+  type ContactField,
+  type ContactFormValues,
+} from "./contact-validation";
 
 const INQUIRY_TYPES = [
   "Agency Inbound Calls",
   "WebRTC & Custom API",
   "Carrier / Traffic Ingestion",
-];
+] as const;
 
-const CALL_VOLUMES = ["< 500 calls", "1,000 - 5,000", "5,000 - 20,000", "20,000+ Enterprise"];
+const CALL_VOLUMES = [
+  "< 500 calls",
+  "1,000 - 5,000",
+  "5,000 - 20,000",
+  "20,000+ Enterprise",
+] as const;
 
-interface ContactForm {
+interface SubmittedMessage {
   name: string;
   email: string;
-  phone: string;
-  agency: string;
-  callVolume: string;
-  inquiryType: string;
-  message: string;
+  referenceId: string | null;
 }
 
-const EMPTY_FORM: ContactForm = {
-  name: "",
-  email: "",
-  phone: "",
-  agency: "",
-  callVolume: "1,000 - 5,000",
-  inquiryType: "Agency Inbound Calls",
-  message: "",
-};
+const REQUIRED_FIELDS: ContactField[] = ["name", "email", "message"];
 
 export default function ContactClient() {
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  const [formData, setFormData] = useState<ContactForm>(EMPTY_FORM);
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [formData, setFormData] = useState<ContactFormValues>(EMPTY_CONTACT_FORM);
+  const [blurred, setBlurred] = useState<Partial<Record<ContactField, boolean>>>({});
+  const [submitAttempted, setSubmitAttempted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState<SubmittedMessage | null>(null);
 
+  const nameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const messageRef = useRef<HTMLTextAreaElement>(null);
+  const successHeadingRef = useRef<HTMLHeadingElement>(null);
+
+  // The heading is plain readable text first: no entrance animation ever fades
+  // the hero from opacity 0 (the 2026-12-20 visual-QA regression). When the
+  // form swaps to the (much shorter) success state, bring the confirmation
+  // into view so it can never land under the fixed header or off-screen.
   useEffect(() => {
-    // The hero heading is plain readable text first: motion is decoration.
-    // Under reduced-motion nothing animates, and the heading itself is never
-    // faded in from opacity 0 (a late hydration + 0.8s fade left it invisible
-    // under the fixed header on first view).
-    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const ctx = gsap.context(() => {
-      gsap.from(".gsap-fade-badge", { y: -15, opacity: 0, duration: 0.7, ease: "power3.out" });
-      gsap.from(".gsap-fade-title", { y: 12, duration: 0.6, delay: 0.05, ease: "power3.out" });
-      gsap.from(".gsap-fade-left", { x: -30, opacity: 0, duration: 0.9, delay: 0.2, ease: "power3.out" });
-      gsap.from(".gsap-fade-form", { x: 30, opacity: 0, duration: 0.9, delay: 0.2, ease: "power3.out" });
+    if (!submitted) return;
+    const heading = successHeadingRef.current;
+    if (!heading) return;
+    const reduceMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    heading.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
+    heading.focus({ preventScroll: true });
+  }, [submitted]);
 
-      gsap.to(".gsap-orb-1", { x: 30, y: -25, duration: 7, repeat: -1, yoyo: true, ease: "sine.inOut" });
-      gsap.to(".gsap-orb-2", { x: -25, y: 30, duration: 8, repeat: -1, yoyo: true, ease: "sine.inOut" });
-    }, containerRef);
+  const errors = validateContactForm(formData);
 
-    return () => ctx.revert();
-  }, []);
+  const showError = (field: ContactField): string | undefined => {
+    if (!submitAttempted && !blurred[field]) return undefined;
+    return errors[field];
+  };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const update = <K extends keyof ContactFormValues>(key: K, value: ContactFormValues[K]) => {
+    setFormData((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const markBlurred = (field: ContactField) => {
+    setBlurred((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isSubmitting) return;
-    setIsSubmitting(true);
+    setSubmitAttempted(true);
     setSubmitError(null);
+
+    const currentErrors = validateContactForm(formData);
+    const firstInvalid = REQUIRED_FIELDS.find((field) => currentErrors[field]);
+    if (firstInvalid) {
+      if (firstInvalid === "name") nameRef.current?.focus();
+      else if (firstInvalid === "email") emailRef.current?.focus();
+      else messageRef.current?.focus();
+      return;
+    }
+
+    setIsSubmitting(true);
     try {
+      const payload: ContactFormValues = {
+        ...formData,
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim(),
+        agency: formData.agency.trim(),
+        message: formData.message.trim(),
+      };
       const res = await fetch("/api/v1/public/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
-      const json = (await res.json()) as { success: boolean; message?: string };
+      const json = (await res.json().catch(() => ({}))) as {
+        success?: boolean;
+        message?: string;
+        data?: { id?: string };
+      };
       if (!res.ok || !json.success) {
         throw new Error(json.message ?? "Submission failed — please try again");
       }
-      setIsSubmitted(true);
+      setSubmitted({
+        name: payload.name,
+        email: payload.email,
+        referenceId: json.data?.id ?? null,
+      });
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : "Submission failed — please try again");
+      setSubmitError(
+        err instanceof Error ? err.message : "Submission failed — please try again",
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const inputClass =
-    "w-full px-4 py-3 rounded-xl bg-[#0b0a16] border border-white/10 text-white placeholder-zinc-600 text-sm focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500/50 transition-all";
-  const labelClass = "block text-xs font-mono uppercase text-zinc-400 mb-1.5";
+  const resetForm = () => {
+    setSubmitted(null);
+    setFormData(EMPTY_CONTACT_FORM);
+    setBlurred({});
+    setSubmitAttempted(false);
+    setSubmitError(null);
+  };
+
+  const nameError = showError("name");
+  const emailError = showError("email");
+  const phoneError = showError("phone");
+  const agencyError = showError("agency");
+  const messageError = showError("message");
 
   return (
-    <div
-      ref={containerRef}
-      className="relative min-h-screen bg-[#06050a] text-white selection:bg-purple-500 selection:text-white font-sans antialiased overflow-x-hidden"
-    >
-      {/* --- AMBIENT NEON GLOWS --- */}
-      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden" aria-hidden="true">
-        <div className="gsap-orb-1 absolute -top-40 left-1/2 -translate-x-1/2 w-[700px] h-[500px] bg-gradient-to-b from-purple-600/20 via-violet-900/10 to-transparent blur-[160px] rounded-full" />
-        <div className="gsap-orb-2 absolute top-[40%] right-[-10%] w-[550px] h-[550px] bg-purple-900/15 blur-[160px] rounded-full" />
-        <div className="absolute top-[75%] left-[-10%] w-[500px] h-[500px] bg-indigo-900/10 blur-[150px] rounded-full" />
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff04_1px,transparent_1px),linear-gradient(to_bottom,#ffffff04_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]" />
+    <div className={styles.page}>
+      {/* Ambient glows (decorative) */}
+      <div className={styles.ambient} aria-hidden="true">
+        <div className={styles.orbTop} />
+        <div className={styles.orbSide} />
       </div>
 
-      {/* ========================================================================= */}
-      {/* SECTION 1: INBOUND COMMAND TERMINAL & DEDICATED CONTACT FORM               */}
-      {/* ========================================================================= */}
-      <section className="relative z-10 pt-32 md:pt-40 pb-24 px-6">
-        <div className="max-w-6xl mx-auto">
-          {/* Header Title */}
-          <div className="text-center max-w-3xl mx-auto mb-14">
-            <div className="gsap-fade-badge inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#130f24] border border-purple-500/30 text-purple-300 text-[11px] font-semibold tracking-wider uppercase mb-4 shadow-[0_0_20px_rgba(168,85,247,0.2)]">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-              DIRECT ROUTING DESK • INTAKE LIVE
+      {/* ── Hero ─────────────────────────────────────────────────── */}
+      <section className={styles.hero}>
+        <div className={styles.heroInner}>
+          <p className={styles.heroEyebrow}>Contact us</p>
+          <h1 className={`contact-hero-title text-white ${styles.heroTitle}`}>
+            Get in touch with our team.
+          </h1>
+          <p className={styles.heroSubtitle}>
+            Ready to test high-intent inbound calls or connect your CRM? Tell us what you need
+            and a telephony specialist will get back to you.
+          </p>
+        </div>
+      </section>
+
+      {/* ── Two-column: direct channels (left) + labelled form (right) */}
+      <section className={styles.contactSection} aria-label="Contact options and message form">
+        <div className={styles.container}>
+          <div className={styles.layout}>
+            {/* Left: direct channels + response expectations */}
+            <div className={styles.info}>
+              <section className={styles.infoCard} aria-labelledby="direct-channels-title">
+                <h2 id="direct-channels-title" className={styles.infoTitle}>
+                  Talk to us directly
+                </h2>
+                <ul className={styles.channelList}>
+                  <li>
+                    <a href="mailto:team@coveragecalls.com" className={styles.channel}>
+                      <span className={styles.channelIcon} aria-hidden="true">
+                        <Mail size={18} />
+                      </span>
+                      <span className={styles.channelBody}>
+                        <span className={styles.channelLabel}>Email</span>
+                        <span className={styles.channelValue}>team@coveragecalls.com</span>
+                      </span>
+                      <ArrowRight className={styles.channelArrow} size={16} aria-hidden="true" />
+                    </a>
+                  </li>
+                  <li>
+                    <a href="tel:+18884202255" className={styles.channel}>
+                      <span className={styles.channelIcon} aria-hidden="true">
+                        <PhoneCall size={18} />
+                      </span>
+                      <span className={styles.channelBody}>
+                        <span className={styles.channelLabel}>Phone</span>
+                        <span className={styles.channelValue}>+1 (888) 420-CALL</span>
+                      </span>
+                      <ArrowRight className={styles.channelArrow} size={16} aria-hidden="true" />
+                    </a>
+                  </li>
+                </ul>
+                <p className={styles.hours}>
+                  <Clock size={16} aria-hidden="true" />
+                  <span>Support hours: Monday–Friday, 8am–8pm EST</span>
+                </p>
+              </section>
+
+              <section className={styles.infoCard} aria-labelledby="expectations-title">
+                <h2 id="expectations-title" className={styles.infoTitle}>
+                  What to expect
+                </h2>
+                <ul className={styles.expectationList}>
+                  <li>
+                    <strong>Under 14 minutes</strong> — first response during support hours.
+                  </li>
+                  <li>
+                    <strong>A specialist, not a bot</strong> — messages route straight to senior
+                    insurance telephony specialists.
+                  </li>
+                  <li>
+                    <strong>Useful detail helps</strong> — tell us your verticals, agent count and
+                    the systems you want to connect.
+                  </li>
+                </ul>
+              </section>
+
+              <p className={styles.securityNote}>
+                <ShieldCheck size={16} aria-hidden="true" />
+                <span>All communication is 256-bit TLS encrypted &amp; HIPAA compliant.</span>
+              </p>
             </div>
 
-            <h1 className="gsap-fade-title contact-hero-title text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-[1.1]">
-              Get in touch with our team.
-            </h1>
-
-            <p className="text-zinc-400 text-base sm:text-lg mt-3 max-w-xl mx-auto">
-              Ready to test high-intent inbound calls or connect your CRM? Fill out the dispatch form
-              below and an architect will respond within minutes.
-            </p>
-          </div>
-
-          {/* Main Grid: Info HUD (Left) + Prominent Contact Form (Right) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Left Column: Direct Reach & Telemetry */}
-            <div className="gsap-fade-left lg:col-span-5 space-y-5">
-              {/* Telemetry Status Box */}
-              <div className="p-6 rounded-2xl bg-[#0e0c1b]/90 border border-purple-500/25 backdrop-blur-xl relative overflow-hidden">
-                <div className="flex items-center justify-between pb-4 border-b border-white/[0.07]">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                    <span className="text-xs font-mono uppercase tracking-wider text-emerald-400 font-semibold">
-                      Support Ops Online
-                    </span>
-                  </div>
-                  <span className="text-xs font-mono text-purple-300">Mon - Fri • 8am - 8pm EST</span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4 my-5">
-                  <div>
-                    <span className="text-[10px] font-mono uppercase text-zinc-400">First-Response SLA</span>
-                    <p className="text-2xl font-bold text-white tracking-tight mt-0.5">&lt; 14 Mins</p>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-mono uppercase text-zinc-400">Routing Accuracy</span>
-                    <p className="text-2xl font-bold text-purple-400 tracking-tight mt-0.5">99.8%</p>
-                  </div>
-                </div>
-
-                <p className="text-xs text-zinc-400 leading-relaxed border-t border-white/[0.06] pt-4">
-                  Messages bypass Tier 1 bots and route directly to senior insurance telephony specialists.
+            {/* Right: the form */}
+            <div className={styles.formCard}>
+              <div className={styles.formHeader}>
+                <h2 id="contact-form-title" className={styles.formTitle}>
+                  Send us a message
+                </h2>
+                <p className={styles.formIntro}>
+                  Fields marked <span aria-hidden="true">*</span> are required. Tell us about
+                  your campaigns and we&apos;ll route it to the right specialist.
                 </p>
               </div>
 
-              {/* Direct Communication Channels */}
-              <div className="space-y-3">
-                <a
-                  href="mailto:team@coveragecalls.com"
-                  className="flex items-center justify-between p-4 rounded-xl bg-[#0c0b17] border border-white/[0.07] hover:border-purple-500/50 hover:bg-[#131024] transition-all group"
-                >
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-lg bg-purple-950/70 border border-purple-700/40 flex items-center justify-center text-purple-400 group-hover:scale-105 transition-transform">
-                      <Mail className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="text-[11px] text-zinc-400 font-mono">DIRECT INQUIRIES</div>
-                      <div className="text-sm font-semibold text-white">team@coveragecalls.com</div>
-                    </div>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-zinc-500 group-hover:text-purple-400 group-hover:translate-x-1 transition-all" />
-                </a>
-
-                <a
-                  href="tel:+18884202255"
-                  className="flex items-center justify-between p-4 rounded-xl bg-[#0c0b17] border border-white/[0.07] hover:border-purple-500/50 hover:bg-[#131024] transition-all group"
-                >
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-lg bg-purple-950/70 border border-purple-700/40 flex items-center justify-center text-purple-400 group-hover:scale-105 transition-transform">
-                      <PhoneCall className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="text-[11px] text-zinc-400 font-mono">ENTERPRISE SALES LINE</div>
-                      <div className="text-sm font-semibold text-white">+1 (888) 420-CALL</div>
-                    </div>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-zinc-500 group-hover:text-purple-400 group-hover:translate-x-1 transition-all" />
-                </a>
-
-                <div className="p-4 rounded-xl bg-[#0c0b17] border border-white/[0.07] flex items-center justify-between">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-lg bg-purple-950/70 border border-purple-700/40 flex items-center justify-center text-purple-400">
-                      <MessageSquare className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="text-[11px] text-zinc-400 font-mono">DEDICATED SLACK CONNECT</div>
-                      <div className="text-sm font-semibold text-white">Instant Shared Agency Channels</div>
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-900/40 text-purple-300 border border-purple-500/30">
-                    Active
+              {submitted ? (
+                <div className={styles.success}>
+                  <span className={styles.successIcon} aria-hidden="true">
+                    <CheckCircle2 size={32} />
                   </span>
-                </div>
-              </div>
-
-              {/* Security Pill */}
-              <div className="flex items-center gap-2.5 p-3 rounded-xl bg-[#0a0814] border border-white/[0.05] text-xs text-zinc-400">
-                <ShieldCheck className="w-4 h-4 text-purple-400 shrink-0" />
-                <span>All communication is 256-bit TLS encrypted &amp; HIPAA compliant.</span>
-              </div>
-            </div>
-
-            {/* Right Column: Prominent, High-Converting Contact Form */}
-            <div className="gsap-fade-form lg:col-span-7">
-              <div className="rounded-3xl bg-gradient-to-b from-[#15112b] via-[#0f0c1f] to-[#090814] border border-purple-500/40 p-7 sm:p-10 shadow-[0_20px_60px_rgba(0,0,0,0.8)] relative overflow-hidden">
-                {/* Subtle internal glow accent */}
-                <div
-                  className="absolute top-0 right-0 w-64 h-64 bg-purple-500/10 rounded-full blur-3xl pointer-events-none"
-                  aria-hidden="true"
-                />
-
-                {/* Form Header */}
-                <div className="flex items-center justify-between pb-6 mb-6 border-b border-white/[0.08]">
-                  <div>
-                    <h3 className="text-xl font-bold text-white tracking-tight">Direct Dispatch Form</h3>
-                    <p className="text-xs text-zinc-400 mt-1">
-                      Please provide your details for prioritized queue routing.
+                  <h3 ref={successHeadingRef} tabIndex={-1} className={styles.successTitle}>
+                    Message received
+                  </h3>
+                  <p className={styles.successText}>
+                    Thanks, <strong>{submitted.name}</strong>. A telephony specialist will reply
+                    to <strong>{submitted.email}</strong> within 14 minutes during support hours.
+                  </p>
+                  {submitted.referenceId && (
+                    <p className={styles.successRef}>
+                      Reference: <span>{submitted.referenceId}</span>
                     </p>
-                  </div>
-                  <div className="w-9 h-9 rounded-xl bg-purple-900/40 border border-purple-500/40 flex items-center justify-center text-purple-300 shadow-[0_0_15px_rgba(168,85,247,0.3)]">
-                    <Sparkles className="w-4 h-4" />
-                  </div>
-                </div>
-
-                {/* Form Success State */}
-                {isSubmitted ? (
-                  <div className="py-16 text-center space-y-4">
-                    <div className="w-16 h-16 bg-emerald-500/20 border border-emerald-500/40 rounded-full flex items-center justify-center mx-auto text-emerald-400 shadow-[0_0_30px_rgba(16,185,129,0.3)]">
-                      <CheckCircle2 className="w-8 h-8" />
-                    </div>
-                    <h4 className="text-2xl font-bold text-white">Transmission Logged</h4>
-                    <p className="text-sm text-zinc-400 max-w-md mx-auto leading-relaxed">
-                      Thank you, <strong className="text-white">{formData.name}</strong>. Your ticket has
-                      been assigned to our Inbound Engineering queue. A team member will reach out via{" "}
-                      <span className="text-purple-300">{formData.email}</span> shortly.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsSubmitted(false);
-                        setFormData(EMPTY_FORM);
-                      }}
-                      className="mt-4 px-5 py-2 rounded-lg bg-[#191433] hover:bg-[#221c45] border border-purple-500/30 text-xs font-mono text-purple-300 transition-colors"
-                    >
-                      Send Another Transmission
+                  )}
+                  <div className={styles.successActions}>
+                    <button type="button" className={styles.secondaryButton} onClick={resetForm}>
+                      Send another message
                     </button>
+                    <Link href="/register" className={styles.textLink}>
+                      Start a 7-day free trial <ArrowRight size={14} aria-hidden="true" />
+                    </Link>
                   </div>
-                ) : (
-                  <form onSubmit={handleSubmit} className="space-y-4">
-                    {/* Inquiry Category Pills */}
-                    <div>
-                      <span className="block text-xs font-mono uppercase text-zinc-400 mb-2">
-                        I&apos;m Inquiring About:
-                      </span>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2" role="radiogroup" aria-label="Inquiry type">
-                        {INQUIRY_TYPES.map((type) => (
-                          <button
-                            key={type}
-                            type="button"
-                            role="radio"
-                            aria-checked={formData.inquiryType === type}
-                            onClick={() => setFormData({ ...formData, inquiryType: type })}
-                            className={`py-2 px-3 rounded-lg text-xs font-medium transition-all text-center border ${
-                              formData.inquiryType === type
-                                ? "bg-purple-600/30 border-purple-500 text-purple-200 shadow-[0_0_15px_rgba(168,85,247,0.25)]"
-                                : "bg-[#110e22] border-white/[0.06] text-zinc-400 hover:text-white hover:border-white/20"
-                            }`}
-                          >
-                            {type}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Row 1: Name & Work Email */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label htmlFor="contact-name" className={labelClass}>
-                          Full Name <span className="text-purple-400">*</span>
+                </div>
+              ) : (
+                <form
+                  className={styles.form}
+                  onSubmit={handleSubmit}
+                  noValidate
+                  aria-labelledby="contact-form-title"
+                  aria-busy={isSubmitting}
+                >
+                  <fieldset className={styles.fieldset}>
+                    <legend className={styles.legend}>What can we help with?</legend>
+                    <div className={`${styles.pillGroup} ${styles.inquiryGroup}`}>
+                      {INQUIRY_TYPES.map((type) => (
+                        <label key={type} className={styles.pill}>
+                          <input
+                            type="radio"
+                            name="inquiryType"
+                            value={type}
+                            checked={formData.inquiryType === type}
+                            onChange={() => update("inquiryType", type)}
+                            className={styles.radioInput}
+                          />
+                          <span className={styles.pillBox}>{type}</span>
                         </label>
-                        <input
-                          id="contact-name"
-                          required
-                          type="text"
-                          autoComplete="name"
-                          value={formData.name}
-                          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                          placeholder="Eleanor Vance"
-                          className={inputClass}
-                        />
-                      </div>
-                      <div>
-                        <label htmlFor="contact-email" className={labelClass}>
-                          Agency / Work Email <span className="text-purple-400">*</span>
-                        </label>
-                        <input
-                          id="contact-email"
-                          required
-                          type="email"
-                          autoComplete="email"
-                          value={formData.email}
-                          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                          placeholder="e.vance@agency.com"
-                          className={inputClass}
-                        />
-                      </div>
+                      ))}
                     </div>
+                  </fieldset>
 
-                    {/* Row 2: Phone & Agency Name */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label htmlFor="contact-phone" className={labelClass}>
-                          Direct Phone Number
-                        </label>
-                        <input
-                          id="contact-phone"
-                          type="tel"
-                          autoComplete="tel"
-                          value={formData.phone}
-                          onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                          placeholder="+1 (555) 019-2834"
-                          className={inputClass}
-                        />
-                      </div>
-                      <div>
-                        <label htmlFor="contact-agency" className={labelClass}>
-                          Agency Name / Brokerage
-                        </label>
-                        <input
-                          id="contact-agency"
-                          type="text"
-                          autoComplete="organization"
-                          value={formData.agency}
-                          onChange={(e) => setFormData({ ...formData, agency: e.target.value })}
-                          placeholder="Pinnacle Direct Benefits"
-                          className={inputClass}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Row 3: Monthly Call Volume Options */}
-                    <div>
-                      <span className="block text-xs font-mono uppercase text-zinc-400 mb-2">
-                        Estimated Monthly Inbound Call Volume
-                      </span>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="radiogroup" aria-label="Monthly call volume">
-                        {CALL_VOLUMES.map((vol) => (
-                          <button
-                            key={vol}
-                            type="button"
-                            role="radio"
-                            aria-checked={formData.callVolume === vol}
-                            onClick={() => setFormData({ ...formData, callVolume: vol })}
-                            className={`py-2 px-2 rounded-lg text-xs font-mono transition-all text-center border ${
-                              formData.callVolume === vol
-                                ? "bg-purple-600/30 border-purple-500 text-purple-200 shadow-[0_0_15px_rgba(168,85,247,0.2)]"
-                                : "bg-[#0b0a16] border-white/[0.06] text-zinc-400 hover:text-white hover:border-white/20"
-                            }`}
-                          >
-                            {vol}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Row 4: Message Body */}
-                    <div>
-                      <label htmlFor="contact-message" className={labelClass}>
-                        Tell us about your campaigns or requirements{" "}
-                        <span className="text-purple-400">*</span>
+                  <div className={styles.row}>
+                    <div className={styles.field}>
+                      <label htmlFor="contact-name" className={styles.label}>
+                        Full name{" "}
+                        <span className={styles.requiredMark} aria-hidden="true">
+                          *
+                        </span>
                       </label>
-                      <textarea
-                        id="contact-message"
-                        rows={3}
+                      <input
+                        ref={nameRef}
+                        id="contact-name"
+                        name="name"
+                        type="text"
+                        autoComplete="name"
                         required
-                        value={formData.message}
-                        onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                        placeholder="Current verticals (Medicare, ACA, Final Expense), agent count, software integration goals..."
-                        className={`${inputClass} resize-none`}
+                        aria-invalid={nameError ? true : undefined}
+                        aria-describedby={nameError ? "contact-name-error" : undefined}
+                        value={formData.name}
+                        onChange={(e) => update("name", e.target.value)}
+                        onBlur={() => markBlurred("name")}
+                        placeholder="Eleanor Vance"
+                        className={`${styles.input} ${nameError ? styles.inputError : ""}`}
                       />
+                      {nameError && (
+                        <p id="contact-name-error" className={styles.errorText} role="alert">
+                          {nameError}
+                        </p>
+                      )}
                     </div>
 
-                    {submitError && (
-                      <p role="alert" className="text-xs text-red-400 bg-red-950/40 border border-red-900/50 rounded-lg px-3.5 py-2.5">
-                        {submitError}
+                    <div className={styles.field}>
+                      <label htmlFor="contact-email" className={styles.label}>
+                        Agency / work email{" "}
+                        <span className={styles.requiredMark} aria-hidden="true">
+                          *
+                        </span>
+                      </label>
+                      <input
+                        ref={emailRef}
+                        id="contact-email"
+                        name="email"
+                        type="email"
+                        autoComplete="email"
+                        required
+                        aria-invalid={emailError ? true : undefined}
+                        aria-describedby={emailError ? "contact-email-error" : undefined}
+                        value={formData.email}
+                        onChange={(e) => update("email", e.target.value)}
+                        onBlur={() => markBlurred("email")}
+                        placeholder="e.vance@agency.com"
+                        className={`${styles.input} ${emailError ? styles.inputError : ""}`}
+                      />
+                      {emailError && (
+                        <p id="contact-email-error" className={styles.errorText} role="alert">
+                          {emailError}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className={styles.row}>
+                    <div className={styles.field}>
+                      <label htmlFor="contact-phone" className={styles.label}>
+                        Direct phone number
+                      </label>
+                      <input
+                        id="contact-phone"
+                        name="phone"
+                        type="tel"
+                        autoComplete="tel"
+                        aria-invalid={phoneError ? true : undefined}
+                        aria-describedby={phoneError ? "contact-phone-error" : undefined}
+                        value={formData.phone}
+                        onChange={(e) => update("phone", e.target.value)}
+                        onBlur={() => markBlurred("phone")}
+                        placeholder="+1 (555) 019-2834"
+                        className={`${styles.input} ${phoneError ? styles.inputError : ""}`}
+                      />
+                      {phoneError && (
+                        <p id="contact-phone-error" className={styles.errorText} role="alert">
+                          {phoneError}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className={styles.field}>
+                      <label htmlFor="contact-agency" className={styles.label}>
+                        Agency name / brokerage
+                      </label>
+                      <input
+                        id="contact-agency"
+                        name="agency"
+                        type="text"
+                        autoComplete="organization"
+                        aria-invalid={agencyError ? true : undefined}
+                        aria-describedby={agencyError ? "contact-agency-error" : undefined}
+                        value={formData.agency}
+                        onChange={(e) => update("agency", e.target.value)}
+                        onBlur={() => markBlurred("agency")}
+                        placeholder="Pinnacle Direct Benefits"
+                        className={`${styles.input} ${agencyError ? styles.inputError : ""}`}
+                      />
+                      {agencyError && (
+                        <p id="contact-agency-error" className={styles.errorText} role="alert">
+                          {agencyError}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <fieldset className={styles.fieldset}>
+                    <legend className={styles.legend}>Estimated monthly inbound call volume</legend>
+                    <div className={`${styles.pillGroup} ${styles.volumeGroup}`}>
+                      {CALL_VOLUMES.map((volume) => (
+                        <label key={volume} className={styles.pill}>
+                          <input
+                            type="radio"
+                            name="callVolume"
+                            value={volume}
+                            checked={formData.callVolume === volume}
+                            onChange={() => update("callVolume", volume)}
+                            className={styles.radioInput}
+                          />
+                          <span className={styles.pillBox}>{volume}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+
+                  <div className={styles.field}>
+                    <label htmlFor="contact-message" className={styles.label}>
+                      How can we help?{" "}
+                      <span className={styles.requiredMark} aria-hidden="true">
+                        *
+                      </span>
+                    </label>
+                    <p id="contact-message-hint" className={styles.hintText}>
+                      Current verticals (Medicare, ACA, Final Expense), agent count and the systems
+                      you want to connect.
+                    </p>
+                    <textarea
+                      ref={messageRef}
+                      id="contact-message"
+                      name="message"
+                      rows={4}
+                      required
+                      aria-invalid={messageError ? true : undefined}
+                      aria-describedby={
+                        messageError
+                          ? "contact-message-error contact-message-hint"
+                          : "contact-message-hint"
+                      }
+                      value={formData.message}
+                      onChange={(e) => update("message", e.target.value)}
+                      onBlur={() => markBlurred("message")}
+                      className={`${styles.input} ${styles.textarea} ${
+                        messageError ? styles.inputError : ""
+                      }`}
+                    />
+                    {messageError && (
+                      <p id="contact-message-error" className={styles.errorText} role="alert">
+                        {messageError}
                       </p>
                     )}
+                  </div>
 
-                    {/* Submit Button */}
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="w-full py-4 px-6 rounded-xl bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-500 hover:to-violet-500 text-white font-semibold text-sm transition-all shadow-[0_0_25px_rgba(147,51,234,0.4)] hover:shadow-[0_0_35px_rgba(147,51,234,0.6)] active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                          <span>Encrypting &amp; Dispatching...</span>
-                        </>
-                      ) : (
-                        <>
-                          <span>Transmit Message to Telephony Team</span>
-                          <Send className="w-4 h-4" />
-                        </>
-                      )}
-                    </button>
-                  </form>
-                )}
-              </div>
+                  {submitError && (
+                    <p role="alert" className={styles.submitError}>
+                      {submitError}
+                    </p>
+                  )}
+
+                  <button type="submit" disabled={isSubmitting} className={styles.submitButton}>
+                    {isSubmitting ? (
+                      <>
+                        <span className={styles.spinner} aria-hidden="true" />
+                        <span>Sending your message…</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Send message</span>
+                        <Send size={16} aria-hidden="true" />
+                      </>
+                    )}
+                  </button>
+                </form>
+              )}
             </div>
           </div>
         </div>
       </section>
 
-      {/* ========================================================================= */}
-      {/* SECTION 2: SIGNATURE HOMEPAGE PURPLE BANNER (shared SiteFooter renders below) */}
-      {/* ========================================================================= */}
-      <section className="relative z-10 py-16 px-6 border-t border-white/[0.06] bg-[#07060e]">
-        <div className="max-w-5xl mx-auto">
-          <div className="rounded-3xl bg-gradient-to-r from-[#4c1d95] via-[#6d28d9] to-[#4338ca] p-8 sm:p-14 border border-purple-400/30 shadow-[0_0_80px_rgba(109,40,217,0.35)] flex flex-col md:flex-row items-center justify-between gap-8 relative overflow-hidden">
-            <div
-              className="absolute top-0 right-0 w-80 h-80 bg-white/10 rounded-full blur-3xl pointer-events-none"
-              aria-hidden="true"
-            />
-
-            <div className="max-w-xl text-center md:text-left">
-              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white mb-3">
+      {/* ── Closing CTA ──────────────────────────────────────────── */}
+      <section className={styles.ctaSection} aria-labelledby="contact-cta-title">
+        <div className={styles.container}>
+          <div className={styles.ctaBanner}>
+            <div className={styles.ctaGlow} aria-hidden="true" />
+            <div className={styles.ctaCopy}>
+              <h2 id="contact-cta-title" className={styles.ctaTitle}>
                 Ready to start taking better calls?
               </h2>
-              <p className="text-purple-100 text-sm sm:text-base opacity-90">
-                Join hundreds of agents and agencies growing their business with Coverage Calls.
+              <p className={styles.ctaText}>
+                Start a 7-day free trial, or see how Coverage Calls works first.
               </p>
             </div>
-
-            <div className="flex flex-col sm:flex-row items-center gap-4 w-full md:w-auto">
-              <Link
-                href="/register"
-                className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-white text-purple-950 font-semibold text-sm hover:bg-zinc-100 transition-all shadow-lg text-center flex items-center justify-center gap-2 group"
-              >
-                Start 7-day free trial
-                <ArrowRight className="w-4 h-4 text-purple-900 group-hover:translate-x-0.5 transition-transform" />
+            <div className={styles.ctaActions}>
+              <Link href="/register" className={styles.ctaPrimary}>
+                Start 7-day free trial <ArrowRight size={16} aria-hidden="true" />
               </Link>
-
-              <Link
-                href="/#how-it-works"
-                className="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/20 text-sm font-medium transition-all flex items-center justify-center gap-2"
-              >
-                <Play className="w-3.5 h-3.5 fill-current" />
-                Watch demo
+              <Link href="/#how-it-works" className={styles.ctaSecondary}>
+                <Play size={14} aria-hidden="true" />
+                See how it works
               </Link>
             </div>
           </div>
