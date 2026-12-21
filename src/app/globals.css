@@ -24,6 +24,23 @@ button {
 	font-family: inherit;
 }
 
+/* ── Shared dashboard design tokens (spacing + typography scale) ──────────
+   One vocabulary for every dashboard surface: page gap 24, card padding
+   20–24 (22 default / 28 spacious), section title 15, eyebrow 13px with
+   tracking (13px is the lint:ui type floor), body 13–14, table row 44,
+   control height 40. dashboard.css mirrors these inside `.console`. */
+:root {
+	--page-gap: 24px;
+	--card-pad: 22px;
+	--card-pad-lg: 28px;
+	--section-title-size: 15px;
+	--eyebrow-track: 0.12em;
+	--body-size: 14px;
+	--body-size-sm: 13px;
+	--table-row-h: 44px;
+	--control-h: 40px;
+}
+
 /* ── Dashboard wordmark (auth, setup, console) ──────────────── */
 .wordmark {
 	display: inline-flex;
@@ -44,8 +61,9 @@ button {
 .eyebrow,
 .section-label {
 	font: var(--text-xs) var(--mono);
-	letter-spacing: 1.4px;
+	letter-spacing: var(--eyebrow-track, 1.4px);
 	color: var(--cyan);
+	text-transform: uppercase;
 }
 .eyebrow i,
 .status-band i {
@@ -501,7 +519,7 @@ time {
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid var(--line);
 }
-.data-table th { font-weight: 500; }
+.data-table th { font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
 .data-table tr { transition: background 120ms ease; }
 .data-table tr:hover td { background: var(--surface-hover); }
 

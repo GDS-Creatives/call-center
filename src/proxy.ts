@@ -14,9 +14,10 @@ const REDIRECTS: Record<string, string> = {
   // Agent removals
   "/dashboard/book-call": "/dashboard/onboarding",
   "/dashboard/campaign-updates": "/dashboard/calls",
-  "/dashboard/notifications": "/dashboard/support",
-  "/dashboard/feature-requests": "/dashboard/support",
-  "/dashboard/agents/subscription": "/dashboard/wallet/agent",
+  // S2 nav regroup (2026-12-21): /dashboard/notifications,
+  // /dashboard/feature-requests and /dashboard/agents/subscription are live
+  // pages linked from the sidebar — their stale Phase-A redirects were
+  // removed so the links and the top-bar bell "View all" actually land.
   // Phase D2: the agency pool page is gone — its money now lives in the
   // agency ledger on /dashboard/wallet.
   "/dashboard/wallet/pool": "/dashboard/wallet",

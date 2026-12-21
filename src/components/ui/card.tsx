@@ -7,12 +7,12 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   className?: string;
 }
 
-const variantPadding: Record<string, string> = {
-  default: "var(--space-6)",   // 24px
-  spacious: "var(--space-8)",  // 32px
-  flush: "0",
-};
-
+/**
+ * Card — the one surface primitive. Padding is owned by the stylesheet
+ * (`.card--default` 22px, `.card--spacious` 28px, `.card--flush` 0) so a
+ * page-level `style` override can still win without fighting an inline
+ * padding value.
+ */
 export function Card({ className, variant = "default", ...props }: CardProps) {
   return (
     <div
@@ -25,10 +25,6 @@ export function Card({ className, variant = "default", ...props }: CardProps) {
       ]
         .filter(Boolean)
         .join(" ")}
-      style={{
-        padding: variantPadding[variant],
-        ...(props.style ?? {}),
-      }}
       {...props}
     />
   );

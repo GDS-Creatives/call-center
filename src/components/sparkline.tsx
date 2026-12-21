@@ -11,6 +11,8 @@ interface SparklineProps {
   responsive?: boolean;
   /** Animate draw left-to-right on mount (900ms). Respects prefers-reduced-motion. */
   animate?: boolean;
+  /** Accessible name for the trend graphic. */
+  ariaLabel?: string;
 }
 
 function useReducedMotion() {
@@ -30,7 +32,16 @@ function useReducedMotion() {
   return reduced;
 }
 
-export default function Sparkline({ data, width = 200, height = 48, accent, className, responsive, animate = true }: SparklineProps) {
+export default function Sparkline({
+  data,
+  width = 200,
+  height = 48,
+  accent,
+  className,
+  responsive,
+  animate = true,
+  ariaLabel = "Revenue trend sparkline",
+}: SparklineProps) {
   const reduced = useReducedMotion();
   const pathRef = useRef<SVGPathElement | null>(null);
   const [len, setLen] = useState<number>(0);
@@ -42,14 +53,6 @@ export default function Sparkline({ data, width = 200, height = 48, accent, clas
   const pad = 2;
   const w = width;
   const h = height;
-
-  const points = data
-    .map((v, i) => {
-      const x = pad + (i / (data.length - 1)) * (w - pad * 2);
-      const y = h - pad - ((v - min) / range) * (h - pad * 2);
-      return `${x},${y}`;
-    })
-    .join(" ");
 
   // Build smooth polyline -> path for dash animation (use straight segments for tiny spark)
   const coords = data.map((v, i) => {
@@ -104,21 +107,21 @@ export default function Sparkline({ data, width = 200, height = 48, accent, clas
       className={className}
       style={{ display: "block", width: responsive ? "100%" : undefined, height: responsive ? h : undefined }}
       role="img"
-      aria-label="Revenue trend sparkline"
+      aria-label={ariaLabel}
     >
-      <path d={areaD} fill={`var(${accent ?? "--accent"})`} fillOpacity={0.08} />
+      <path d={areaD} fill={`var(${accent ?? "--accent"})`} fillOpacity={0.14} />
       <path
         ref={pathRef}
         d={d}
         stroke={`var(${accent ?? "--accent"})`}
-        strokeWidth={1.5}
+        strokeWidth={2}
         strokeLinecap="round"
         strokeLinejoin="round"
         fill="none"
         className={shouldAnimate ? "cc-spark-path" : undefined}
         style={shouldAnimate ? dashStyle : undefined}
       />
-      <circle cx={last[0]} cy={last[1]} r={2.5} fill={`var(${accent ?? "--accent"})`} />
+      <circle cx={last[0]} cy={last[1]} r={3} fill={`var(${accent ?? "--accent"})`} />
     </svg>
   );
 }

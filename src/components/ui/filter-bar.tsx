@@ -14,8 +14,16 @@ export interface FilterBarProps {
   /** Optional controlled state for the mobile Sheet. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** Quiet meta text pinned to the right edge of the single row (e.g. "42 results"). */
+  meta?: React.ReactNode;
+  /** Optional trailing actions (e.g. export buttons) pinned right after the filters. */
+  actions?: React.ReactNode;
 }
 
+/**
+ * FilterBar — ONE row of filters that wraps gracefully when the viewport is
+ * too narrow. Controls keep one height (40px); meta/actions right-align.
+ */
 export function FilterBar({
   children,
   className,
@@ -24,6 +32,8 @@ export function FilterBar({
   mobileTriggerLabel = "Filters",
   open,
   onOpenChange,
+  meta,
+  actions,
 }: FilterBarProps) {
   const [internalOpen, setInternalOpen] = React.useState(false);
   const sheetOpen = open ?? internalOpen;
@@ -33,12 +43,20 @@ export function FilterBar({
     onOpenChange?.(next);
   };
 
+  const controls = (
+    <>
+      {children}
+      {meta != null && meta !== "" && <span className="filter-bar__meta">{meta}</span>}
+      {actions != null && <div className="filter-bar__actions">{actions}</div>}
+    </>
+  );
+
   if (!collapsible) {
     return (
       <div
         className={["filter-bar", className].filter(Boolean).join(" ")}
       >
-        {children}
+        {controls}
       </div>
     );
   }
@@ -46,7 +64,7 @@ export function FilterBar({
   return (
     <div className={styles.root}>
       <div className={["filter-bar", styles.desktop, className].filter(Boolean).join(" ")}>
-        {children}
+        {controls}
       </div>
       <div className={styles.mobileControls}>
         <button
@@ -59,7 +77,7 @@ export function FilterBar({
         </button>
       </div>
       <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title={sheetTitle}>
-        <div className={styles.sheetContent}>{children}</div>
+        <div className={styles.sheetContent}>{controls}</div>
       </Sheet>
     </div>
   );
@@ -90,6 +108,7 @@ export interface FilterButtonProps extends React.ButtonHTMLAttributes<HTMLButton
 export function FilterButton({ active, onClick, className, ...props }: FilterButtonProps) {
   return (
     <button
+      type="button"
       data-filter-button
       data-active={active || undefined}
       onClick={onClick}

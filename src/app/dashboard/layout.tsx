@@ -5,10 +5,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
 import {
-  BarChart3, Bell, BookOpen, Building2, Calendar, CalendarPlus, Disc, FileText,
+  BarChart3, Bell, BookOpen, Building2, Calendar, CalendarPlus, Coins, CreditCard, Disc, FileCheck, FileText,
   GraduationCap, Landmark, Layers, LayoutDashboard, LayoutTemplate, LifeBuoy,
-  Lightbulb, LogOut, Megaphone, Newspaper, Phone, PhoneCall, PhoneOff, Radio, Receipt, Scale, Settings,
-  Shield, SlidersHorizontal, TrendingUp, UserPlus, Users, Wallet, Dot,
+  Lightbulb, LogOut, Megaphone, Newspaper, Package, Percent, Phone, PhoneCall, PhoneOff, Radio, Receipt, Scale,
+  ScrollText, Settings, Shield, SlidersHorizontal, TrendingUp, UserCheck, UserPlus, Users, Wallet, Dot,
   type LucideIcon,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
@@ -21,9 +21,17 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { Sidebar } from "@/components/ui/sidebar";
 import { NavItem } from "@/components/ui/nav-item";
 import { resolveActiveNavHref } from "./nav-active";
+import {
+  adminNavGroups,
+  agentNavGroups,
+  navHrefs,
+  publisherNav,
+  type NavGroup,
+  type NavLink,
+} from "./nav-config";
 import "@/styles/dashboard.css";
 
-/** Sidebar icon per legacy nav code (expanded: icon + label, collapsed rail: icon only). */
+/** Sidebar icon per nav icon code (expanded: icon + label, collapsed rail: icon only). */
 const NAV_ICONS: Record<string, LucideIcon> = {
   "01": LayoutDashboard, "01b": PhoneCall, "03": Megaphone, "01c": CalendarPlus, "01d": Newspaper,
   "06": Phone, "07b": Wallet, "05f": Layers, "05c": FileText, "05h": GraduationCap,
@@ -32,6 +40,9 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   "05g": Receipt, "08b": TrendingUp, "07": BookOpen, "10c": Calendar,
   "08": BarChart3, "11b": LayoutTemplate, "10b": SlidersHorizontal,
   "07c": Landmark, "AA": Shield, "04b": Users, "05e": SlidersHorizontal,
+  // S2 regroup icons
+  "sub": CreditCard, "usercheck": UserCheck, "credit": Coins, "fee": Percent,
+  "recon": FileCheck, "log": ScrollText, "inv": Receipt, "box": Package,
 };
 
 function NavIco({ code }: { code: string }) {
@@ -256,113 +267,6 @@ function TopActions({
     </div>
   );
 }
-
-const agentNav = [
-  { label: "Home", href: "/dashboard", icon: "01" },
-  { label: "Take Calls", href: "/dashboard/take-calls", icon: "01b" },
-  { label: "Calls", href: "/dashboard/calls", icon: "06" },
-  { label: "Wallet", href: "/dashboard/wallet/agent", icon: "07b" },
-  { label: "Campaigns", href: "/dashboard/agent-campaigns", icon: "03" },
-  { label: "Scripts", href: "/dashboard/scripts", icon: "05c" },
-  { label: "Training", href: "/dashboard/tutorials", icon: "05h" },
-  { label: "Reports", href: "/dashboard/reports", icon: "08" },
-  { label: "Support", href: "/dashboard/support", icon: "09b" },
-  { label: "Settings", href: "/dashboard/settings", icon: "10" },
-];
-
-const adminNavGroups = [
-  {
-    label: "Command", items: [
-      { label: "Overview", href: "/dashboard/admin", icon: "01" },
-    ]
-  },
-  {
-    label: "Calls", items: [
-      { label: "Calls", href: "/dashboard/calls", icon: "06" },
-    ]
-  },
-  {
-    label: "Campaigns", items: [
-      { label: "Campaigns", href: "/dashboard/campaigns", icon: "03" },
-    ]
-  },
-  {
-    label: "Agents", items: [
-      { label: "Agents", href: "/dashboard/agents", icon: "05" },
-    ]
-  },
-  {
-    label: "Agencies", items: [
-      { label: "Agencies", href: "/dashboard/admin/agencies", icon: "04" },
-    ]
-  },
-  {
-    label: "Publishers", items: [
-      { label: "Publishers", href: "/dashboard/admin/publishers", icon: "03b" },
-    ]
-  },
-  {
-    label: "Payments", items: [
-      { label: "Payments", href: "/dashboard/admin/payments", icon: "07c" },
-      { label: "Reconciliation", href: "/dashboard/admin/reconciliation", icon: "07c" },
-      { label: "Credits", href: "/dashboard/admin/payments?tab=credits", icon: "07" },
-      { label: "Fees", href: "/dashboard/admin/payments?tab=fees", icon: "07d" },
-      { label: "Ledger", href: "/dashboard/admin/payments?tab=ledger", icon: "07" },
-      { label: "Invoices", href: "/dashboard/admin/payments?tab=invoices", icon: "08b" },
-      { label: "Disputes", href: "/dashboard/admin/disputes", icon: "06c" },
-    ]
-  },
-  {
-    label: "Plans", items: [
-      { label: "Plans", href: "/dashboard/admin/plans", icon: "05f" },
-    ]
-  },
-  {
-    label: "Reports", items: [
-      { label: "Reports", href: "/dashboard/reports", icon: "08" },
-    ]
-  },
-  {
-    label: "Logs", items: [
-      { label: "Logs", href: "/dashboard/admin/logs", icon: "09" },
-    ]
-  },
-  {
-    label: "Compliance", items: [
-      { label: "Compliance", href: "/dashboard/admin/compliance", icon: "09c" },
-    ]
-  },
-  {
-    label: "Content", items: [
-      { label: "Content", href: "/dashboard/admin/cms", icon: "11b" },
-      { label: "Scripts", href: "/dashboard/scripts", icon: "05c" },
-      { label: "Tutorials", href: "/dashboard/tutorials", icon: "05h" },
-    ]
-  },
-  {
-    label: "Support", items: [
-      { label: "Support", href: "/dashboard/admin/support", icon: "09b" },
-    ]
-  },
-  {
-    label: "Settings", items: [
-      { label: "Settings", href: "/dashboard/settings", icon: "10" },
-      { label: "Products", href: "/dashboard/settings/products", icon: "05e" },
-      { label: "Users", href: "/dashboard/admin/users", icon: "04b" },
-      { label: "System Settings", href: "/dashboard/admin/settings", icon: "10b" },
-    ]
-  },
-];
-
-const publisherNav = [
-  { label: "Overview", href: "/dashboard/publisher", icon: "01" },
-  { label: "Campaigns", href: "/dashboard/publisher/campaigns", icon: "03" },
-  { label: "Calls", href: "/dashboard/publisher/calls", icon: "06" },
-  { label: "Payouts", href: "/dashboard/publisher/payouts", icon: "07" },
-  // Scripts removed from the publisher portal (agent/admin-only content).
-  { label: "Tutorials", href: "/dashboard/tutorials", icon: "05h" },
-  { label: "Settings", href: "/dashboard/publisher/settings", icon: "10" },
-];
 
 // Agent-only areas publishers must never sit in (their portal is
 // /dashboard/publisher/*; shared pages like scripts/tutorials/
@@ -750,76 +654,41 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
       );
     }
+
+    /** One link: lucide icon via the shared code map + optional unread badge. */
+    const renderLink = (item: NavLink, activeHref: string | null) => (
+      <NavItem
+        key={item.href}
+        href={item.href}
+        label={item.label}
+        icon={<NavIco code={item.icon} />}
+        active={activeHref === item.href}
+      >
+        {item.href === "/dashboard/notifications" && <NotificationBadge membershipId={membershipId} />}
+      </NavItem>
+    );
+
+    /** Grouped nav (agent + admin): heading + links, same markup everywhere. */
+    const renderGroups = (groups: NavGroup[], activeHref: string | null) =>
+      groups.map((group) => (
+        <div key={group.label} className="sidebar-group">
+          <span className="nav-section-label">{group.label}</span>
+          {group.items.map((item) => renderLink(item, activeHref))}
+        </div>
+      ));
+
     if (isPublisher) {
       const activeHref = resolveActiveNavHref(pathname, publisherNav.map((item) => item.href));
-      return (
-        <>
-          {publisherNav.map((item) => (
-            <NavItem key={item.href} href={item.href} label={item.label} icon={item.icon} active={activeHref === item.href}>
-              {item.href === "/dashboard/notifications" && <NotificationBadge membershipId={membershipId} />}
-            </NavItem>
-          ))}
-        </>
-      );
+      return <>{publisherNav.map((item) => renderLink(item, activeHref))}</>;
     }
     if (isAdmin) {
       // ONE active item across every group: the most specific match on the
       // real pathname (index routes match only themselves — see nav-active).
-      const activeHref = resolveActiveNavHref(
-        pathname,
-        adminNavGroups.flatMap((group) => group.items.map((item) => item.href)),
-      );
-      return (
-        <>
-          {adminNavGroups.map((group) => {
-            // Single-item groups render as a plain link: repeating the group
-            // name as a heading above an identically named item was the main
-            // source of sidebar noise.
-            const showHeading = group.items.length > 1;
-            return (
-              <div key={group.label} className="sidebar-group">
-                {showHeading && <span className="nav-section-label">{group.label}</span>}
-                {group.items.map((item) => (
-                  <NavItem
-                    key={item.href}
-                    href={item.href}
-                    label={item.label}
-                    icon={item.icon}
-                    active={activeHref === item.href}
-                  >
-                    {item.href === "/dashboard/notifications" && <NotificationBadge membershipId={membershipId} />}
-                  </NavItem>
-                ))}
-              </div>
-            );
-          })}
-        </>
-      );
+      const activeHref = resolveActiveNavHref(pathname, navHrefs(adminNavGroups));
+      return <>{renderGroups(adminNavGroups, activeHref)}</>;
     }
-    const activeHref = resolveActiveNavHref(pathname, agentNav.map((item) => item.href));
-    const financeGrouped = new Set(["/dashboard/wallet/agent", "/dashboard/agents/subscription"]);
-    const financeItems = agentNav.filter((i) => financeGrouped.has(i.href));
-    const mainItems = agentNav.filter((i) => !financeGrouped.has(i.href));
-    return (
-      <>
-        {mainItems.slice(0, 5).map((item) => (
-          <NavItem key={item.href} href={item.href} label={item.label} icon={item.icon} active={activeHref === item.href}>
-            {item.href === "/dashboard/notifications" && <NotificationBadge membershipId={membershipId} />}
-          </NavItem>
-        ))}
-        <div className="sidebar-billing">
-          <span className="nav-section-label">Billing</span>
-          {financeItems.map((item) => (
-            <NavItem key={item.href} href={item.href} label={item.label} icon={item.icon} active={activeHref === item.href} />
-          ))}
-        </div>
-        {mainItems.slice(5).map((item) => (
-          <NavItem key={item.href} href={item.href} label={item.label} icon={item.icon} active={activeHref === item.href}>
-            {item.href === "/dashboard/notifications" && <NotificationBadge membershipId={membershipId} />}
-          </NavItem>
-        ))}
-      </>
-    );
+    const activeHref = resolveActiveNavHref(pathname, navHrefs(agentNavGroups));
+    return <>{renderGroups(agentNavGroups, activeHref)}</>;
   }
 
   function renderOperator() {

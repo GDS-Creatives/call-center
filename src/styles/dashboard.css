@@ -1,7 +1,18 @@
+/* Dashboard-scoped design tokens (globals.css carries the same defaults).
+   The 13px type floor holds everywhere — "11px" labels are 13px + tracking. */
+.console {
+	--page-gap: 24px;
+	--card-pad: 22px;
+	--card-pad-lg: 28px;
+	--section-title-size: 15px;
+	--eyebrow-track: 0.12em;
+	--table-row-h: 44px;
+	--control-h: 40px;
+}
 .dashboard-page {
 	display: flex;
 	flex-direction: column;
-	gap: var(--space-6);
+	gap: var(--page-gap, 24px);
 	min-width: 0;
 	max-width: 100%;
 	overflow-x: hidden;
@@ -42,25 +53,28 @@
 }
 .filter-bar {
 	display: flex;
-	gap: var(--space-4);
+	gap: var(--space-3);
 	align-items: center;
 	flex-wrap: wrap;
-	padding: 16px 18px;
+	min-height: 60px;
+	padding: 12px 16px;
 	background: var(--surface-card);
 	border: 1px solid var(--line);
-	border-radius: var(--radius-input);
+	border-radius: var(--radius-card);
 	/* never clip dropdowns / date pickers */
 	overflow: visible;
 }
 .filter-bar .input,
 .filter-bar .select {
-	min-height: 40px;
+	min-height: var(--control-h, 40px);
+	height: var(--control-h, 40px);
 }
 .filter-bar .input[type="search"] {
-	flex: 1 1 240px;
+	flex: 1 1 220px;
+	max-width: 380px;
 }
 .filter-bar .select {
-	max-width: 200px;
+	max-width: 220px;
 	min-width: 140px;
 }
 /* helpers to group relevant controls — keeps search/presets together and meta on the far right */
@@ -126,35 +140,83 @@
 }
 .data-table {
 	width: 100%;
-	min-width: 720px;
+	min-width: 680px;
 	border-collapse: collapse;
 	font-size: 13px;
 }
+/* Header: quiet uppercase 13px (13px is the type floor), tracked, muted. */
 .data-table th {
-	padding: 14px 18px;
-	font: var(--text-xs) var(--mono);
-	letter-spacing: 1px;
+	height: 42px;
+	padding: 10px 16px;
+	font: 600 var(--text-xs) var(--sans);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
 	color: var(--muted);
 	text-align: left;
 	border-bottom: 1px solid var(--line);
-	cursor: pointer;
-	user-select: none;
 	white-space: nowrap;
+	user-select: none;
+	background: var(--surface-hairline);
 }
-.data-table th.sortable:hover {
+.data-table th.sortable {
+	cursor: pointer;
+}
+.data-table th.sortable:hover,
+.data-table th.sortable:focus-visible {
 	color: var(--ink);
+	outline: none;
 }
 .sort-arrow {
 	font-size: var(--text-xs);
+	color: var(--accent);
 }
+/* Body: 44px rows, hover target, fixed codes stay on one line. */
 .data-table td {
-	padding: 16px 18px;
+	height: var(--table-row-h, 44px);
+	padding: 10px 16px;
 	border-top: 1px solid var(--line);
 	vertical-align: middle;
 	line-height: 1.4;
 }
+.data-table td.cell-nowrap,
+.data-table th.cell-nowrap {
+	white-space: nowrap;
+}
+.data-table td.cell-right,
+.data-table th.cell-right {
+	text-align: right;
+}
+.data-table td.cell-center,
+.data-table th.cell-center {
+	text-align: center;
+}
+.data-table tbody tr {
+	transition: background 120ms ease;
+}
 .data-table tr:hover td {
 	background: var(--surface-hover);
+}
+/* Pager: count on the left, pages bottom-right. */
+.data-table-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-3);
+	flex-wrap: wrap;
+	margin-top: var(--space-3);
+}
+.data-table-count {
+	margin: 0;
+	font: var(--text-xs) var(--mono);
+	color: var(--muted);
+}
+.data-table-footer .pagination {
+	margin: 0 0 0 auto;
+}
+.data-table-empty {
+	border: 1px solid var(--line);
+	border-radius: var(--radius-card);
+	background: var(--surface-card);
 }
 /* admin add-form grid — replaces cramped 6-col inline grid */
 .admin-add-grid {

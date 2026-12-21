@@ -6,7 +6,8 @@ import Link from "next/link";
 interface NavItemProps {
   href: string;
   label: string;
-  icon: string;
+  /** Icon node (lucide icon) or legacy icon code string. */
+  icon: React.ReactNode;
   /** Whether this item is the current page. Optional — defaults to inactive. */
   active?: boolean;
   onClick?: () => void;
