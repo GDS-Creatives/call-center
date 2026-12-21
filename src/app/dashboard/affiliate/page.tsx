@@ -1,7 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { Link2 } from "lucide-react";
 import { showToast } from "@/lib/use-toast";
+import EmptyState from "@/components/empty-state";
+import Skeleton from "@/components/skeleton";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
 
 interface Affiliate {
   id: string;
@@ -57,59 +62,72 @@ export default function AffiliatePage() {
 
   if (loading) return (
     <div className="dashboard-page">
-      <div className="stack u-gap-var-space-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+      <PageHeader
+        eyebrow="Affiliate"
+        title="Affiliate Program"
+        description="Share your code — earn commission when referrals sign up and run campaigns."
+      />
+      <Skeleton variant="text" count={4} />
     </div>
   );
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> AFFILIATE</p>
-          <h1>Affiliate Program</h1>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Affiliate"
+        title="Affiliate Program"
+        description="Share your code — earn commission when referrals sign up and run campaigns."
+      />
 
       {!affiliate && !showCreate ? (
-        <div className="empty-state">
-          <p>You don't have an affiliate code yet.</p>
-          <button className="btn btn-primary u-margin-top-var-space-3" onClick={() => setShowCreate(true)}>Create Affiliate Code</button>
+        <div className="card card--spacious">
+          <EmptyState
+            icon={<Link2 size={22} strokeWidth={2} />}
+            title="No affiliate code yet"
+            message="You don't have an affiliate code yet. Create one to start earning commission on referrals."
+            action={{ label: "Create Affiliate Code", onClick: () => setShowCreate(true) }}
+          />
         </div>
       ) : showCreate ? (
-        <div className="card u-max-width-400px">
-          <h2>Create Affiliate Code</h2>
-          <form onSubmit={handleCreate} className="stack u-gap-var-space-3">
-            <label className="text-mono-sm u-font-size-var-text-xs u-letter-spacing-1px u-color-var-muted">AFFILIATE CODE</label>
-            <input className="input" value={newCode} onChange={(e) => setNewCode(e.target.value)} placeholder="e.g. agent-sarah" />
-            <div className="split u-gap-var-space-2">
+        <section className="card card--spacious u-max-width-480px" aria-label="Create affiliate code">
+          <SectionHeader
+            title="Create Affiliate Code"
+            description="Pick a short code prospects can share — e.g. agent-sarah."
+          />
+          <form onSubmit={handleCreate} className="stack u-gap-var-space-3 u-margin-top-var-space-4">
+            <div className="form-group">
+              <label className="form-label" htmlFor="affiliate-code">Affiliate code</label>
+              <input id="affiliate-code" className="input" value={newCode} onChange={(e) => setNewCode(e.target.value)} placeholder="e.g. agent-sarah" />
+            </div>
+            <div className="u-display-flex u-gap-var-space-2">
               <button className="btn btn-primary" type="submit" disabled={!newCode.trim()}>Create</button>
-              <button className="btn btn-secondary" type="button" onClick={() => setShowCreate(false)}>Cancel</button>
+              <button className="btn btn-ghost" type="button" onClick={() => setShowCreate(false)}>Cancel</button>
             </div>
           </form>
-        </div>
+        </section>
       ) : affiliate ? (
-        <div className="split" style={{ "--gap": "2rem" } as React.CSSProperties}>
-          <div className="card u-flex-1">
-            <h2>Your Affiliate Code</h2>
-            <p className="text-mono-sm u-font-size-24px u-letter-spacing-1px u-margin-var-space-3-0">{affiliate.code}</p>
+        <div className="split">
+          <section className="card card--spacious" aria-label="Your affiliate code">
+            <SectionHeader title="Your Affiliate Code" />
+            <p className="text-mono-sm u-font-size-24px u-letter-spacing-1px u-margin-var-space-3-0 u-color-var-accent">{affiliate.code}</p>
             <dl className="data-list">
               <dt>Commission Rate</dt><dd className="text-mono-sm">{affiliate.commission_pct}%</dd>
               <dt>Total Earned</dt><dd className="text-mono-sm u-font-size-20px">{formatCents(affiliate.total_earned_cents)}</dd>
               <dt>Created</dt><dd className="text-mono-sm">{new Date(affiliate.created_at).toLocaleDateString()}</dd>
             </dl>
-          </div>
-          <div className="card u-flex-1">
-            <h2>How It Works</h2>
-            <div className="stack u-gap-var-space-3 u-font-size-var-text-xs">
+          </section>
+          <section className="card card--spacious" aria-label="How it works">
+            <SectionHeader title="How It Works" />
+            <div className="stack u-gap-var-space-3 u-font-size-var-text-sm u-margin-top-var-space-3">
               <p><strong>1.</strong> Share your affiliate code with prospects</p>
               <p><strong>2.</strong> When they sign up and run campaigns, you earn {affiliate.commission_pct}% commission</p>
               <p><strong>3.</strong> Commissions are credited to your wallet automatically</p>
               <p><strong>4.</strong> Track your earnings and referrals here</p>
             </div>
-            <p className="text-muted u-font-size-var-text-xs u-margin-top-var-space-4">
+            <p className="text-muted u-font-size-var-text-sm u-margin-top-var-space-4">
               Share link: <span className="text-mono-sm">{typeof window !== "undefined" ? `${window.location.origin}/register?ref=${affiliate.code}` : ""}</span>
             </p>
-          </div>
+          </section>
         </div>
       ) : null}
     </div>

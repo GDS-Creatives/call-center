@@ -1,9 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { ShieldCheck } from "lucide-react";
 import type { IdentityVerificationRead } from "@/domain/identity-verification";
-import { describeIdentityState, identityBadgeClass } from "./identity-view";
+import EmptyState from "@/components/empty-state";
+import ErrorState from "@/components/error-state";
+import Skeleton from "@/components/skeleton";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Badge } from "@/components/ui/badge";
+import { describeIdentityState } from "./identity-view";
 
 /**
  * G1 — the agent-facing identity verification step.
@@ -13,7 +20,6 @@ import { describeIdentityState, identityBadgeClass } from "./identity-view";
  * reaches this page — the session endpoint returns only Didit's redirect URL.
  */
 export default function DashboardIdentityPage() {
-  const headingId = useId();
   const [read, setRead] = useState<IdentityVerificationRead | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -75,42 +81,39 @@ export default function DashboardIdentityPage() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> SETUP · IDENTITY</p>
-          <h1 className="u-margin-8px-0-0">Verify your identity</h1>
-          <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0 u-max-width-640px">
-            Identity verification is handled by Didit. We store only the verdict — never your documents.
-          </p>
-        </div>
-        <Link href="/dashboard" className="btn btn-secondary btn-sm">Back to setup</Link>
-      </div>
+      <PageHeader
+        eyebrow="Setup"
+        title="Verify your identity"
+        description="Identity verification is handled by Didit. We store only the verdict — never your documents."
+        actions={
+          <Link href="/dashboard" className="btn btn-ghost btn-sm">Back to setup</Link>
+        }
+      />
 
-      <section className="card card--spacious u-padding-22px" aria-labelledby={headingId}>
-        <h2 className="settings-card-title" id={headingId}>Identity verification</h2>
+      <section className="card card--spacious" aria-label="Identity verification">
+        <SectionHeader title="Identity verification" />
 
         {loading ? (
-          <div className="u-display-flex u-flex-direction-column u-gap-var-space-2 u-margin-top-var-space-3" aria-busy="true">
-            <div className="skeleton skeleton-text" />
-            <div className="skeleton skeleton-text" />
+          <div className="u-margin-top-var-space-4" aria-busy="true">
+            <Skeleton variant="text" count={2} />
           </div>
         ) : copy && read ? (
           <>
-            <div className="u-display-flex u-align-items-center u-gap-var-space-2 u-margin-top-var-space-3 u-flex-wrap-wrap">
-              <strong className="settings-card-title u-font-size-var-text-sm u-margin-0">{copy.title}</strong>
-              <span className={identityBadgeClass(copy.badge)}>{read.state.replace(/_/g, " ")}</span>
+            <div className="u-display-flex u-align-items-center u-gap-var-space-2 u-margin-top-var-space-4 u-flex-wrap-wrap">
+              <strong className="section-header-title">{copy.title}</strong>
+              <Badge variant={copy.badge}>{read.state.replace(/_/g, " ")}</Badge>
             </div>
             <p className="text-muted u-margin-10px-0-0 u-max-width-640px">{copy.detail}</p>
             {read.decided_at && (
-              <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0">
+              <p className="subtle-meta u-margin-top-var-space-2">
                 Recorded {new Date(read.decided_at).toLocaleString()}
               </p>
             )}
-            <div className="u-display-flex u-gap-var-space-2 u-align-items-center u-margin-top-var-space-4 u-flex-wrap-wrap">
+            <div className="u-display-flex u-gap-var-space-2 u-align-items-center u-margin-top-var-space-5 u-flex-wrap-wrap">
               {copy.canVerify && (
                 <button
                   type="button"
-                  className="btn btn-primary btn-sm u-min-height-36px"
+                  className="btn btn-primary btn-sm"
                   onClick={() => void startVerification()}
                   disabled={starting}
                 >
@@ -126,12 +129,27 @@ export default function DashboardIdentityPage() {
                 Refresh status
               </button>
             </div>
+            {error && (
+              <div className="u-margin-top-var-space-4">
+                <ErrorState title="Identity verification could not be started" message={error} />
+              </div>
+            )}
           </>
-        ) : null}
-
-        {error && (
-          <div className="u-margin-top-var-space-3" role="alert">
-            <p className="u-color-var-danger u-font-size-var-text-xs u-margin-0">{error}</p>
+        ) : error ? (
+          <div className="u-margin-top-var-space-4">
+            <ErrorState
+              title="Identity status could not be loaded"
+              message={error}
+              onRetry={() => void refresh()}
+            />
+          </div>
+        ) : (
+          <div className="u-margin-top-var-space-4">
+            <EmptyState
+              icon={<ShieldCheck size={22} strokeWidth={2} />}
+              title="No identity status yet"
+              message="Check back shortly or refresh the status."
+            />
           </div>
         )}
       </section>

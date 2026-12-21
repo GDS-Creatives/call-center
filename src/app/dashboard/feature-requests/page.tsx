@@ -1,8 +1,15 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { Lightbulb } from "lucide-react";
 import { showToast } from "@/lib/use-toast";
 import { authClient } from "@/lib/auth-client";
+import EmptyState from "@/components/empty-state";
+import Skeleton from "@/components/skeleton";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Tabs, TabTrigger } from "@/components/ui/tabs";
+import { Badge, statusVariant } from "@/components/ui/badge";
 
 interface FeatureRequestRow {
   id: string;
@@ -21,15 +28,6 @@ const STATUS_LABELS: Record<string, string> = {
   in_progress: "In Progress",
   completed: "Completed",
   declined: "Declined",
-};
-
-const STATUS_COLORS: Record<string, string> = {
-  open: "badge-info",
-  in_review: "badge-warning",
-  planned: "badge",
-  in_progress: "badge-success",
-  completed: "badge-success",
-  declined: "badge-danger",
 };
 
 export default function FeatureRequestsPage() {
@@ -137,65 +135,81 @@ export default function FeatureRequestsPage() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> FEEDBACK / FEATURE REQUESTS</p>
-          <h1>Feature Requests</h1>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Feedback"
+        title="Feature Requests"
+        description="Suggest improvements, vote on ideas and follow what is planned."
+        tabs={
+          <Tabs value={tab} onValueChange={(value) => setTab(value as "open" | "all")}>
+            <TabTrigger value="open">Open</TabTrigger>
+            <TabTrigger value="all">All</TabTrigger>
+          </Tabs>
+        }
+      />
 
       {/* Admin keeps the list + status management; the submit form is for
           agents/publishers only. */}
       {!isAdmin && (
-      <section className="card u-padding-var-space-6 u-margin-bottom-var-space-5">
-        <h2 className="u-font-500-18px-var-serif u-margin-0-0-var-space-4 u-letter-spacing-0-03em">Suggest a feature</h2>
-        <form onSubmit={handleSubmit} className="stack u-gap-var-space-3">
-          <div className="form-group">
-            <label className="form-label" htmlFor="fr-title">Title</label>
-            <input id="fr-title" className="input" type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Export calls to Excel" required maxLength={255} />
-          </div>
-          <div className="form-group">
-            <label className="form-label" htmlFor="fr-desc">Description</label>
-            <textarea id="fr-desc" className="input" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What should this feature do?" maxLength={5000} />
-          </div>
-          <div className="u-display-flex u-gap-var-space-2">
-            <button className="btn btn-primary" type="submit" disabled={submitting || !title.trim()}>
-              {submitting ? <span className="spinner" /> : "Submit"}
-            </button>
-          </div>
-        </form>
-      </section>
+        <section className="card card--spacious" aria-label="Suggest a feature">
+          <SectionHeader
+            title="Suggest a feature"
+            description="Tell us what would make your day easier — the team reviews every request."
+          />
+          <form onSubmit={handleSubmit} className="stack u-gap-var-space-3 u-margin-top-var-space-4">
+            <div className="form-group">
+              <label className="form-label" htmlFor="fr-title">Title</label>
+              <input id="fr-title" className="input" type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Export calls to Excel" required maxLength={255} />
+            </div>
+            <div className="form-group">
+              <label className="form-label" htmlFor="fr-desc">Description</label>
+              <textarea id="fr-desc" className="textarea" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What should this feature do?" maxLength={5000} />
+            </div>
+            <div>
+              <button className="btn btn-primary" type="submit" disabled={submitting || !title.trim()}>
+                {submitting ? <span className="spinner" /> : "Submit"}
+              </button>
+            </div>
+          </form>
+        </section>
       )}
 
-      <div className="filter-bar u-margin-bottom-var-space-4">
-        <button className={`btn btn-sm ${tab === "open" ? "btn-primary" : "btn-secondary"}`} onClick={() => setTab("open")}>Open</button>
-        <button className={`btn btn-sm ${tab === "all" ? "btn-primary" : "btn-secondary"}`} onClick={() => setTab("all")}>All</button>
-      </div>
-
       {loading ? (
-        <div className="stack u-gap-var-space-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+        <Skeleton variant="card" count={3} />
       ) : requests.length === 0 ? (
-        <p className="text-muted">No feature requests found.</p>
+        <div className="card card--spacious">
+          <EmptyState
+            icon={<Lightbulb size={22} strokeWidth={2} />}
+            title={tab === "open" ? "No open feature requests" : "No feature requests yet"}
+            message={
+              tab === "open"
+                ? "Nothing is waiting on votes right now. Switch to All to see the full history."
+                : isAdmin
+                  ? "Requests submitted by agents and publishers will show up here."
+                  : "Be the first — use the form above to suggest a feature."
+            }
+          />
+        </div>
       ) : (
         <div className="stack u-gap-var-space-3">
           {requests.map((r) => (
-            <div key={r.id} className="card u-padding-var-space-5">
+            <article key={r.id} className="card card--default">
               <div className="u-display-flex u-align-items-flex-start u-gap-var-space-4">
-                <div className="u-flex-1">
+                <div className="u-flex-1 u-min-width-0">
                   <div className="u-display-flex u-align-items-center u-gap-var-space-2 u-flex-wrap-wrap">
-                    <h3 className="u-margin-0 u-font-size-var-text-base">{r.title}</h3>
-                    <span className={`badge ${STATUS_COLORS[r.status] ?? ""}`}>{STATUS_LABELS[r.status] ?? r.status}</span>
+                    <h2 className="section-header-title">{r.title}</h2>
+                    <Badge variant={statusVariant(r.status)}>{STATUS_LABELS[r.status] ?? r.status}</Badge>
                   </div>
-                  {r.description && <p className="text-muted u-font-size-var-text-xs u-margin-8px-0-0">{r.description}</p>}
-                  <p className="text-muted u-font-size-var-text-xs u-margin-top-var-space-2">{new Date(r.created_at).toLocaleDateString()}</p>
+                  {r.description && <p className="text-muted u-font-size-var-text-sm u-margin-8px-0-0">{r.description}</p>}
+                  <p className="subtle-meta u-margin-top-var-space-2">{new Date(r.created_at).toLocaleDateString()}</p>
                 </div>
                 <div className="u-display-flex u-flex-direction-column u-align-items-flex-end u-gap-var-space-2">
-                  <button className="btn btn-sm btn-secondary" onClick={() => handleVote(r.id)} disabled={voting === r.id}>
+                  <button className="btn btn-sm btn-secondary u-white-space-nowrap" onClick={() => handleVote(r.id)} disabled={voting === r.id}>
                     {r.votes} {r.votes === 1 ? "vote" : "votes"}
                   </button>
                   {isAdmin && (
                     <select
-                      className="input u-max-width-140px u-font-size-var-text-xs"
+                      className="select u-max-width-140px"
+                      aria-label={`Status for ${r.title}`}
                       value={r.status}
                       onChange={(e) => handleStatus(r.id, e.target.value)}
                     >
@@ -204,7 +218,7 @@ export default function FeatureRequestsPage() {
                   )}
                 </div>
               </div>
-            </div>
+            </article>
           ))}
         </div>
       )}

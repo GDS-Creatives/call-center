@@ -3,9 +3,21 @@
 import { Suspense, useState, useEffect, useMemo, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { Users } from "lucide-react";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
+import Skeleton from "@/components/skeleton";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { showToast } from "@/lib/use-toast";
+
+const STATUS_VARIANT: Record<string, BadgeVariant> = {
+  active: "success",
+  suspended: "warning",
+  invited: "info",
+};
 
 interface Membership {
   id: string;
@@ -172,66 +184,66 @@ function MembershipInner() {
     {
       key: "role", header: "Role",
       render: (m) => (
-        <select className="select u-max-width-150px" value={m.role} onChange={(e) => updateRole(m.id, e.target.value)}>
+        <select className="select u-max-width-150px" aria-label="Member role" value={m.role} onChange={(e) => updateRole(m.id, e.target.value)}>
           {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{r}</option>)}
         </select>
       ),
     },
-    { key: "status", header: "Status", render: (m) => <span className={`badge ${m.status === "active" ? "badge-success" : m.status === "suspended" ? "badge-warning" : m.status === "invited" ? "badge-info" : ""}`}>{m.status}</span> },
+    { key: "status", header: "Status", render: (m) => <Badge variant={STATUS_VARIANT[m.status] ?? "default"}>{m.status}</Badge> },
     { key: "actions", header: "Actions", className: "actions-cell", render: (m) => <button className="btn btn-secondary btn-sm u-white-space-nowrap" onClick={() => toggleStatus(m.id, m.status)}>{m.status === "active" ? "Suspend" : "Activate"}</button> },
   ];
 
   if (loading) return (
     <div className="dashboard-page">
-      <div className="stack u-gap-var-space-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+      <PageHeader eyebrow="Settings" title="Membership" description="Manage who belongs to this agency, their role and their status." />
+      <Skeleton variant="text" count={4} />
     </div>
   );
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> SETTINGS / MEMBERSHIP</p>
-          <h1>Membership</h1>
-        </div>
-        <div className="search-bar">
-          <input className="input u-min-width-180px" type="search" placeholder="Search members..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
-          <span className="text-mono-sm u-white-space-nowrap">{filtered.length} total</span>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Settings"
+        title="Membership"
+        description="Manage who belongs to this agency, their role and their status."
+      />
+
+      <FilterBar meta={`${filtered.length} total`}>
+        <input className="input u-min-width-200px" type="search" aria-label="Search members" placeholder="Search members..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+      </FilterBar>
 
       <div className="split u-gap-var-space-6 u-flex-wrap-wrap">
         <div className="u-flex-2 u-min-width-320px">
-          {filtered.length === 0 ? (
-            <div className="empty-state"><p>{members.length === 0 ? "No members yet. Invite via user ID on the right." : `No members match "${debouncedQ}".`}</p></div>
-          ) : (
-            <DataTable
-              columns={columns}
-              data={paginated}
-              emptyMessage="No members"
-              page={page}
-              totalPages={totalPages}
-              total={filtered.length}
-              onPageChange={setPage}
-              sortBy="user_id"
-              order="asc"
-              onSort={() => {}}
-            />
-          )}
+          <DataTable
+            columns={columns}
+            data={paginated}
+            emptyTitle={members.length === 0 ? "No members yet" : "No matching members"}
+            emptyMessage={members.length === 0 ? "No members yet. Invite via user ID on the right." : `No members match "${debouncedQ}".`}
+            emptyIcon={<Users size={22} strokeWidth={2} />}
+            page={page}
+            totalPages={totalPages}
+            total={filtered.length}
+            onPageChange={setPage}
+            sortBy="user_id"
+            order="asc"
+            onSort={() => {}}
+          />
         </div>
-        <form onSubmit={handleInvite} className="card card--form u-flex-1 u-min-width-280px">
-          <h2>Invite member</h2>
-          <p className="text-muted u-font-size-var-text-xs u-margin-top-2px">Add a user to this agency by ID. Find IDs in Admin → Users.</p>
+        <form onSubmit={handleInvite} className="card card--spacious u-flex-1 u-min-width-280px" aria-label="Invite member">
+          <SectionHeader
+            title="Invite member"
+            description="Add a user to this agency by ID. Find IDs in Admin → Users."
+          />
           <div className="stack u-gap-var-space-4 u-margin-top-var-space-1">
             <div className="form-group">
-              <label className="form-label">User ID</label>
-              <input className="input" placeholder="User ID (from Users table)" value={inviteUserId} onChange={(e) => setInviteUserId(e.target.value)} required />
+              <label className="form-label" htmlFor="invite-user-id">User ID</label>
+              <input id="invite-user-id" className="input" placeholder="User ID (from Users table)" value={inviteUserId} onChange={(e) => setInviteUserId(e.target.value)} required />
             </div>
             <div className="form-group">
-              <label className="form-label">Role</label>
-              <select className="select" value={inviteRole} onChange={(e) => setInviteRole(e.target.value)}>
-              {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{r}</option>)}
-            </select>
+              <label className="form-label" htmlFor="invite-role">Role</label>
+              <select id="invite-role" className="select" value={inviteRole} onChange={(e) => setInviteRole(e.target.value)}>
+                {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{r}</option>)}
+              </select>
             </div>
             <button className="btn btn-primary u-width-100 u-justify-content-center" type="submit" disabled={inviting || !inviteUserId.trim()}>{inviting ? "..." : "Send invite"}</button>
           </div>

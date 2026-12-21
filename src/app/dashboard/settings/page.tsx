@@ -1,10 +1,13 @@
 "use client";
 
-import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { showToast } from "@/lib/use-toast";
 import { US_STATES } from "@/lib/us-states";
+import Skeleton from "@/components/skeleton";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Badge, statusVariant } from "@/components/ui/badge";
 
 interface Agency {
   id: string;
@@ -39,13 +42,12 @@ function RoleShortcuts() {
   if (!links || links.length === 0) return null;
 
   return (
-    <section className="card card--spacious u-padding-18px">
-      <h2 className="settings-card-title u-font-size-var-text-sm u-letter-spacing-0-02em">Quick Links</h2>
-      <p className="settings-card-sub">Shortcuts for your role — grouped for quick access.</p>
+    <section className="card" aria-label="Quick links">
+      <SectionHeader title="Quick Links" description="Shortcuts for your role — grouped for quick access." />
       <div className="u-display-flex u-flex-direction-column u-gap-10px u-margin-top-14px">
         {links.map((l) => (
-          <Link key={l.href} href={l.href} className="clickable" style={{ display: "block", padding: "12px 14px", border: "1px solid var(--line)", borderRadius: 10, background: UI_COLORS.value_8ufu1l }}>
-            <strong className="u-font-size-var-text-xs u-color-var-ink">{l.label}</strong>
+          <Link key={l.href} href={l.href} className="clickable settings-link-tile">
+            <strong className="u-font-size-var-text-sm u-color-var-ink">{l.label}</strong>
             <p className="text-muted u-font-size-var-text-xs u-margin-4px-0-0">{l.note}</p>
           </Link>
         ))}
@@ -146,27 +148,32 @@ function AgentSkillsCard({ agentId }: { agentId: string | null }) {
   }
 
   if (!agentId) return null;
-  if (loading) return <div className="card card--spacious u-padding-18px"><div className="skeleton skeleton-text" /></div>;
+  if (loading) return <div className="card"><Skeleton variant="text" /></div>;
 
   return (
-    <section className="card card--spacious u-padding-18px">
-      <div className="u-display-flex u-justify-content-space-between u-align-items-center u-gap-var-space-3">
-        <div>
-          <h2 className="settings-card-title u-font-size-var-text-sm">My Products</h2>
-          <p className="settings-card-sub u-margin-top-var-space-1">Pick the products you sell — campaigns matching your products route to you.</p>
-        </div>
-        {!editing && mine.length === 0 && <span className="badge badge-warning">Pick yours</span>}
-        {!editing && mine.length > 0 && <button className="btn btn-sm btn-secondary" onClick={() => { setDraft([...mine]); setEditing(true); }}>Edit</button>}
-        {editing === false && mine.length === 0 && <button className="btn btn-sm btn-primary" onClick={() => setEditing(true)}>Pick products</button>}
-      </div>
+    <section className="card" aria-label="My products">
+      <SectionHeader
+        title="My Products"
+        description="Pick the products you sell — campaigns matching your products route to you."
+        actions={
+          !editing && mine.length > 0 ? (
+            <button className="btn btn-sm btn-secondary" onClick={() => { setDraft([...mine]); setEditing(true); }}>Edit</button>
+          ) : !editing ? (
+            <>
+              <Badge variant="warning">Pick yours</Badge>
+              <button className="btn btn-sm btn-primary" onClick={() => setEditing(true)}>Pick products</button>
+            </>
+          ) : undefined
+        }
+      />
       {editing ? (
         <div className="u-display-flex u-flex-direction-column u-gap-var-space-3 u-margin-top-14px">
           {options.length === 0 ? (
-            <p className="text-muted u-font-size-var-text-xs">No products yet — ask your agency head or admin to add verticals first.</p>
+            <p className="text-muted u-font-size-var-text-sm">No products yet — ask your agency head or admin to add verticals first.</p>
           ) : (
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", maxHeight: 220, overflowY: "auto", padding: 10, border: "1px solid var(--line)", borderRadius: 10, background:UI_COLORS.value_206iij }}>
+            <div className="chip-picker" role="group" aria-label="Products">
               {options.map((name) => (
-                <button key={name} type="button" className={draft.includes(name) ? "badge badge-success" : "badge"} onClick={() => toggle(name)} style={{ cursor: "pointer", border: 0, fontSize: 13 }}>{name}</button>
+                <button key={name} type="button" className="chip-option" aria-pressed={draft.includes(name)} onClick={() => toggle(name)}>{name}</button>
               ))}
             </div>
           )}
@@ -179,7 +186,7 @@ function AgentSkillsCard({ agentId }: { agentId: string | null }) {
       ) : (
         mine.length > 0 && (
           <div className="u-display-flex u-gap-6px u-flex-wrap-wrap u-margin-top-14px">
-            {mine.map((s) => <span key={s} className="badge badge-info u-font-size-var-text-xs">{s}</span>)}
+            {mine.map((s) => <Badge key={s} variant="info">{s}</Badge>)}
           </div>
         )
       )}
@@ -237,22 +244,24 @@ function AgentStatesCard({ agentId }: { agentId: string | null }) {
   }
 
   if (!agentId) return null;
-  if (loading) return <div className="card card--spacious u-padding-18px"><div className="skeleton skeleton-text" /></div>;
+  if (loading) return <div className="card"><Skeleton variant="text" /></div>;
 
   return (
-    <section className="card card--spacious u-padding-18px">
-      <div className="u-display-flex u-justify-content-space-between u-align-items-center u-gap-var-space-3">
-        <div>
-          <h2 className="settings-card-title u-font-size-var-text-sm">Licensed States</h2>
-          <p className="settings-card-sub u-margin-top-var-space-1">State-wise routing — leave empty for any.</p>
-        </div>
-        {!editing && <button className="btn btn-sm btn-secondary" onClick={() => { setDraft([...states]); setEditing(true); }}>Edit</button>}
-      </div>
+    <section className="card" aria-label="Licensed states">
+      <SectionHeader
+        title="Licensed States"
+        description="State-wise routing — leave empty for any."
+        actions={
+          !editing ? (
+            <button className="btn btn-sm btn-secondary" onClick={() => { setDraft([...states]); setEditing(true); }}>Edit</button>
+          ) : undefined
+        }
+      />
       {editing ? (
         <div className="u-display-flex u-flex-direction-column u-gap-var-space-3 u-margin-top-14px">
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", maxHeight: 220, overflowY: "auto", padding: 10, border: "1px solid var(--line)", borderRadius: 10, background:UI_COLORS.value_206iij }}>
+          <div className="chip-picker" role="group" aria-label="Licensed states">
             {US_STATES.map((s) => (
-              <button key={s.code} type="button" className={draft.includes(s.code) ? "badge badge-success" : "badge"} onClick={() => toggle(s.code)} style={{ cursor: "pointer", border: 0, fontFamily: "var(--mono)", fontSize: 13 }} title={s.name}>{s.code}</button>
+              <button key={s.code} type="button" className="chip-option" aria-pressed={draft.includes(s.code)} onClick={() => toggle(s.code)} title={s.name}>{s.code}</button>
             ))}
           </div>
           <div className="u-display-flex u-gap-var-space-2 u-flex-wrap-wrap">
@@ -263,7 +272,7 @@ function AgentStatesCard({ agentId }: { agentId: string | null }) {
         </div>
       ) : (
         <div className="u-display-flex u-gap-6px u-flex-wrap-wrap u-margin-top-14px">
-          {states.length ? states.map((c) => <span key={c} className="badge badge-info u-font-family-var-mono u-font-size-var-text-xs">{c}</span>) : <span className="text-mono-sm u-color-var-muted u-font-size-var-text-xs">Any state — no restriction</span>}
+          {states.length ? states.map((c) => <Badge key={c} variant="info" className="u-font-family-var-mono">{c}</Badge>) : <span className="text-mono-sm u-color-var-muted u-font-size-var-text-xs">Any state — no restriction</span>}
         </div>
       )}
     </section>
@@ -378,8 +387,9 @@ export default function SettingsPage() {
   }
 
   if (loading || meRole === null) return (
-    <div className="dashboard-page u-overflow-x-auto">
-      <div className="stack u-gap-var-space-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+    <div className="dashboard-page">
+      <PageHeader eyebrow="Settings" title="Settings" />
+      <Skeleton variant="text" count={4} />
     </div>
   );
 
@@ -409,23 +419,23 @@ export default function SettingsPage() {
     }
 
     return (
-      <div className="dashboard-page cc-page">
-        <div className="dashboard-page-header">
-          <div>
-            <p className="eyebrow"><i /> SETTINGS / PLATFORM</p>
-            <h1 className="u-margin-8px-0-0">Platform Settings</h1>
-            <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0 u-max-width-560px">Platform-level controls. Agency setup lives under Admin → Agencies; member management under Admin → Users.</p>
-          </div>
-        </div>
+      <div className="dashboard-page">
+        <PageHeader
+          eyebrow="Settings"
+          title="Platform Settings"
+          description="Platform-level controls. Agency setup lives under Admin → Agencies; member management under Admin → Users."
+        />
 
         <div className="settings-layout">
           <div className="u-display-flex u-flex-direction-column u-gap-var-space-4">
-            <section className="card card--spacious u-padding-22px">
-              <h2 className="settings-card-title">Agency Creation</h2>
-              <p className="settings-card-sub">When enabled, agents without an agency can create their own agency and become its head.</p>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: 14, padding: "12px 14px", border: "1px solid var(--line)", borderRadius: 10, background: UI_COLORS.value_206iij }}>
+            <section className="card card--spacious" aria-label="Agency creation">
+              <SectionHeader
+                title="Agency Creation"
+                description="When enabled, agents without an agency can create their own agency and become its head."
+              />
+              <div className="settings-status-tile">
                 <div>
-                  <strong className="u-font-size-var-text-xs u-color-var-ink u-display-block">{creationAllowed ? "Allowed" : creationAllowed === null ? "Checking…" : "Disabled"}</strong>
+                  <strong className="u-font-size-var-text-sm u-color-var-ink u-display-block">{creationAllowed ? "Allowed" : creationAllowed === null ? "Checking…" : "Disabled"}</strong>
                   <small className="u-font-size-var-text-xs u-color-var-muted">{creationAllowed ? "Agents may create agencies" : "Admin-only creation"}</small>
                 </div>
                 <label className="toggle u-flex-shrink-0">
@@ -440,25 +450,27 @@ export default function SettingsPage() {
               </div>
             </section>
 
-            <section className="card card--spacious u-padding-22px">
-              <h2 className="settings-card-title">Full System Settings</h2>
-              <p className="settings-card-sub">Stripe keys, retention, encryption and webhook retries.</p>
-              <Link href="/dashboard/admin/settings" className="btn btn-secondary btn-sm u-margin-top-14px">Open System Settings →</Link>
+            <section className="card card--spacious" aria-label="Full system settings">
+              <SectionHeader
+                title="Full System Settings"
+                description="Stripe keys, retention, encryption and webhook retries."
+                actions={
+                  <Link href="/dashboard/admin/settings" className="btn btn-primary btn-sm">Open System Settings</Link>
+                }
+              />
             </section>
           </div>
 
           <aside className="settings-rail">
-            <section className="card card--spacious u-padding-18px">
-              <h2 className="settings-card-title u-font-size-var-text-sm u-letter-spacing-0-02em">Platform Links</h2>
-              <p className="settings-card-sub">Admin consoles for people and agencies.</p>
+            <section className="card" aria-label="Platform links">
+              <SectionHeader title="Platform Links" description="Admin consoles for people and agencies." />
               <div className="u-display-flex u-flex-direction-column u-gap-10px u-margin-top-14px">
                 {[
                   { label: "Users", href: "/dashboard/admin/users", note: "Memberships, roles, suspend / activate" },
                   { label: "Agencies", href: "/dashboard/admin/agencies", note: "Create, edit, delete agencies" },
-                  { label: "System Settings", href: "/dashboard/admin/settings", note: "Stripe + platform toggles" },
                 ].map((l) => (
-                  <Link key={l.href} href={l.href} className="clickable" style={{ display: "block", padding: "12px 14px", border: "1px solid var(--line)", borderRadius: 10, background: UI_COLORS.value_8ufu1l }}>
-                    <strong className="u-font-size-var-text-xs u-color-var-ink">{l.label}</strong>
+                  <Link key={l.href} href={l.href} className="clickable settings-link-tile">
+                    <strong className="u-font-size-var-text-sm u-color-var-ink">{l.label}</strong>
                     <p className="text-muted u-font-size-var-text-xs u-margin-4px-0-0">{l.note}</p>
                   </Link>
                 ))}
@@ -471,19 +483,19 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="dashboard-page cc-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> SETTINGS / AGENCY</p>
-          <h1 className="u-margin-8px-0-0">Settings</h1>
-          <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0 u-max-width-560px">Agency creation — start your own agency as head. Profile edits live with the platform admin.</p>
-        </div>
-      </div>
-      <nav className="tabs u-margin-bottom-var-space-2">
-        <Link className="tab active" href="/dashboard/settings">Agency</Link>
-        {isHead && <Link className="tab" href="/dashboard/settings/members">Members</Link>}
-        {isHead && <Link className="tab" href="/dashboard/settings/phone-numbers">Phone Numbers</Link>}
-      </nav>
+    <div className="dashboard-page">
+      <PageHeader
+        eyebrow="Settings"
+        title="Settings"
+        description="Agency creation — start your own agency as head. Profile edits live with the platform admin."
+        tabs={
+          <nav className="tabs" aria-label="Settings views">
+            <Link className="tab-trigger tab-trigger--active" href="/dashboard/settings" aria-current="page">Agency</Link>
+            {isHead && <Link className="tab-trigger" href="/dashboard/settings/members">Members</Link>}
+            {isHead && <Link className="tab-trigger" href="/dashboard/settings/phone-numbers">Phone Numbers</Link>}
+          </nav>
+        }
+      />
 
       <div className="settings-layout">
         {/* LEFT 2/3 — agency creation only. Editing the current agency
@@ -492,9 +504,9 @@ export default function SettingsPage() {
         <div className="u-display-flex u-flex-direction-column u-gap-var-space-4">
           {agency ? (
             <>
-            <section className="card card--spacious u-padding-18px">
+            <section className="card" aria-label="Current agency">
               <div className="u-display-flex u-align-items-center u-gap-var-space-3 u-flex-wrap-wrap">
-                <span className="badge badge-success u-text-transform-capitalize">{agency.status}</span>
+                <Badge variant={statusVariant(agency.status)} className="u-text-transform-capitalize">{agency.status}</Badge>
                 <div>
                   <strong className="u-font-size-var-text-sm u-color-var-ink u-display-block">{agency.name}</strong>
                   <small className="u-font-size-var-text-xs u-color-var-muted">Your current agency — profile edits live with the platform admin</small>
@@ -502,87 +514,101 @@ export default function SettingsPage() {
               </div>
             </section>
             {creationAllowed && myApproval !== "approved" && myApproval !== null && (
-              <section className="card card--spacious u-padding-22px">
-                <h2 className="settings-card-title u-font-size-var-text-base">Awaiting approval</h2>
-                <p className="text-muted u-font-size-var-text-xs u-margin-8px-0-0 u-line-height-1-6">
+              <section className="card card--spacious" aria-label="Awaiting approval">
+                <SectionHeader title="Awaiting approval" />
+                <p className="text-muted u-font-size-var-text-sm u-margin-8px-0-0 u-line-height-1-6">
                   Your registration is <strong className="u-color-var-ink">{myApproval}</strong>. Starting a new agency unlocks once approved.
                 </p>
               </section>
             )}
             {creationAllowed && (myApproval === "approved" || myApproval === null) && (
-              <section className="card card--spacious" style={{ padding:22, borderColor:UI_COLORS.value_pb8ae8 }}>
-                <h2 className="settings-card-title">Start a New Agency</h2>
-                <p className="settings-card-sub">Leave {agency.name} and create your own agency as head. Your calls and payouts stay with {agency.name} — only your membership moves.</p>
+              <section className="card card--spacious" aria-label="Start a new agency">
+                <SectionHeader
+                  title="Start a New Agency"
+                  description={`Leave ${agency.name} and create your own agency as head. Your calls and payouts stay with ${agency.name} — only your membership moves.`}
+                />
                 <form onSubmit={(e) => handleCreateAgency(e, true)} className="settings-form">
                   <div>
-                    <label className="settings-label">New Agency Name</label>
-                    <input className="input u-min-height-42px" value={newAgencyName} onChange={(e) => setNewAgencyName(e.target.value)} placeholder="e.g. Northside Insurance" required maxLength={255} />
+                    <label className="settings-label" htmlFor="leave-agency-name">New Agency Name</label>
+                    <input id="leave-agency-name" className="input u-min-height-42px" value={newAgencyName} onChange={(e) => setNewAgencyName(e.target.value)} placeholder="e.g. Northside Insurance" required maxLength={255} />
                   </div>
                   <div>
-                    <label className="settings-label">Invite teammates (optional)</label>
-                    <textarea className="input" value={inviteEmails} onChange={(e) => setInviteEmails(e.target.value)} placeholder="One email per line — they join your new agency" rows={2} style={{ minHeight: 56, resize: "vertical" }} />
+                    <label className="settings-label" htmlFor="leave-invite-emails">Invite teammates (optional)</label>
+                    <textarea id="leave-invite-emails" className="input settings-textarea" value={inviteEmails} onChange={(e) => setInviteEmails(e.target.value)} placeholder="One email per line — they join your new agency" rows={2} />
                   </div>
-                  <label className="u-display-flex u-gap-var-space-2 u-align-items-flex-start u-font-size-var-text-xs u-color-var-muted u-cursor-pointer">
+                  <label className="u-display-flex u-gap-var-space-2 u-align-items-flex-start u-font-size-var-text-sm u-color-var-muted u-cursor-pointer">
                     <input type="checkbox" checked={leaveConfirm} onChange={(e) => setLeaveConfirm(e.target.checked)} className="u-margin-top-3px" />
                     I understand I am leaving {agency.name} and cannot undo this myself
                   </label>
-                  <button className="btn btn-primary u-height-42px" type="submit" disabled={creating || !newAgencyName.trim() || !leaveConfirm}>
-                    {creating ? <span className="spinner" /> : "Leave & Create Agency"}
-                  </button>
+                  <div>
+                    <button className="btn btn-primary u-height-42px" type="submit" disabled={creating || !newAgencyName.trim() || !leaveConfirm}>
+                      {creating ? <span className="spinner" /> : "Leave & Create Agency"}
+                    </button>
+                  </div>
                 </form>
               </section>
             )}
             {creationAllowed === false && (
-              <section className="card card--spacious u-padding-22px">
-                <h2 className="settings-card-title u-font-size-var-text-base">No actions available</h2>
-                <p className="text-muted u-font-size-var-text-xs u-margin-8px-0-0 u-line-height-1-6">
+              <section className="card card--spacious" aria-label="No actions available">
+                <SectionHeader title="No actions available" />
+                <p className="text-muted u-font-size-var-text-sm u-margin-8px-0-0 u-line-height-1-6">
                   Agency creation is currently disabled — contact the platform admin if you need changes to {agency.name}.
                 </p>
-                <Link href="/dashboard/support" className="btn btn-secondary btn-sm u-margin-top-var-space-4">Contact Support →</Link>
+                <div className="u-margin-top-var-space-4">
+                  <Link href="/dashboard/support" className="btn btn-secondary btn-sm">Contact Support →</Link>
+                </div>
               </section>
             )}
             </>
           ) : creationAllowed === null ? (
-            <div className="card card--spacious u-padding-22px">
-              <div className="skeleton skeleton-text" />
+            <div className="card card--spacious">
+              <Skeleton variant="text" />
             </div>
           ) : myApproval !== null && myApproval !== "approved" ? (
-            <section className="card card--spacious u-padding-22px">
-              <h2 className="settings-card-title u-font-size-var-text-base">Awaiting approval</h2>
-              <p className="text-muted u-font-size-var-text-xs u-margin-8px-0-0 u-line-height-1-6">
+            <section className="card card--spacious" aria-label="Awaiting approval">
+              <SectionHeader title="Awaiting approval" />
+              <p className="text-muted u-font-size-var-text-sm u-margin-8px-0-0 u-line-height-1-6">
                 Your registration is <strong className="u-color-var-ink">{myApproval}</strong>. An admin reviews every signup — you can create an agency once approved.
               </p>
-              <Link href="/dashboard/support" className="btn btn-secondary btn-sm u-margin-top-var-space-4">Contact Support →</Link>
+              <div className="u-margin-top-var-space-4">
+                <Link href="/dashboard/support" className="btn btn-secondary btn-sm">Contact Support →</Link>
+              </div>
             </section>
           ) : creationAllowed ? (
-            <section className="card card--spacious u-padding-22px">
-              <h2 className="settings-card-title">Create Your Agency</h2>
-              <p className="settings-card-sub">You don&apos;t belong to an agency yet. Create your own to become the agency head and manage members.</p>
+            <section className="card card--spacious" aria-label="Create your agency">
+              <SectionHeader
+                title="Create Your Agency"
+                description="You don't belong to an agency yet. Create your own to become the agency head and manage members."
+              />
               <form onSubmit={handleCreateAgency} className="settings-form">
                 <div>
-                  <label className="settings-label">Agency Name</label>
-                  <input className="input u-min-height-42px" value={newAgencyName} onChange={(e) => setNewAgencyName(e.target.value)} placeholder="e.g. Northside Insurance" required maxLength={255} />
+                  <label className="settings-label" htmlFor="create-agency-name">Agency Name</label>
+                  <input id="create-agency-name" className="input u-min-height-42px" value={newAgencyName} onChange={(e) => setNewAgencyName(e.target.value)} placeholder="e.g. Northside Insurance" required maxLength={255} />
                 </div>
                 <div>
-                  <label className="settings-label">Slug (Optional)</label>
-                  <input className="input u-min-height-42px" value={newAgencySlug} onChange={(e) => setNewAgencySlug(e.target.value)} placeholder="auto-generated from name" maxLength={100} />
+                  <label className="settings-label" htmlFor="create-agency-slug">Slug (Optional)</label>
+                  <input id="create-agency-slug" className="input u-min-height-42px" value={newAgencySlug} onChange={(e) => setNewAgencySlug(e.target.value)} placeholder="auto-generated from name" maxLength={100} />
                 </div>
                 <div>
-                  <label className="settings-label">Invite teammates (optional)</label>
-                  <textarea className="input" value={inviteEmails} onChange={(e) => setInviteEmails(e.target.value)} placeholder="One email per line — they join your new agency" rows={2} style={{ minHeight: 56, resize: "vertical" }} />
+                  <label className="settings-label" htmlFor="create-invite-emails">Invite teammates (optional)</label>
+                  <textarea id="create-invite-emails" className="input settings-textarea" value={inviteEmails} onChange={(e) => setInviteEmails(e.target.value)} placeholder="One email per line — they join your new agency" rows={2} />
                 </div>
-                <button className="btn btn-primary u-height-42px" type="submit" disabled={creating || !newAgencyName.trim()}>
-                  {creating ? <span className="spinner" /> : "Create Agency"}
-                </button>
+                <div>
+                  <button className="btn btn-primary u-height-42px" type="submit" disabled={creating || !newAgencyName.trim()}>
+                    {creating ? <span className="spinner" /> : "Create Agency"}
+                  </button>
+                </div>
               </form>
             </section>
           ) : (
-            <section className="card card--spacious u-padding-22px">
-              <h2 className="settings-card-title u-font-size-var-text-base">No agency yet</h2>
-              <p className="text-muted u-font-size-var-text-xs u-margin-8px-0-0 u-line-height-1-6">
+            <section className="card card--spacious" aria-label="No agency yet">
+              <SectionHeader title="No agency yet" />
+              <p className="text-muted u-font-size-var-text-sm u-margin-8px-0-0 u-line-height-1-6">
                 You don&apos;t belong to an agency yet. Agency creation is currently disabled — contact the platform admin to be invited to an existing agency.
               </p>
-              <Link href="/dashboard/support" className="btn btn-secondary btn-sm u-margin-top-var-space-4">Contact Support →</Link>
+              <div className="u-margin-top-var-space-4">
+                <Link href="/dashboard/support" className="btn btn-secondary btn-sm">Contact Support →</Link>
+              </div>
             </section>
           )}
         </div>
@@ -593,29 +619,24 @@ export default function SettingsPage() {
           <AgentStatesSection />
           <AgentSkillsSection />
 
-          <section className="card card--spacious u-padding-18px">
-            <h2 className="settings-card-title u-font-size-var-text-sm">Creation Control</h2>
-            <p className="settings-card-sub">Whether agents can create their own agencies.</p>
-            <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:12, marginTop:14, padding:"12px 14px", border:"1px solid var(--line)", borderRadius:10, background:UI_COLORS.value_206iij }}>
+          <section className="card" aria-label="Creation control">
+            <SectionHeader title="Creation Control" description="Whether agents can create their own agencies." />
+            <div className="settings-status-tile">
               <div>
-                <strong className="u-font-size-var-text-xs u-color-var-ink u-display-block">{creationAllowed ? "Allowed" : creationAllowed===null ? "Checking…" : "Disabled"}</strong>
+                <strong className="u-font-size-var-text-sm u-color-var-ink u-display-block">{creationAllowed ? "Allowed" : creationAllowed===null ? "Checking…" : "Disabled"}</strong>
                 <small className="u-font-size-var-text-xs u-color-var-muted">{creationAllowed ? "Agents may create agencies" : "Admin-only creation"}</small>
               </div>
-              <span className={`badge ${creationAllowed ? "badge-success" : "badge-info"}`} style={{ textTransform:"uppercase", fontSize: 13 }}>{creationAllowed ? "On" : "Off"}</span>
+              <Badge variant={creationAllowed ? "success" : "info"} className="u-text-transform-uppercase">{creationAllowed ? "On" : "Off"}</Badge>
             </div>
             {/* Admin-only console: agents see the read-only status above. No link here —
                 /dashboard/admin/* redirects non-admins away, so linking it would dead-end. */}
           </section>
 
-          <section className="card" style={{ padding:16, background:UI_COLORS.value_1onpdg, borderColor:UI_COLORS.value_ns07e5 }}>
-            <h3 className="u-font-600-13px-var-sans u-margin-0 u-color-var-ink">Need help?</h3>
-            <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0 u-line-height-1-5">Manage members and agency setup from the tabs above.{isHead ? " Heads can also attach phone numbers to campaigns." : ""}</p>
-            {isHead && (
-            <div className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-3 u-flex-wrap-wrap">
-              <Link href="/dashboard/settings/members" className="btn btn-secondary btn-sm">Members</Link>
-              <Link href="/dashboard/settings/phone-numbers" className="btn btn-ghost btn-sm">Numbers</Link>
-            </div>
-            )}
+          <section className="card" aria-label="Help">
+            <SectionHeader
+              title="Need help?"
+              description={`Manage members and agency setup from the tabs above.${isHead ? " Heads can also attach phone numbers to campaigns." : ""}`}
+            />
           </section>
         </aside>
       </div>

@@ -16,9 +16,17 @@ import {
   type ReportSummary,
   type ReportTab,
 } from "@/domain/reports";
+import { BarChart3 } from "lucide-react";
 import { formatCents, formatDuration } from "@/lib/format";
 import { showToast } from "@/lib/use-toast";
+import EmptyState from "@/components/empty-state";
+import ErrorState from "@/components/error-state";
+import Skeleton from "@/components/skeleton";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
 import { StatCard } from "@/components/ui/stat-card";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { Badge } from "@/components/ui/badge";
 import {
   loadAgencyOptions,
   loadAgentOptions,
@@ -328,109 +336,109 @@ export default function ReportsHost({ viewerRole, isHead }: ReportsHostProps) {
 
   return (
     <div className="dashboard-page cc-page cc-tabs">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> ANALYTICS / REPORTS</p>
-          <h1 className="u-margin-8px-0-0">Reports</h1>
-          <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0 u-max-width-680px">
-            {scopeCopy(viewerRole, isHead)} Every tab exports the same rows it shows, capped at
-            5,000 rows.
-          </p>
-        </div>
-      </div>
-
-      <div className="tabs" role="tablist" aria-label="Report views" ref={tabListRef}>
-        {REPORT_TABS.map((item) => (
-          <button
-            key={item}
-            type="button"
-            role="tab"
-            id={`${item}-tab`}
-            aria-selected={tab === item}
-            aria-controls={`${item}-panel`}
-            tabIndex={tab === item ? 0 : -1}
-            className={`tab-trigger${tab === item ? " tab-trigger--active" : ""}`}
-            onClick={() => selectTab(item)}
-            onKeyDown={(event) => moveTab(event, item)}
-          >
-            {REPORT_TAB_LABELS[item]}
-          </button>
-        ))}
-      </div>
-
-      <section className="filter-bar" aria-label="Report filters">
-        <div className="filter-bar__primary">
-          <label className="form-label u-margin-0" htmlFor="reports-range">Range</label>
-          <select
-            id="reports-range"
-            className="input u-max-width-180px"
-            value={filters.days}
-            onChange={(event) => updateFilter("days", event.target.value)}
-          >
-            {rangeOptions.map((days) => (
-              <option key={days} value={days}>{days} days</option>
+      <PageHeader
+        eyebrow="Analytics"
+        title="Reports"
+        description={`${scopeCopy(viewerRole, isHead)} Every tab exports the same rows it shows, capped at 5,000 rows.`}
+        tabs={
+          <div className="tabs" role="tablist" aria-label="Report views" ref={tabListRef}>
+            {REPORT_TABS.map((item) => (
+              <button
+                key={item}
+                type="button"
+                role="tab"
+                id={`${item}-tab`}
+                aria-selected={tab === item}
+                aria-controls={`${item}-panel`}
+                tabIndex={tab === item ? 0 : -1}
+                className={`tab-trigger${tab === item ? " tab-trigger--active" : ""}`}
+                onClick={() => selectTab(item)}
+                onKeyDown={(event) => moveTab(event, item)}
+              >
+                {REPORT_TAB_LABELS[item]}
+              </button>
             ))}
-          </select>
+          </div>
+        }
+      />
 
-          {isAdmin ? (
+      <section aria-label="Report filters">
+        <FilterBar
+          meta="up to 5,000 rows"
+          actions={
             <>
-              <label className="form-label u-margin-0" htmlFor="reports-agency">Account</label>
-              <select
-                id="reports-agency"
-                className="input u-max-width-180px"
-                value={filters.agency_id ?? ""}
-                onChange={(event) => updateFilter("agency_id", event.target.value)}
+              {hasOptionalFilters ? (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => navigate(tab, { days: filters.days })}
+                >
+                  Clear
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => void handleExport("csv")}
+                disabled={exporting !== null}
               >
-                <option value="">All accounts</option>
-                {agencies.map((agency) => (
-                  <option key={agency.id} value={agency.id}>{agencyLabel(agency)}</option>
-                ))}
-              </select>
-
-              <label className="form-label u-margin-0" htmlFor="reports-agent">Agent</label>
-              <select
-                id="reports-agent"
-                className="input u-max-width-180px"
-                value={filters.agent_id ?? ""}
-                onChange={(event) => updateFilter("agent_id", event.target.value)}
+                {exporting === "csv" ? "Exporting…" : "CSV"}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => void handleExport("xlsx")}
+                disabled={exporting !== null}
               >
-                <option value="">All agents</option>
-                {agents.map((agent) => (
-                  <option key={agent.id} value={agent.id}>{agentOptionLabel(agent)}</option>
-                ))}
-              </select>
+                {exporting === "xlsx" ? "Exporting…" : "XLSX"}
+              </button>
             </>
-          ) : null}
-        </div>
-
-        <div className="filter-bar__group">
-          {hasOptionalFilters ? (
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => navigate(tab, { days: filters.days })}
+          }
+        >
+          <div className="filter-bar__primary">
+            <label className="form-label u-margin-0" htmlFor="reports-range">Range</label>
+            <select
+              id="reports-range"
+              className="select u-max-width-180px"
+              value={filters.days}
+              onChange={(event) => updateFilter("days", event.target.value)}
             >
-              Clear
-            </button>
-          ) : null}
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => void handleExport("csv")}
-            disabled={exporting !== null}
-          >
-            {exporting === "csv" ? "Exporting…" : "CSV"}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => void handleExport("xlsx")}
-            disabled={exporting !== null}
-          >
-            {exporting === "xlsx" ? "Exporting…" : "XLSX"}
-          </button>
-          <span className="filter-bar__meta">up to 5,000 rows</span>
-        </div>
+              {rangeOptions.map((days) => (
+                <option key={days} value={days}>{days} days</option>
+              ))}
+            </select>
+
+            {isAdmin ? (
+              <>
+                <label className="form-label u-margin-0" htmlFor="reports-agency">Account</label>
+                <select
+                  id="reports-agency"
+                  className="select u-max-width-180px"
+                  value={filters.agency_id ?? ""}
+                  onChange={(event) => updateFilter("agency_id", event.target.value)}
+                >
+                  <option value="">All accounts</option>
+                  {agencies.map((agency) => (
+                    <option key={agency.id} value={agency.id}>{agencyLabel(agency)}</option>
+                  ))}
+                </select>
+
+                <label className="form-label u-margin-0" htmlFor="reports-agent">Agent</label>
+                <select
+                  id="reports-agent"
+                  className="select u-max-width-180px"
+                  value={filters.agent_id ?? ""}
+                  onChange={(event) => updateFilter("agent_id", event.target.value)}
+                >
+                  <option value="">All agents</option>
+                  {agents.map((agent) => (
+                    <option key={agent.id} value={agent.id}>{agentOptionLabel(agent)}</option>
+                  ))}
+                </select>
+              </>
+            ) : null}
+          </div>
+        </FilterBar>
       </section>
 
       <div
@@ -447,14 +455,10 @@ export default function ReportsHost({ viewerRole, isHead }: ReportsHostProps) {
         </div>
 
         {error ? (
-          <div className="empty-state" role="alert">
-            <p>{error}</p>
-          </div>
+          <ErrorState title="The report could not be loaded" message={error} />
         ) : loading ? (
-          <div className="stack u-gap-var-space-3" aria-busy="true">
-            {Array.from({ length: 3 }).map((_, index) => (
-              <div key={index} className="skeleton skeleton-text u-height-80px" />
-            ))}
+          <div aria-busy="true">
+            <Skeleton variant="card" count={3} />
           </div>
         ) : (
           <>
@@ -471,40 +475,40 @@ export default function ReportsHost({ viewerRole, isHead }: ReportsHostProps) {
 
             {tab === "overview" && settlement ? (
               <section className="card card--spacious" aria-label="Settlement verdicts">
-                <h2 className="u-margin-8px-0-0">Settlement verdicts</h2>
-                <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0">
-                  Read from the D7 reconciliation judge — this report never recomputes a charge.
-                </p>
-                <div className="u-display-flex u-gap-var-space-3 u-margin-top-var-space-3">
-                  <span className="badge badge-success">Reconciled {settlement.reconciled}</span>
-                  <span className="badge">Not charged {settlement.not_charged}</span>
-                  <span className="badge badge-warning">Short {settlement.short}</span>
-                  <span className="badge badge-warning">Unknown {settlement.unknown}</span>
-                  <span className={settlement.mismatch > 0 ? "badge badge-danger" : "badge"}>
+                <SectionHeader
+                  title="Settlement verdicts"
+                  description="Read from the D7 reconciliation judge — this report never recomputes a charge."
+                />
+                <div className="u-display-flex u-gap-var-space-3 u-margin-top-var-space-4 u-flex-wrap-wrap">
+                  <Badge variant="success">Reconciled {settlement.reconciled}</Badge>
+                  <Badge variant="neutral">Not charged {settlement.not_charged}</Badge>
+                  <Badge variant="warning">Short {settlement.short}</Badge>
+                  <Badge variant="warning">Unknown {settlement.unknown}</Badge>
+                  <Badge variant={settlement.mismatch > 0 ? "danger" : "neutral"}>
                     Mismatch {settlement.mismatch}
-                  </span>
+                  </Badge>
                 </div>
                 {settlement.truncated ? (
-                  <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0">
+                  <p className="subtle-meta u-margin-top-var-space-2">
                     Counts cover the latest 5,000 calls in scope.
                   </p>
                 ) : null}
               </section>
             ) : null}
 
-            {report?.notice ? (
-              <div className="empty-state">
-                <p>{report.notice}</p>
-              </div>
-            ) : null}
+            {report?.notice ? <EmptyState compact message={report.notice} /> : null}
 
             {!report?.notice && rows.length === 0 ? (
-              <div className="empty-state">
-                <p>
-                  No {REPORT_TAB_LABELS[tab].toLowerCase()} for this range and filter. Try a wider
-                  range or clear the filters.
-                </p>
-              </div>
+              <EmptyState
+                icon={<BarChart3 size={22} strokeWidth={2} />}
+                title={`No ${REPORT_TAB_LABELS[tab].toLowerCase()} for this range`}
+                message="Try a wider range or clear the filters."
+                action={
+                  hasOptionalFilters
+                    ? { label: "Clear filters", onClick: () => navigate(tab, { days: filters.days }) }
+                    : undefined
+                }
+              />
             ) : null}
 
             {!report?.notice && rows.length > 0 ? (
@@ -530,36 +534,37 @@ export default function ReportsHost({ viewerRole, isHead }: ReportsHostProps) {
                   </table>
                 </div>
 
-                {totalPages > 1 ? (
-                  <div className="pagination">
-                    <button
-                      type="button"
-                      className="pagination-item"
-                      aria-label="Previous page"
-                      disabled={safePage <= 1}
-                      onClick={() => setPage(safePage - 1)}
-                    >
-                      &lsaquo;
-                    </button>
-                    <span className="text-mono-sm">
-                      Page {safePage} of {totalPages}
-                    </span>
-                    <button
-                      type="button"
-                      className="pagination-item"
-                      aria-label="Next page"
-                      disabled={safePage >= totalPages}
-                      onClick={() => setPage(safePage + 1)}
-                    >
-                      &rsaquo;
-                    </button>
-                  </div>
-                ) : null}
-
-                <p className="text-mono-sm">
-                  {rows.length} row{rows.length === 1 ? "" : "s"} in this report
-                  {report?.truncated ? " (capped at 5,000)" : ""}
-                </p>
+                <div className="data-table-footer">
+                  <p className="data-table-count">
+                    {rows.length} row{rows.length === 1 ? "" : "s"} in this report
+                    {report?.truncated ? " (capped at 5,000)" : ""}
+                  </p>
+                  {totalPages > 1 ? (
+                    <nav className="pagination" aria-label="Report pagination">
+                      <button
+                        type="button"
+                        className="pagination-item"
+                        aria-label="Previous page"
+                        disabled={safePage <= 1}
+                        onClick={() => setPage(safePage - 1)}
+                      >
+                        &lsaquo;
+                      </button>
+                      <span className="text-mono-sm">
+                        Page {safePage} of {totalPages}
+                      </span>
+                      <button
+                        type="button"
+                        className="pagination-item"
+                        aria-label="Next page"
+                        disabled={safePage >= totalPages}
+                        onClick={() => setPage(safePage + 1)}
+                      >
+                        &rsaquo;
+                      </button>
+                    </nav>
+                  ) : null}
+                </div>
               </>
             ) : null}
           </>

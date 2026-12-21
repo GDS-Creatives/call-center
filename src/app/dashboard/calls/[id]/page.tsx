@@ -1,11 +1,16 @@
 "use client";
 
-import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { Clock, PhoneOff, StickyNote } from "lucide-react";
 import { formatDuration, formatCents } from "@/lib/format";
 import { showToast } from "@/lib/use-toast";
 import { DISPOSITION_OUTCOMES, DISPOSITION_LABELS } from "@/server/constants";
+import EmptyState from "@/components/empty-state";
+import Skeleton from "@/components/skeleton";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { maskCallerNumber } from "../caller-display";
 
 interface CallDetail {
@@ -60,19 +65,19 @@ const OUTCOMES = DISPOSITION_OUTCOMES;
 
 const OUTCOME_LABELS = DISPOSITION_LABELS;
 
-const STATE_META: Record<string, { label: string; cls: string; icon: string }> = {
-  received: { label: "Received", cls: "", icon: "○" },
-  validating: { label: "Validating", cls: "", icon: "◎" },
-  routing: { label: "Routing", cls: "", icon: "↻" },
-  ringing: { label: "Ringing", cls: "", icon: "♪" },
-  accepted: { label: "Accepted", cls: "badge-info", icon: "✓" },
-  connecting: { label: "Connecting", cls: "badge-info", icon: "⟳" },
-  connected: { label: "Connected", cls: "badge-success", icon: "●" },
-  ended: { label: "Ended", cls: "", icon: "■" },
-  failed: { label: "Failed", cls: "badge-danger", icon: "✕" },
-  missed: { label: "Missed", cls: "badge-warning", icon: "◌" },
-  cancelled: { label: "Cancelled", cls: "", icon: "—" },
-  disputed: { label: "Disputed", cls: "badge-danger", icon: "⚠" },
+const STATE_META: Record<string, { label: string; variant: BadgeVariant; icon: string }> = {
+  received: { label: "Received", variant: "default", icon: "○" },
+  validating: { label: "Validating", variant: "default", icon: "◎" },
+  routing: { label: "Routing", variant: "default", icon: "↻" },
+  ringing: { label: "Ringing", variant: "default", icon: "♪" },
+  accepted: { label: "Accepted", variant: "info", icon: "✓" },
+  connecting: { label: "Connecting", variant: "info", icon: "⟳" },
+  connected: { label: "Connected", variant: "success", icon: "●" },
+  ended: { label: "Ended", variant: "default", icon: "■" },
+  failed: { label: "Failed", variant: "danger", icon: "✕" },
+  missed: { label: "Missed", variant: "warning", icon: "◌" },
+  cancelled: { label: "Cancelled", variant: "default", icon: "—" },
+  disputed: { label: "Disputed", variant: "danger", icon: "⚠" },
 };
 
 function shortId(id: string | null | undefined): string {
@@ -98,12 +103,12 @@ function RoutingCard({ snapshot }: { snapshot: Record<string, unknown> }) {
   const rejectionEntries = Object.entries(rejectionReasons).slice(0, 8);
   const extraRejected = Object.keys(rejectionReasons).length - rejectionEntries.length;
   return (
-    <div className="card">
-      <div className="card-header">
-        <h2 className="card-title">Routing</h2>
-        <span className="badge">{strategy.replace(/_/g, " ")}</span>
-      </div>
-      <dl className="data-list">
+    <section className="card card--spacious" aria-label="Routing">
+      <SectionHeader
+        title="Routing"
+        actions={<Badge variant="neutral">{strategy.replace(/_/g, " ")}</Badge>}
+      />
+      <dl className="data-list u-margin-top-var-space-4">
         <dt>Agents considered</dt>
         <dd className="text-mono-sm">{candidates ?? "—"}{eligible !== null ? ` (${eligible} eligible)` : ""}</dd>
         <dt>Connected to</dt>
@@ -125,7 +130,7 @@ function RoutingCard({ snapshot }: { snapshot: Record<string, unknown> }) {
         {noEligible && (
           <>
             <dt>Outcome</dt>
-            <dd><span className="badge badge-warning">No eligible agent — caller hung up</span></dd>
+            <dd><Badge variant="warning">No eligible agent — caller hung up</Badge></dd>
           </>
         )}
         {ringError && (
@@ -143,25 +148,25 @@ function RoutingCard({ snapshot }: { snapshot: Record<string, unknown> }) {
       </dl>
       {rejectionEntries.length > 0 && (
         <div className="u-margin-top-var-space-3">
-          <p className="text-muted u-font-size-var-text-xs u-margin-0-0-6px">Why others were skipped</p>
+          <p className="subtle-meta u-margin-0-0-6px">Why others were skipped</p>
           <div className="u-display-flex u-flex-direction-column u-gap-6px">
             {rejectionEntries.map(([agentId, reasons]) => (
-              <div key={agentId} className="text-mono-sm u-font-size-var-text-xs">
+              <div key={agentId} className="subtle-meta">
                 <span className="u-color-var-ink">{agentId.slice(0, 8)}…</span>{" "}
                 {(Array.isArray(reasons) ? (reasons as unknown[]).map(String) : [String(reasons)]).map((r) => (
-                  <span key={r} className="badge u-margin-left-6px">{r.replace(/_/g, " ")}</span>
+                  <Badge key={r} variant="neutral" className="u-margin-left-6px">{r.replace(/_/g, " ")}</Badge>
                 ))}
               </div>
             ))}
-            {extraRejected > 0 && <span className="text-muted u-font-size-var-text-xs">+{extraRejected} more</span>}
+            {extraRejected > 0 && <span className="subtle-meta">+{extraRejected} more</span>}
           </div>
         </div>
       )}
       <details className="u-margin-top-var-space-3">
-        <summary className="text-muted u-font-size-var-text-xs u-cursor-pointer">Raw routing JSON</summary>
+        <summary className="subtle-meta u-cursor-pointer">Raw routing JSON</summary>
         <pre className="call-detail-json">{JSON.stringify(snapshot, null, 2)}</pre>
       </details>
-    </div>
+    </section>
   );
 }
 
@@ -173,17 +178,17 @@ function QualificationCard({ snapshot }: { snapshot: Record<string, unknown> }) 
   } | null;
   const extraEntries = Object.entries(snapshot).filter(([k]) => k !== "marketplace");
   return (
-    <div className="card">
-      <div className="card-header">
-        <h2 className="card-title">Billing & qualification</h2>
-        {marketplace && (
-          <span className={`badge ${marketplace.qualified ? "badge-success" : ""}`}>
+    <section className="card card--spacious" aria-label="Billing and qualification">
+      <SectionHeader
+        title="Billing & qualification"
+        actions={marketplace && (
+          <Badge variant={marketplace.qualified ? "success" : "default"}>
             {marketplace.qualified ? "Qualified" : "Not qualified"}
-          </span>
+          </Badge>
         )}
-      </div>
+      />
       {marketplace && (
-        <dl className="data-list">
+        <dl className="data-list u-margin-top-var-space-4">
           <dt>Buyer revenue</dt>
           <dd className="text-mono-sm">{marketplace.revenue_cents != null ? formatCents(marketplace.revenue_cents) : "—"}</dd>
           <dt>Publisher cost</dt>
@@ -199,7 +204,7 @@ function QualificationCard({ snapshot }: { snapshot: Record<string, unknown> }) 
         </dl>
       )}
       {extraEntries.length > 0 && (
-        <dl className="data-list" style={{ marginTop: marketplace ? 12 : 0 }}>
+        <dl className={marketplace ? "data-list u-margin-top-var-space-3" : "data-list"}>
           {extraEntries.map(([k, v]) => (
             <div key={k} className="u-display-contents">
               <dt>{k.replace(/_/g, " ")}</dt>
@@ -209,10 +214,10 @@ function QualificationCard({ snapshot }: { snapshot: Record<string, unknown> }) 
         </dl>
       )}
       <details className="u-margin-top-var-space-3">
-        <summary className="text-muted u-font-size-var-text-xs u-cursor-pointer">Raw qualification JSON</summary>
+        <summary className="subtle-meta u-cursor-pointer">Raw qualification JSON</summary>
         <pre className="call-detail-json">{JSON.stringify(snapshot, null, 2)}</pre>
       </details>
-    </div>
+    </section>
   );
 }
 
@@ -220,7 +225,7 @@ function AudioPlayer({ recording, onDelete }: { recording: Recording; onDelete?:
   return (
     <div className="audio-player">
       <div className="audio-player-meta">
-        <span className="badge badge-info">{recording.content_type}</span>
+        <Badge variant="info">{recording.content_type}</Badge>
         <span className="text-mono-sm">{formatDuration(recording.duration_seconds)}</span>
         <span className="text-mono-sm">{new Date(recording.created_at).toLocaleString()}</span>
       </div>
@@ -297,41 +302,48 @@ export default function CallDetailPage() {
 
   if (loading) return (
     <div className="dashboard-page">
-      <div className="stack u-gap-var-space-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+      <PageHeader eyebrow="Calls / Detail" title="Call detail" />
+      <Skeleton variant="text" count={6} />
     </div>
   );
 
   if (!call) return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header"><h1>Call not found</h1></div>
-      <button className="btn btn-secondary" onClick={() => router.push("/dashboard/calls")}>Back to calls</button>
+      <PageHeader eyebrow="Calls / Detail" title="Call not found" />
+      <div className="card card--spacious">
+        <EmptyState
+          icon={<PhoneOff size={22} strokeWidth={2} />}
+          title="Call not found"
+          message="This call may have been removed, or you may not have access to it."
+          action={{ label: "Back to calls", onClick: () => router.push("/dashboard/calls") }}
+        />
+      </div>
     </div>
   );
 
-  const sm = STATE_META[call.state] ?? { label: call.state, cls: "", icon: "?" };
+  const sm = STATE_META[call.state] ?? { label: call.state, variant: "default" as BadgeVariant, icon: "?" };
   const connectedSeconds = call.connected_at && call.ended_at
     ? Math.round((new Date(call.ended_at).getTime() - new Date(call.connected_at).getTime()) / 1000)
     : 0;
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> CALLS / DETAIL</p>
-          <div className="call-detail-title-row">
-            <h1>Call {call.id.slice(0, 8)}</h1>
-            <span className={`badge ${sm.cls}`} style={{ marginLeft: 12 }}>{sm.icon} {sm.label}</span>
-          </div>
-        </div>
-        <button className="btn btn-secondary" onClick={() => router.push("/dashboard/calls")}>Back</button>
-      </div>
+      <PageHeader
+        eyebrow="Calls / Detail"
+        title={`Call ${call.id.slice(0, 8)}`}
+        description={call.started_at ? `Started ${new Date(call.started_at).toLocaleString()}` : undefined}
+        actions={
+          <>
+            <Badge variant={sm.variant}>{sm.icon} {sm.label}</Badge>
+            <button className="btn btn-ghost btn-sm" onClick={() => router.push("/dashboard/calls")}>Back</button>
+          </>
+        }
+      />
 
       <div className="call-detail-layout">
         <div className="call-detail-primary">
-          <div className="card">
-            <div className="card-header">
-              <h2 className="card-title">Overview</h2>
-            </div>
+          <section className="card card--spacious" aria-label="Overview">
+            <SectionHeader title="Overview" />
             <div className="call-detail-grid">
               <div className="call-detail-field">
                 <span className="call-detail-label">Caller</span>
@@ -351,13 +363,13 @@ export default function CallDetailPage() {
               </div>
               <div className="call-detail-field">
                 <span className="call-detail-label">Caller State</span>
-                <span className="call-detail-value"><span className="badge badge-info">{call.caller_state ?? "—"}</span></span>
+                <span className="call-detail-value"><Badge variant="info">{call.caller_state ?? "—"}</Badge></span>
               </div>
               {call.retreaver_caller && (
                 <div className="call-detail-field">
                   <span className="call-detail-label">Retreaver CLI</span>
                   <span className="call-detail-value" title={call.retreaver_caller_revealed ? "Full number — buffer passed" : "Masked until the call passes the billing buffer"}>
-                    {call.retreaver_caller} {!call.retreaver_caller_revealed && <span className="badge u-margin-left-6px">masked</span>}
+                    {call.retreaver_caller} {!call.retreaver_caller_revealed && <Badge variant="neutral" className="u-margin-left-6px">masked</Badge>}
                   </span>
                 </div>
               )}
@@ -402,133 +414,139 @@ export default function CallDetailPage() {
                 <span className="call-detail-value text-mono-sm">{call.ended_at ? new Date(call.ended_at).toLocaleString() : "—"}</span>
               </div>
             </div>
-          </div>
+          </section>
 
           {recording && (
-            <div className="card">
-              <div className="card-header">
-                <h2 className="card-title">Recording</h2>
-              </div>
-              <AudioPlayer
-                recording={recording}
-                onDelete={async () => {
-                  if (deleting) return;
-                  setDeleting(true);
-                  try {
-                    const res = await fetch(`/api/v1/recordings/${recording.id}`, { method: "DELETE" });
-                    if (res.ok) {
-                      setRecording(null);
-                      showToast("Recording deleted", "success");
-                    } else {
-                      showToast("Failed to delete recording", "error");
+            <section className="card card--spacious" aria-label="Recording">
+              <SectionHeader title="Recording" />
+              <div className="u-margin-top-var-space-3">
+                <AudioPlayer
+                  recording={recording}
+                  onDelete={async () => {
+                    if (deleting) return;
+                    setDeleting(true);
+                    try {
+                      const res = await fetch(`/api/v1/recordings/${recording.id}`, { method: "DELETE" });
+                      if (res.ok) {
+                        setRecording(null);
+                        showToast("Recording deleted", "success");
+                      } else {
+                        showToast("Failed to delete recording", "error");
+                      }
+                    } catch {
+                      showToast("Network error deleting recording", "error");
+                    } finally {
+                      setDeleting(false);
                     }
-                  } catch {
-                    showToast("Network error deleting recording", "error");
-                  } finally {
-                    setDeleting(false);
-                  }
-                }}
-              />
-            </div>
+                  }}
+                />
+              </div>
+            </section>
           )}
 
-          <div className="card">
-            <div className="card-header">
-              <h2 className="card-title">Disposition</h2>
-            </div>
+          <section className="card card--spacious" aria-label="Disposition">
+            <SectionHeader title="Disposition" />
             {disposition ? (
-              <div>
-                <div className="call-disp-row">
-                  <span className={`badge ${disposition.outcome === "sold" ? "badge-success" : ""}`}>{OUTCOME_LABELS[disposition.outcome] ?? disposition.outcome}</span>
+              <div className="u-margin-top-var-space-3">
+                <div className="call-disp-row u-gap-var-space-2 u-flex-wrap-wrap">
+                  <Badge variant={disposition.outcome === "sold" ? "success" : "default"}>{OUTCOME_LABELS[disposition.outcome] ?? disposition.outcome}</Badge>
                   {disposition.admin_confirmed ? (
-                    <span className="badge badge-success u-margin-left-var-space-2">Confirmed</span>
+                    <Badge variant="success">Confirmed</Badge>
                   ) : (
-                    <span className="badge badge-warning u-margin-left-var-space-2">Pending Review</span>
+                    <Badge variant="warning">Pending Review</Badge>
                   )}
                 </div>
                 {disposition.notes && <p className="text-mono-sm u-margin-top-var-space-3">{disposition.notes}</p>}
                 {disposition.annual_premium_cents !== null && disposition.annual_premium_cents !== undefined && (
                   <p className="u-margin-top-var-space-3 u-font-size-var-text-sm">Annual premium: <strong>${(disposition.annual_premium_cents / 100).toFixed(2)}</strong></p>
                 )}
-                <p className="text-muted u-font-size-var-text-xs u-margin-top-var-space-3">Submitted {new Date(disposition.created_at).toLocaleString()}</p>
+                <p className="subtle-meta u-margin-top-var-space-3">Submitted {new Date(disposition.created_at).toLocaleString()}</p>
               </div>
             ) : call.state === "ended" ? (
-              <div className="stack u-gap-var-space-3">
+              <div className="stack u-gap-var-space-3 u-margin-top-var-space-3">
                 <div className="form-group">
-                  <label className="form-label">Outcome</label>
-                  <select className="select" value={dispOutcome} onChange={(e) => { setDispOutcome(e.target.value); setDispPremium(""); }}>
+                  <label className="form-label" htmlFor="disp-outcome">Outcome</label>
+                  <select id="disp-outcome" className="select" value={dispOutcome} onChange={(e) => { setDispOutcome(e.target.value); setDispPremium(""); }}>
                     {OUTCOMES.map((o) => <option key={o} value={o}>{OUTCOME_LABELS[o]}</option>)}
                   </select>
                 </div>
                 {dispOutcome === "sold" && (
                   <div className="form-group">
-                    <label className="form-label">Annual Premium (USD)</label>
+                    <label className="form-label" htmlFor="disp-premium">Annual Premium (USD)</label>
                     <div className="u-display-flex u-gap-var-space-2 u-align-items-center">
                       <span className="u-font-16px-var-sans u-color-var-muted">$</span>
-                      <input className="input u-max-width-180px" type="number" min="1" step="0.01" placeholder="0.00" value={dispPremium} onChange={(e) => setDispPremium(e.target.value)} />
+                      <input id="disp-premium" className="input u-max-width-180px" type="number" min="1" step="0.01" placeholder="0.00" value={dispPremium} onChange={(e) => setDispPremium(e.target.value)} />
                     </div>
                     <span className="form-hint">Required for sold dispositions. Reported on leads and exports.</span>
                   </div>
                 )}
                 <div className="form-group">
-                  <label className="form-label">Notes</label>
-                  <textarea className="input" rows={3} value={dispNotes} onChange={(e) => setDispNotes(e.target.value)} placeholder="Optional notes..." />
+                  <label className="form-label" htmlFor="disp-notes">Notes</label>
+                  <textarea id="disp-notes" className="textarea" rows={3} value={dispNotes} onChange={(e) => setDispNotes(e.target.value)} placeholder="Optional notes..." />
                 </div>
                 {dispError && <p className="form-error">{dispError}</p>}
-                <button
-                  className="btn btn-primary"
-                  disabled={dispSubmitting}
-                  onClick={async () => {
-                    setDispSubmitting(true);
-                    setDispError(null);
-                    try {
-                      const premiumCents = dispPremium !== "" ? Math.round(parseFloat(dispPremium) * 100) : undefined;
-                      if (dispOutcome === "sold" && (!premiumCents || premiumCents <= 0)) {
-                        setDispError("Annual premium is required for sold dispositions");
+                <div>
+                  <button
+                    className="btn btn-primary"
+                    disabled={dispSubmitting}
+                    onClick={async () => {
+                      setDispSubmitting(true);
+                      setDispError(null);
+                      try {
+                        const premiumCents = dispPremium !== "" ? Math.round(parseFloat(dispPremium) * 100) : undefined;
+                        if (dispOutcome === "sold" && (!premiumCents || premiumCents <= 0)) {
+                          setDispError("Annual premium is required for sold dispositions");
+                          setDispSubmitting(false);
+                          return;
+                        }
+                        const res = await fetch(`/api/v1/calls/${id}/disposition`, {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ outcome: dispOutcome, notes: dispNotes || undefined, annual_premium_cents: premiumCents }),
+                        });
+                        const body = await res.json();
+                        if (res.ok) {
+                          setDisposition(body.data);
+                          showToast("Disposition submitted", "success");
+                        } else {
+                          setDispError(body.message ?? "Failed to submit");
+                          showToast(body.message ?? "Failed to submit disposition", "error");
+                        }
+                      } catch {
+                        setDispError("Network error");
+                        showToast("Network error submitting disposition", "error");
+                      } finally {
                         setDispSubmitting(false);
-                        return;
                       }
-                      const res = await fetch(`/api/v1/calls/${id}/disposition`, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ outcome: dispOutcome, notes: dispNotes || undefined, annual_premium_cents: premiumCents }),
-                      });
-                      const body = await res.json();
-                      if (res.ok) {
-                        setDisposition(body.data);
-                        showToast("Disposition submitted", "success");
-                      } else {
-                        setDispError(body.message ?? "Failed to submit");
-                        showToast(body.message ?? "Failed to submit disposition", "error");
-                      }
-                    } catch {
-                      setDispError("Network error");
-                      showToast("Network error submitting disposition", "error");
-                    } finally {
-                      setDispSubmitting(false);
-                    }
-                  }}
-                >
-                  {dispSubmitting ? "Submitting..." : "Submit Disposition"}
-                </button>
+                    }}
+                  >
+                    {dispSubmitting ? "Submitting..." : "Submit Disposition"}
+                  </button>
+                </div>
               </div>
             ) : (
-              <p className="text-muted">Awaiting call completion.</p>
+              <p className="text-muted u-margin-top-var-space-3">Awaiting call completion.</p>
             )}
-          </div>
+          </section>
 
           {call.routing_snapshot && Object.keys(call.routing_snapshot).length > 0 && (
             <RoutingCard snapshot={call.routing_snapshot} />
           )}
 
-          <div className="card">
-            <div className="card-header"><h2 className="card-title">Agent Notes ({callNotes.length})</h2></div>
-            {callNotes.length === 0 ? <p className="text-muted u-font-size-var-text-xs">No notes yet. Notes saved in the softphone during the call appear here.</p> : (
-              <div className="u-display-flex u-flex-direction-column u-gap-var-space-2">
+          <section className="card card--spacious" aria-label="Agent notes">
+            <SectionHeader title={`Agent Notes (${callNotes.length})`} />
+            {callNotes.length === 0 ? (
+              <EmptyState
+                compact
+                icon={<StickyNote size={22} strokeWidth={2} />}
+                message="No notes yet. Notes saved in the softphone during the call appear here."
+              />
+            ) : (
+              <div className="u-display-flex u-flex-direction-column u-gap-var-space-2 u-margin-top-var-space-3">
                 {callNotes.map((n) => (
-                  <div key={n.id} style={{ background: UI_COLORS.value_qu3c24, border: "1px solid var(--line)", borderRadius: 6, padding: "8px 10px" }}>
-                    <div className="u-font-size-var-text-xs u-line-height-1-5">{n.body}</div>
-                    <div className="u-font-size-var-text-xs u-color-var-muted u-font-family-var-mono u-margin-top-var-space-1">{new Date(n.created_at).toLocaleString()}</div>
+                  <div key={n.id} className="ticket-reply">
+                    <div className="u-font-size-var-text-sm u-line-height-1-5">{n.body}</div>
+                    <div className="subtle-meta u-margin-top-var-space-1">{new Date(n.created_at).toLocaleString()}</div>
                   </div>
                 ))}
               </div>
@@ -550,7 +568,7 @@ export default function CallDetailPage() {
                 )}
               </div>
             )}
-          </div>
+          </section>
 
           {call.qualification_snapshot && Object.keys(call.qualification_snapshot).length > 0 && (
             <QualificationCard snapshot={call.qualification_snapshot} />
@@ -558,26 +576,28 @@ export default function CallDetailPage() {
         </div>
 
         <div className="call-detail-sidebar">
-          <div className="card">
-            <div className="card-header">
-              <h2 className="card-title">Events ({call.events.length})</h2>
-            </div>
-            <div className="timeline call-detail-timeline">
-              {call.events.length === 0 ? (
-                <p className="text-muted">No events recorded.</p>
-              ) : (
-                call.events.map((event) => (
+          <section className="card card--spacious" aria-label="Events">
+            <SectionHeader title={`Events (${call.events.length})`} />
+            {call.events.length === 0 ? (
+              <EmptyState
+                compact
+                icon={<Clock size={22} strokeWidth={2} />}
+                message="No events recorded."
+              />
+            ) : (
+              <div className="timeline call-detail-timeline u-margin-top-var-space-3">
+                {call.events.map((event) => (
                   <div key={event.id} className="timeline-item">
                     <time>{new Date(event.occurred_at).toLocaleTimeString()}</time>
                     <div className="call-event-content">
-                      <span className={`badge ${event.type === "connected" ? "badge-success" : ""}${event.type === "ended" ? "" : ""}${event.type === "inbound" ? "badge-info" : ""}`}>{event.type}</span>
+                      <Badge variant={event.type === "connected" ? "success" : event.type === "inbound" ? "info" : "default"}>{event.type}</Badge>
                       <p className="text-mono-sm u-font-size-var-text-xs u-margin-top-3px u-color-var-muted">{event.provider}</p>
                     </div>
                   </div>
-                ))
-              )}
-            </div>
-          </div>
+                ))}
+              </div>
+            )}
+          </section>
         </div>
       </div>
     </div>

@@ -3,8 +3,15 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useId, useMemo, useState } from "react";
+import { CalendarDays } from "lucide-react";
 import GhlBooking from "@/components/ghl-booking";
+import EmptyState from "@/components/empty-state";
+import ErrorState from "@/components/error-state";
+import Skeleton from "@/components/skeleton";
 import { Sheet } from "@/components/ui/sheet";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Badge } from "@/components/ui/badge";
 import { showToast } from "@/lib/use-toast";
 
 interface OnboardingSlot {
@@ -212,38 +219,32 @@ function OnboardingInner() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> ONBOARDING</p>
-          <h1>Book your onboarding call</h1>
-          <p className="u-font-size-var-text-xs u-color-var-muted u-margin-top-6px u-max-width-640px">
-            Choose an available time below. Your booking is saved to your account and appears on your setup checklist.
-          </p>
-        </div>
-        <Link href="/dashboard/calls" className="btn btn-secondary btn-sm">
-          View Calls →
-        </Link>
-      </div>
+      <PageHeader
+        eyebrow="Onboarding"
+        title="Book your onboarding call"
+        description="Choose an available time below. Your booking is saved to your account and appears on your setup checklist."
+        actions={
+          <Link href="/dashboard/calls" className="btn btn-ghost btn-sm">
+            View Calls →
+          </Link>
+        }
+      />
 
       {loadError && (
-        <div className="onboarding-alert" role="alert">
-          <p>{loadError}</p>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => void refresh()}>
-            Try again
-          </button>
-        </div>
+        <ErrorState
+          title="Onboarding schedule could not be loaded"
+          message={loadError}
+          onRetry={() => void refresh()}
+        />
       )}
 
       {activeBooking ? (
-        <section className="card onboarding-booking-card" aria-labelledby="onboarding-booked-heading">
+        <section className="card onboarding-booking-card" aria-label="Your onboarding call">
           <div className="onboarding-booking-card__top">
-            <div>
-              <p className="eyebrow"><i /> BOOKED</p>
-              <h2 id="onboarding-booked-heading">Your onboarding call</h2>
-            </div>
-            <span className={`badge ${activeBooking.status === "confirmed" ? "badge-success" : "badge-warning"}`}>
+            <SectionHeader eyebrow="Booked" title="Your onboarding call" />
+            <Badge variant={activeBooking.status === "confirmed" ? "success" : "warning"}>
               {activeBooking.status.toUpperCase()}
-            </span>
+            </Badge>
           </div>
           <dl className="onboarding-booking-details">
             <div>
@@ -276,26 +277,23 @@ function OnboardingInner() {
           </div>
         </section>
       ) : (
-        <section className="onboarding-slots" aria-labelledby="available-slots-heading">
-          <div className="onboarding-section-heading">
-            <div>
-              <p className="eyebrow"><i /> AVAILABLE TIMES</p>
-              <h2 id="available-slots-heading">Choose a 30-minute slot</h2>
-            </div>
-            <p>Times are shown in the dashboard&apos;s local time.</p>
-          </div>
+        <section className="onboarding-slots" aria-label="Available times">
+          <SectionHeader
+            eyebrow="Available times"
+            title="Choose a 30-minute slot"
+            description="Times are shown in the dashboard's local time."
+          />
 
           {loading ? (
-            <div className="onboarding-slot-loading" aria-label="Loading available times">
-              <div className="skeleton skeleton-text" />
-              <div className="skeleton skeleton-text" />
-              <div className="skeleton skeleton-text" />
+            <div className="onboarding-slot-loading" aria-label="Loading available times" aria-busy="true">
+              <Skeleton variant="text" count={3} />
             </div>
           ) : groupedSlots.length === 0 ? (
-            <div className="onboarding-empty">
-              <h3>No onboarding times are available yet</h3>
-              <p>Check the scheduling system below or try again after new times are added.</p>
-            </div>
+            <EmptyState
+              icon={<CalendarDays size={22} strokeWidth={2} />}
+              title="No onboarding times are available yet"
+              message="Check the scheduling system below or try again after new times are added."
+            />
           ) : (
             <div className="onboarding-date-groups">
               {groupedSlots.map(([date, dateSlots]) => (

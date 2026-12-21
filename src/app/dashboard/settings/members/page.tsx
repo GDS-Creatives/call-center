@@ -3,8 +3,13 @@
 import { Suspense, useState, useEffect, useMemo, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { Users } from "lucide-react";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
+import Skeleton from "@/components/skeleton";
+import { PageHeader } from "@/components/ui/page-header";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { Badge } from "@/components/ui/badge";
 import { showToast } from "@/lib/use-toast";
 
 interface Membership {
@@ -178,52 +183,55 @@ function MembersInner() {
     {
       key: "role", header: "Role",
       render: (m) => (
-        <select className="input u-max-width-140px u-font-size-var-text-xs" value={m.role} onChange={(e) => updateRole(m.id, e.target.value)}>
+        <select className="select u-max-width-140px" aria-label="Member role" value={m.role} onChange={(e) => updateRole(m.id, e.target.value)}>
           {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{r}</option>)}
         </select>
       ),
     },
-    { key: "status", header: "Status", render: (m) => <span className={`badge${m.status === "active" ? " badge-success" : m.status === "suspended" ? " badge-danger" : " badge-warning"}`}>{m.status}</span> },
+    { key: "status", header: "Status", render: (m) => <Badge variant={m.status === "active" ? "success" : m.status === "suspended" ? "danger" : "warning"}>{m.status}</Badge> },
     {
-      key: "actions", header: "Actions",
+      key: "actions", header: "Actions", className: "actions-cell",
       render: (m) => m.status === "active" ? (
-        <button className="btn btn-secondary u-font-size-var-text-xs" onClick={() => updateStatus(m.id, "suspended")}>Suspend</button>
+        <button className="btn btn-secondary btn-sm u-white-space-nowrap" onClick={() => updateStatus(m.id, "suspended")}>Suspend</button>
       ) : m.status === "suspended" ? (
-        <button className="btn btn-primary u-font-size-var-text-xs" onClick={() => updateStatus(m.id, "active")}>Activate</button>
+        <button className="btn btn-primary btn-sm u-white-space-nowrap" onClick={() => updateStatus(m.id, "active")}>Activate</button>
       ) : null,
     },
   ];
 
   return (
     <div className="dashboard-page">
-      <nav className="tabs u-margin-bottom-var-space-4">
-        <Link className="tab" href="/dashboard/settings">Agency</Link>
-        <Link className="tab active" href="/dashboard/settings/members">Members</Link>
-        {isHead && <Link className="tab" href="/dashboard/settings/phone-numbers">Phone Numbers</Link>}
-      </nav>
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> SETTINGS / MEMBERS</p>
-          <h1>Members</h1>
-        </div>
-        <div className="search-bar">
-          <input className="input u-max-width-180px" type="search" placeholder="Search members..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
-          <select className="input u-max-width-130px" value={roleFilter} onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }}>
-            <option value="">All roles</option>
-            {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{r}</option>)}
-          </select>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Settings"
+        title="Members"
+        description="Everyone who belongs to your agency — change a role or suspend access."
+        tabs={
+          <nav className="tabs" aria-label="Settings views">
+            <Link className="tab-trigger" href="/dashboard/settings">Agency</Link>
+            <Link className="tab-trigger tab-trigger--active" href="/dashboard/settings/members" aria-current="page">Members</Link>
+            {isHead && <Link className="tab-trigger" href="/dashboard/settings/phone-numbers">Phone Numbers</Link>}
+          </nav>
+        }
+      />
+
+      <FilterBar meta={`${filtered.length} total`}>
+        <input className="input u-min-width-200px" type="search" aria-label="Search members" placeholder="Search members..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+        <select className="select u-max-width-140px" aria-label="Filter by role" value={roleFilter} onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }}>
+          <option value="">All roles</option>
+          {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{r}</option>)}
+        </select>
+      </FilterBar>
+
       {!roleChecked || loading ? (
-        <div className="stack u-gap-var-space-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
-      ) : filtered.length === 0 ? (
-        <div className="empty-state"><p>{members.length === 0 ? "No members found. Invite colleagues from your agency." : `No members match "${debouncedQ}".`}</p></div>
+        <Skeleton variant="text" count={4} />
       ) : (
         <div className="u-overflow-x-auto">
           <DataTable
             columns={columns}
             data={paginated}
-            emptyMessage="No members"
+            emptyTitle={members.length === 0 ? "No members yet" : "No matching members"}
+            emptyMessage={members.length === 0 ? "No members found. Invite colleagues from your agency." : `No members match "${debouncedQ}".`}
+            emptyIcon={<Users size={22} strokeWidth={2} />}
             page={page}
             totalPages={totalPages}
             total={filtered.length}
