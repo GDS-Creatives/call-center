@@ -1,12 +1,16 @@
 "use client";
 
-import { UI_COLORS } from "@/lib/ui-colors";
 import { Suspense, useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { FileText } from "lucide-react";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
 import { showToast } from "@/lib/use-toast";
+import EmptyState from "@/components/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { Badge } from "@/components/ui/badge";
 
 interface Script {
   id: string;
@@ -120,9 +124,9 @@ function ScriptsInner() {
 
   const columns: Column<Script>[] = [
     { key: "title", header: "Title", render: (s) => <Link href={`/dashboard/scripts/${s.id}`} className="clickable u-font-weight-500">{s.title}</Link> },
-    { key: "category", header: "Category", render: (s) => <span className="badge badge-info">{s.category}</span> },
+    { key: "category", header: "Category", render: (s) => <Badge variant="info">{s.category}</Badge> },
     { key: "tags", header: "Tags", render: (s) => <span className="text-mono-sm">{s.tags.slice(0, 3).join(", ") || "—"}</span> },
-    { key: "created_at", header: "Created", render: (s) => <span className="text-mono-sm">{new Date(s.created_at).toLocaleDateString()}</span> },
+    { key: "created_at", header: "Created", nowrap: true, render: (s) => <span className="text-mono-sm">{new Date(s.created_at).toLocaleDateString()}</span> },
     ...(isAdmin ? [{
       key: "actions", header: "", className: "actions-cell",
       render: (s: Script) => (
@@ -137,42 +141,50 @@ function ScriptsInner() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> OPERATIONS / SCRIPTS</p>
-          <h1>Scripts</h1>
-        </div>
-        <div className="search-bar">
-          <input className="input u-min-width-180px" type="search" placeholder="Search scripts..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
-          <Link href="/dashboard/scripts/new" className="btn btn-primary u-white-space-nowrap">+ New Script</Link>
-        </div>
-      </div>
-      <div className="filter-bar">
-        <select className="select u-max-width-180px" value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }}>
+      <PageHeader
+        eyebrow="Resources"
+        title="Scripts"
+        description="Call scripts your team can open in the softphone — placeholders auto-fill during live calls."
+        actions={<Link href="/dashboard/scripts/new" className="btn btn-primary u-white-space-nowrap">+ New Script</Link>}
+      />
+      <FilterBar
+        meta={`${filtered.length} scripts`}
+        actions={category ? <button className="btn btn-ghost btn-sm" onClick={() => setCategory("")}>Clear</button> : undefined}
+      >
+        <input className="input u-min-width-200px" type="search" aria-label="Search scripts" placeholder="Search scripts..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+        <select className="select u-max-width-180px" aria-label="Filter by category" value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }}>
             <option value="">All categories</option>
             {categories.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
-        <span className="text-mono-sm u-margin-left-auto u-color-var-muted u-font-size-var-text-xs">{filtered.length} scripts</span>
-        {category && <button className="btn btn-ghost btn-sm" onClick={() => setCategory("")}>Clear</button>}
-      </div>
+      </FilterBar>
       {loading ? (
         <div className="stack u-gap-var-space-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
       ) : filtered.length === 0 ? (
         scripts.length === 0 ? (
-          <div className="card card--spacious u-text-align-center u-padding-var-space-8-var-space-6">
-            <p className="u-font-500-16px-var-serif u-margin-0-0-8px">No scripts yet</p>
-            <p className="text-muted" style={{ fontSize: 13, margin: "0 0 var(--space-4)", maxWidth: 520, marginInline: "auto" }}>Create your first Final Expense script. Use chips like <code style={{ background: UI_COLORS.value_qu3cpd, padding: "2px 6px", borderRadius: 6 }}>[Your Name]</code> <code style={{ background: UI_COLORS.value_qu3cpd, padding: "2px 6px", borderRadius: 6 }}>[State]</code> <code style={{ background: UI_COLORS.value_qu3cpd, padding: "2px 6px", borderRadius: 6 }}>[Beneficiary Name]</code> — they auto-fill during calls.</p>
-            <Link href="/dashboard/scripts/new" className="btn btn-primary">+ Create Your Sales script →</Link>
+          <EmptyState
+            icon={<FileText size={22} strokeWidth={2} />}
+            title="No scripts yet"
+            message="Create your first Final Expense script. Use chips like [Your Name] [State] [Beneficiary Name] — they auto-fill during calls."
+            action={{ label: "Create your sales script", href: "/dashboard/scripts/new" }}
+          >
             <p className="text-mono-sm u-margin-top-var-space-3 u-color-var-muted u-font-size-var-text-xs">Placeholders: [Your Name] · [Phone Number] · [NPN Number] · [State] · [Beneficiary Name]</p>
-          </div>
+          </EmptyState>
         ) : (
-          <div className="empty-state"><p>{`No scripts match "${debouncedQ}".`}</p><button className="btn btn-sm u-margin-top-var-space-2" onClick={() => { setSearchInput(""); setCategory(""); }}>Clear filters</button></div>
+          <EmptyState
+            compact
+            icon={<FileText size={22} strokeWidth={2} />}
+            title="No matching scripts"
+            message={`No scripts match "${debouncedQ}".`}
+            action={{ label: "Clear filters", onClick: () => { setSearchInput(""); setCategory(""); } }}
+          />
         )
       ) : (
         <DataTable
             columns={columns}
             data={paginated}
             emptyMessage="No scripts"
+            emptyTitle="No scripts"
+            emptyIcon={<FileText size={22} strokeWidth={2} />}
             page={page}
             totalPages={totalPages}
             total={filtered.length}

@@ -4,6 +4,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Agent360Filters, Agent360Tab } from "@/domain/agent-360";
 import Agent360ExportButtons from "./agent-360-export-buttons";
 import { buildAgent360ListUrl } from "./agent-360-view";
+import { SectionHeader } from "@/components/ui/section-header";
+import EmptyState from "@/components/empty-state";
+import { AlertTriangle } from "lucide-react";
 
 export interface Agent360Pagination {
   page: number;
@@ -103,21 +106,22 @@ export default function Agent360ListPanel({
   }, [listUrl, page]);
 
   return (
-    <section className="card card--spacious u-padding-18px" aria-labelledby={`agent-360-${tab}-title`}>
-      <div className="u-display-flex u-align-items-center u-justify-content-space-between u-gap-var-space-3 u-flex-wrap-wrap">
-        <div>
-          <h2 id={`agent-360-${tab}-title`} className="settings-card-title u-font-size-var-text-sm">
-            {title}
-          </h2>
-          <p className="settings-card-sub">{description}</p>
-        </div>
-        <Agent360ExportButtons agentId={agentId} tab={tab} filters={filters} />
-      </div>
+    <section className="card" aria-label={title}>
+      <SectionHeader
+        as="h3"
+        title={title}
+        description={description}
+        actions={<Agent360ExportButtons agentId={agentId} tab={tab} filters={filters} />}
+      />
 
       {error ? (
-        <div className="empty-state" role="alert">
-          <p><strong>Agent 360 evidence could not be loaded</strong></p>
-          <p>{error}</p>
+        <div role="alert">
+          <EmptyState
+            compact
+            icon={<AlertTriangle size={22} aria-hidden />}
+            title="Agent 360 evidence could not be loaded"
+            message={error}
+          />
         </div>
       ) : loading && rows.length === 0 ? (
         <div className="u-display-flex u-flex-direction-column u-gap-var-space-2 u-margin-top-var-space-3" aria-busy="true">

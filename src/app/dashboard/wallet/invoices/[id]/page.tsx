@@ -2,6 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { PageHeader } from "@/components/ui/page-header";
+import { Badge, statusVariant } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
 
 interface InvoiceDetail {
   id: string;
@@ -37,8 +40,17 @@ export default function InvoiceDetailPage() {
 
   if (!invoice) return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header"><h1>Invoice not found</h1></div>
-      <button className="btn btn-secondary" onClick={() => router.push("/dashboard/wallet/invoices")}>Back to invoices</button>
+      <PageHeader
+        eyebrow="Finance"
+        title="Invoice not found"
+        description="This invoice does not exist or you do not have access to it."
+        actions={<button className="btn btn-secondary btn-sm" onClick={() => router.push("/dashboard/wallet/invoices")}>Back to invoices</button>}
+      />
+      <EmptyState
+        icon={<span aria-hidden>?</span>}
+        title="Nothing to show"
+        message="The invoice may have been removed. Go back to the invoice list and pick another one."
+      />
     </div>
   );
 
@@ -48,17 +60,16 @@ export default function InvoiceDetailPage() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> FINANCE / INVOICE</p>
-          <h1>Invoice {invoice.id.slice(0, 8)}</h1>
-        </div>
-        <button className="btn btn-secondary" onClick={() => router.push("/dashboard/wallet/invoices")}>Back</button>
-      </div>
+      <PageHeader
+        eyebrow="Finance"
+        title={`Invoice ${invoice.id.slice(0, 8)}`}
+        description={`Issued ${new Date(invoice.created_at).toLocaleDateString()} · ${invoice.currency}`}
+        actions={<button className="btn btn-ghost btn-sm" onClick={() => router.push("/dashboard/wallet/invoices")}>← Back</button>}
+      />
       <div className="card u-max-width-480px">
         <dl className="data-list">
           <dt>Invoice ID</dt><dd className="text-mono-sm">{invoice.id}</dd>
-          <dt>Status</dt><dd><span className={`badge${invoice.status === "paid" ? " badge-success" : ""}${invoice.status === "disputed" ? " badge-danger" : ""}`}>{invoice.status}</span></dd>
+          <dt>Status</dt><dd><Badge variant={statusVariant(invoice.status)}>{invoice.status}</Badge></dd>
           <dt>Amount</dt><dd className="text-mono-sm u-font-size-24px">{formatCents(invoice.total_cents)} {invoice.currency}</dd>
           <dt>Call</dt><dd className="text-mono-sm">{invoice.call_id ?? "—"}</dd>
           <dt>Created</dt><dd className="text-mono-sm">{new Date(invoice.created_at).toLocaleString()}</dd>

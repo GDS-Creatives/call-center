@@ -8,6 +8,7 @@ import FeesPanel from "./fees-panel";
 import InvoicesPanel from "./invoices-panel";
 import LedgerPanel from "./ledger-panel";
 import PaymentsPanel from "./payments-panel";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const PAYMENTS_TABS = ["payments", "fees", "credits", "ledger", "invoices"] as const;
 export type PaymentsTab = (typeof PAYMENTS_TABS)[number];
@@ -98,38 +99,35 @@ function AdminPaymentsInner() {
   }
 
   return (
-    <div className="dashboard-page cc-page cc-payments-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> ADMIN / FINANCE</p>
-          <h1 className="u-margin-8px-0-0">Payments</h1>
-          <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0 u-max-width-620px">
-            Stripe top-ups, agent fees, manual credits, the platform ledger and invoices — each view keeps its own filters and exports the exact set on screen.
-          </p>
-        </div>
-        <Link href="/dashboard/admin" className="btn btn-secondary">Back to Admin</Link>
-      </div>
+    <div className="dashboard-page cc-payments-page">
+      <PageHeader
+        eyebrow="Finance"
+        title="Payments"
+        description="Stripe top-ups, agent fees, manual credits, the platform ledger and invoices — each view keeps its own filters and exports the exact set on screen."
+        actions={<Link href="/dashboard/admin" className="btn btn-ghost btn-sm">Back to Admin</Link>}
+        tabs={
+          <div className="tabs" role="tablist" aria-label="Payments views">
+            {PAYMENTS_TABS.map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                id={`${tab}-tab`}
+                aria-selected={activeTab === tab}
+                aria-controls={`${tab}-panel`}
+                tabIndex={activeTab === tab ? 0 : -1}
+                className={`tab-trigger${activeTab === tab ? " tab-trigger--active" : ""}`}
+                onClick={() => selectTab(tab)}
+                onKeyDown={(event) => moveTab(event, tab)}
+              >
+                {TAB_LABELS[tab]}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
       <div className="cc-tabs">
-        <div className="tabs" role="tablist" aria-label="Payments views">
-          {PAYMENTS_TABS.map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              role="tab"
-              id={`${tab}-tab`}
-              aria-selected={activeTab === tab}
-              aria-controls={`${tab}-panel`}
-              tabIndex={activeTab === tab ? 0 : -1}
-              className={`tab-trigger${activeTab === tab ? " tab-trigger--active" : ""}`}
-              onClick={() => selectTab(tab)}
-              onKeyDown={(event) => moveTab(event, tab)}
-            >
-              {TAB_LABELS[tab]}
-            </button>
-          ))}
-        </div>
-
         <div
           role="tabpanel"
           id="payments-panel"

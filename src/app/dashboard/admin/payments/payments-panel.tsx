@@ -7,6 +7,12 @@ import { formatCents } from "@/lib/format";
 import { showToast } from "@/lib/use-toast";
 import { loadAgencyOptions, loadAgentOptions } from "./directory-options";
 import type { AgencyOption, AgentOption } from "./directory-options";
+import { StatCard } from "@/components/ui/stat-card";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import { AlertTriangle, CreditCard } from "lucide-react";
 
 const PAGE_SIZE = 25;
 
@@ -87,13 +93,11 @@ export function buildPaymentsExportUrl(
   return `/api/v1/admin/finance/export?${params.toString()}`;
 }
 
-function statusBadgeClass(status: string): string {
-  if (status === "completed") return "badge badge-success";
-  if (status === "pending") return "badge badge-warning";
-  if (status === "failed" || status === "refunded" || status === "disputed") {
-    return "badge badge-danger";
-  }
-  return "badge badge-info";
+function statusBadgeVariant(status: string): BadgeVariant {
+  if (status === "completed") return "success";
+  if (status === "pending") return "warning";
+  if (status === "failed" || status === "refunded" || status === "disputed") return "danger";
+  return "info";
 }
 
 function agentLabel(agent: AgentOption): string {
@@ -281,8 +285,9 @@ export default function PaymentsPanel() {
     {
       key: "created_at",
       header: "Date",
+      nowrap: true,
       render: (row) => (
-        <span className="text-mono-sm u-font-size-var-text-xs u-white-space-nowrap">
+        <span className="text-mono-sm u-font-size-var-text-xs">
           {new Date(row.created_at).toLocaleString()}
         </span>
       ),
@@ -290,8 +295,9 @@ export default function PaymentsPanel() {
     {
       key: "amount_cents",
       header: "Credit / Fee",
+      nowrap: true,
       render: (row) => (
-        <span className="u-font-size-var-text-xs u-white-space-nowrap">
+        <span className="u-font-size-var-text-xs">
           <strong>{formatCents(row.amount_cents)}</strong>
           <span className="text-muted"> + {formatCents(row.fee_cents ?? 0)} fee</span>
         </span>
@@ -312,18 +318,21 @@ export default function PaymentsPanel() {
     {
       key: "status",
       header: "Status",
-      render: (row) => <span className={statusBadgeClass(row.status)}>{row.status}</span>,
+      nowrap: true,
+      render: (row) => <Badge variant={statusBadgeVariant(row.status)}>{row.status}</Badge>,
     },
     {
       key: "livemode",
       header: "Mode",
+      nowrap: true,
       render: (row) => row.livemode === false
-        ? <span className="badge badge-info">TEST</span>
-        : <span className="badge badge-success">LIVE</span>,
+        ? <Badge variant="info">TEST</Badge>
+        : <Badge variant="success">LIVE</Badge>,
     },
     {
       key: "stripe_session_id",
       header: "Stripe",
+      nowrap: true,
       render: (row) => (
         <span className="u-display-inline-flex u-gap-6px u-align-items-center">
           <span className="text-mono-sm u-font-size-var-text-xs">{row.stripe_session_id.slice(0, 18)}…</span>
@@ -341,6 +350,7 @@ export default function PaymentsPanel() {
     {
       key: "id",
       header: "Verify",
+      nowrap: true,
       render: (row) => row.status === "pending" ? (
         <button
           className="btn btn-sm btn-secondary u-font-size-var-text-xs"
@@ -373,109 +383,118 @@ export default function PaymentsPanel() {
 
   return (
     <div className="stack u-gap-var-space-5">
-      <section className="filter-bar" aria-label="Payment filters">
-        <div className="filter-bar__primary">
-          <label className="form-label u-margin-0" htmlFor="payments-agency">Agency</label>
-          <select
-            id="payments-agency"
-            className="input u-max-width-180px"
-            value={filters.agency_id}
-            onChange={(event) => updateFilter("agency_id", event.target.value)}
-          >
-            <option value="">All agencies</option>
-            {agencies.map((agency) => (
-              <option key={agency.id} value={agency.id}>{agencyLabel(agency)}</option>
-            ))}
-          </select>
-          <label className="form-label u-margin-0" htmlFor="payments-agent">Agent</label>
-          <select
-            id="payments-agent"
-            className="input u-max-width-180px"
-            value={filters.agent_id}
-            onChange={(event) => updateFilter("agent_id", event.target.value)}
-          >
-            <option value="">All agents</option>
-            {agents.map((agent) => (
-              <option key={agent.id} value={agent.id}>{agentLabel(agent)}</option>
-            ))}
-          </select>
-          <select
-            className="input u-max-width-180px"
-            aria-label="Payment status"
-            value={filters.status}
-            onChange={(event) => updateFilter("status", event.target.value)}
-          >
-            <option value="">All statuses</option>
-            <option value="pending">Pending</option>
-            <option value="completed">Completed</option>
-            <option value="failed">Failed</option>
-            <option value="refunded">Refunded</option>
-          </select>
-          <input
-            className="input u-max-width-180px"
-            type="date"
-            aria-label="Payments from"
-            value={filters.from}
-            onChange={(event) => updateFilter("from", event.target.value)}
-          />
-          <input
-            className="input u-max-width-180px"
-            type="date"
-            aria-label="Payments to"
-            value={filters.to}
-            onChange={(event) => updateFilter("to", event.target.value)}
-          />
-          <input
-            className="input u-min-width-220px"
-            type="search"
-            aria-label="Search payments"
-            placeholder="Search payments…"
-            value={filters.q}
-            onChange={(event) => updateFilter("q", event.target.value)}
-          />
-        </div>
-        <div className="filter-bar__group">
-          {hasFilters ? (
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => {
-                setFilters({ ...EMPTY_FILTERS, mode: filters.mode });
-                setPage(1);
-              }}
+      <div role="region" aria-label="Payment filters">
+        <FilterBar
+          meta="up to 5,000 rows"
+          actions={
+            <>
+              {hasFilters ? (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    setFilters({ ...EMPTY_FILTERS, mode: filters.mode });
+                    setPage(1);
+                  }}
+                >
+                  Clear
+                </button>
+              ) : null}
+              <a className="btn btn-secondary btn-sm" href={buildPaymentsExportUrl(filters, "csv")}>CSV</a>
+              <a className="btn btn-secondary btn-sm" href={buildPaymentsExportUrl(filters, "xlsx")}>XLSX</a>
+            </>
+          }
+        >
+          <div className="filter-bar__primary">
+            <label className="form-label u-margin-0" htmlFor="payments-agency">Agency</label>
+            <select
+              id="payments-agency"
+              className="input u-max-width-180px"
+              value={filters.agency_id}
+              onChange={(event) => updateFilter("agency_id", event.target.value)}
             >
-              Clear
-            </button>
-          ) : null}
-          <a className="btn btn-secondary btn-sm" href={buildPaymentsExportUrl(filters, "csv")}>CSV</a>
-          <a className="btn btn-secondary btn-sm" href={buildPaymentsExportUrl(filters, "xlsx")}>XLSX</a>
-          <span className="filter-bar__meta">up to 5,000 rows</span>
-        </div>
+              <option value="">All agencies</option>
+              {agencies.map((agency) => (
+                <option key={agency.id} value={agency.id}>{agencyLabel(agency)}</option>
+              ))}
+            </select>
+            <label className="form-label u-margin-0" htmlFor="payments-agent">Agent</label>
+            <select
+              id="payments-agent"
+              className="input u-max-width-180px"
+              value={filters.agent_id}
+              onChange={(event) => updateFilter("agent_id", event.target.value)}
+            >
+              <option value="">All agents</option>
+              {agents.map((agent) => (
+                <option key={agent.id} value={agent.id}>{agentLabel(agent)}</option>
+              ))}
+            </select>
+            <select
+              className="input u-max-width-180px"
+              aria-label="Payment status"
+              value={filters.status}
+              onChange={(event) => updateFilter("status", event.target.value)}
+            >
+              <option value="">All statuses</option>
+              <option value="pending">Pending</option>
+              <option value="completed">Completed</option>
+              <option value="failed">Failed</option>
+              <option value="refunded">Refunded</option>
+            </select>
+            <input
+              className="input u-max-width-180px"
+              type="date"
+              aria-label="Payments from"
+              value={filters.from}
+              onChange={(event) => updateFilter("from", event.target.value)}
+            />
+            <input
+              className="input u-max-width-180px"
+              type="date"
+              aria-label="Payments to"
+              value={filters.to}
+              onChange={(event) => updateFilter("to", event.target.value)}
+            />
+            <input
+              className="input u-min-width-220px"
+              type="search"
+              aria-label="Search payments"
+              placeholder="Search payments…"
+              value={filters.q}
+              onChange={(event) => updateFilter("q", event.target.value)}
+            />
+          </div>
+        </FilterBar>
+      </div>
+
+      <section className="grid-3" aria-label="Payment totals">
+        <StatCard
+          label="Collected (net credit) · Live"
+          value={formatCents(totalNet)}
+          sub={`${completedCount} completed live payments`}
+          accent="purple"
+        />
+        <StatCard
+          label="Processing fees (3%) · Live"
+          value={formatCents(totalFees)}
+          sub="Passed through to payers"
+          accent="amber"
+        />
+        <StatCard
+          label="Pending"
+          value={pending.length}
+          sub={pending.length ? "Verify rows below" : "Nothing awaiting"}
+          accent="blue"
+        />
       </section>
 
-      <section className="cc-metrics cc-metrics--5" aria-label="Payment totals">
-        <article className="cc-metric">
-          <span className="cc-metric__label">Collected (net credit) · Live</span>
-          <span className="cc-metric__value">{formatCents(totalNet)}</span>
-          <span className="cc-metric__foot">{completedCount} completed live payments</span>
-        </article>
-        <article className="cc-metric">
-          <span className="cc-metric__label">Processing fees (3%) · Live</span>
-          <span className="cc-metric__value">{formatCents(totalFees)}</span>
-          <span className="cc-metric__foot">Passed through to payers</span>
-        </article>
-        <article className="cc-metric">
-          <span className="cc-metric__label">Pending</span>
-          <span className="cc-metric__value">{pending.length}</span>
-          <span className="cc-metric__foot">{pending.length ? "Verify rows below" : "Nothing awaiting"}</span>
-        </article>
-      </section>
-
-      <section className="card card--spacious u-padding-18px" aria-labelledby="recover-payment-title">
-        <h2 id="recover-payment-title" className="settings-card-title u-font-size-var-text-sm">Recover a missing payment</h2>
-        <p className="settings-card-sub">
-          Paste a Stripe Checkout session id (starts with <span className="text-mono-sm">cs_</span>) — paid sessions are verified with Stripe and credited immediately.
-        </p>
+      <section className="card" aria-label="Recover a missing payment">
+        <SectionHeader
+          as="h3"
+          title="Recover a missing payment"
+          description="Paste a Stripe Checkout session id (starts with cs_) — paid sessions are verified with Stripe and credited immediately."
+        />
         <form onSubmit={reconcileMissing} className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-3 u-flex-wrap-wrap">
           <input
             className="input u-flex-1 u-min-width-220px u-font-family-var-mono u-font-size-var-text-xs"
@@ -490,58 +509,70 @@ export default function PaymentsPanel() {
         </form>
       </section>
 
-      <section className="card card--spacious u-padding-18px" aria-labelledby="payment-history-title">
-        <div className="u-display-flex u-align-items-center u-justify-content-space-between u-gap-var-space-3 u-flex-wrap-wrap">
-          <div>
-            <h2 id="payment-history-title" className="settings-card-title u-font-size-var-text-sm">Payment history</h2>
-            <p className="settings-card-sub">Live is the default. Test-mode payments never mix into the live totals above.</p>
-          </div>
-          <div className="filter-bar__segment" role="group" aria-label="Stripe mode filter">
-            {(["live", "test", "all"] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                className={`btn btn-sm${filters.mode === mode ? " btn-primary" : ""}`}
-                aria-pressed={filters.mode === mode}
-                onClick={() => updateFilter("mode", mode)}
-                title={mode === "live" ? "Real charges only" : mode === "test" ? "Stripe test-mode payments" : "Everything"}
-              >
-                {mode === "live" ? "● Live" : mode === "test" ? "◐ Test" : "All"}
-              </button>
-            ))}
-          </div>
-        </div>
+      <section className="card" aria-label="Payment history">
+        <SectionHeader
+          as="h3"
+          title="Payment history"
+          description="Live is the default. Test-mode payments never mix into the live totals above."
+          actions={
+            <div className="filter-bar__segment" role="group" aria-label="Stripe mode filter">
+              {(["live", "test", "all"] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  className={`btn btn-sm${filters.mode === mode ? " btn-primary" : ""}`}
+                  aria-pressed={filters.mode === mode}
+                  onClick={() => updateFilter("mode", mode)}
+                  title={mode === "live" ? "Real charges only" : mode === "test" ? "Stripe test-mode payments" : "Everything"}
+                >
+                  {mode === "live" ? "● Live" : mode === "test" ? "◐ Test" : "All"}
+                </button>
+              ))}
+            </div>
+          }
+        />
 
         {error ? (
-          <div className="empty-state" role="alert">
-            <p><strong>Payments could not be loaded</strong></p>
-            <p>{error}</p>
-            <button type="button" className="btn btn-secondary btn-sm u-margin-top-var-space-4" onClick={() => setReloadToken((token) => token + 1)}>
-              Retry
-            </button>
-          </div>
-        ) : loading ? (
-          <div className="stack u-gap-var-space-2 u-margin-top-var-space-3">
-            {Array.from({ length: 5 }).map((_, index) => <div key={index} className="skeleton skeleton-text" />)}
-          </div>
-        ) : rows.length === 0 ? (
-          <div className="empty-state">
-            <p><strong>{hasFilters ? "No payments match these filters" : "No payments yet"}</strong></p>
-            <p>{hasFilters ? "Clear the filters to see every payment." : "Top-ups will appear here after Stripe confirms them."}</p>
+          <div role="alert">
+            <EmptyState
+              compact
+              icon={<AlertTriangle size={22} aria-hidden />}
+              title="Payments could not be loaded"
+              message={error}
+              action={{ label: "Retry", onClick: () => setReloadToken((token) => token + 1) }}
+            />
           </div>
         ) : (
           <div className="u-overflow-x-auto u-margin-top-var-space-3">
             <DataTable
               columns={columns}
               data={rows}
-              emptyMessage="No payments yet — top-ups will appear here."
+              loading={loading}
+              emptyTitle={hasFilters ? "No payments match these filters" : "No payments yet"}
+              emptyIcon={<CreditCard size={22} aria-hidden />}
+              emptyMessage={
+                hasFilters
+                  ? "Clear the filters to see every payment."
+                  : "Top-ups will appear here after Stripe confirms them."
+              }
+              emptyAction={
+                hasFilters
+                  ? {
+                      label: "Clear filters",
+                      onClick: () => {
+                        setFilters({ ...EMPTY_FILTERS, mode: filters.mode });
+                        setPage(1);
+                      },
+                    }
+                  : undefined
+              }
               page={pagination.page}
               totalPages={pagination.totalPages}
               total={pagination.total}
               onPageChange={setPage}
               sortBy="created_at"
               order="desc"
-              onSort={() => {}}
+              ariaLabel="Payment history"
             />
           </div>
         )}

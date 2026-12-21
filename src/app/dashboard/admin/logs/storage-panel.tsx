@@ -2,6 +2,10 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import type { LogEvidenceTable, LogStorageStatus } from "@/server/services/log-maintenance";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import { AlertTriangle, HardDrive } from "lucide-react";
 
 /**
  * Phase E5 — the storage panel on the admin logs page.
@@ -35,7 +39,7 @@ export function formatStorageBytes(bytes: number): string {
 }
 
 interface StorageBadge {
-  className: string;
+  variant: BadgeVariant;
   label: string;
 }
 
@@ -48,20 +52,15 @@ function StorageSection({
 }) {
   return (
     <section
-      className="card card--spacious u-padding-18px u-margin-top-var-space-3"
-      aria-labelledby="logs-storage-title"
+      className="card u-margin-top-var-space-3"
+      aria-label="Evidence storage"
     >
-      <div className="u-display-flex u-align-items-center u-justify-content-space-between u-gap-var-space-3 u-flex-wrap-wrap">
-        <div>
-          <h2 id="logs-storage-title" className="settings-card-title u-font-size-var-text-sm">
-            Evidence storage
-          </h2>
-          <p className="settings-card-sub">
-            Size of the partitioned log tables and the configured storage guard.
-          </p>
-        </div>
-        {badge ? <span className={badge.className}>{badge.label}</span> : null}
-      </div>
+      <SectionHeader
+        as="h3"
+        title="Evidence storage"
+        description="Size of the partitioned log tables and the configured storage guard."
+        actions={badge ? <Badge variant={badge.variant}>{badge.label}</Badge> : undefined}
+      />
       {children}
     </section>
   );
@@ -70,13 +69,13 @@ function StorageSection({
 /** Pure view for a known storage status — exported for the UI test. */
 export function StorageStatusView({ status }: { status: LogStorageStatus }) {
   const badge: StorageBadge = !status.budget_configured
-    ? { className: "badge badge-warning", label: "Budget not configured" }
+    ? { variant: "warning", label: "Budget not configured" }
     : status.alert
       ? {
-          className: "badge badge-danger",
+          variant: "danger",
           label: `At or above ${status.threshold_percent}% of budget`,
         }
-      : { className: "badge badge-success", label: "Within budget" };
+      : { variant: "success", label: "Within budget" };
 
   return (
     <StorageSection badge={badge}>
@@ -117,18 +116,21 @@ export function StorageStatusView({ status }: { status: LogStorageStatus }) {
           </p>
         </div>
       ) : (
-        <div className="empty-state u-margin-top-var-space-3">
-          <p>
-            <strong>Storage budget not configured</strong>
-          </p>
-          <p>
+        <EmptyState
+          compact
+          className="u-margin-top-var-space-3"
+          icon={<HardDrive size={22} aria-hidden />}
+          title="Storage budget not configured"
+          message=""
+        >
+          <p className="u-font-size-var-text-sm">
             PostgreSQL does not expose the host&apos;s free disk space, so the{" "}
             {status.threshold_percent}% alert needs a configured denominator. Set{" "}
             <span className="text-mono-sm">logs.storage_budget_bytes</span> in{" "}
             <span className="text-mono-sm">app.system_settings</span> to enable the alert. No alert is
             emitted without a budget.
           </p>
-        </div>
+        </EmptyState>
       )}
 
       <p className="text-muted u-font-size-var-text-xs u-margin-top-var-space-2">
@@ -192,11 +194,13 @@ export default function StoragePanel() {
   if (error || !status) {
     return (
       <StorageSection>
-        <div className="empty-state u-margin-top-var-space-3" role="alert">
-          <p>
-            <strong>Storage status could not be loaded</strong>
-          </p>
-          <p>{error ?? "No storage status was returned."}</p>
+        <div role="alert">
+          <EmptyState
+            compact
+            icon={<AlertTriangle size={22} aria-hidden />}
+            title="Storage status could not be loaded"
+            message={error ?? "No storage status was returned."}
+          />
         </div>
       </StorageSection>
     );

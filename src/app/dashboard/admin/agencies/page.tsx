@@ -4,6 +4,11 @@ import { Suspense, useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { showToast } from "@/lib/use-toast";
+import { PageHeader } from "@/components/ui/page-header";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { Badge, statusVariant } from "@/components/ui/badge";
+import DataTable, { type Column } from "@/components/data-table";
+import { Building2 } from "lucide-react";
 
 interface Agency {
   id: string;
@@ -123,26 +128,88 @@ function AdminAgenciesInner() {
     return filtered.slice(start, start + PAGE_SIZE);
   }, [filtered, safePage]);
 
-  if (loading) return (
-    <div className="dashboard-page">
-      <div className="stack u-gap-var-space-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
-    </div>
-  );
+  const columns: Column<Agency>[] = [
+    {
+      key: "name",
+      header: "Name",
+      render: (a) => (
+        <Link href={`/dashboard/admin/agencies/${a.id}`} className="u-font-weight-600">
+          {a.name}
+        </Link>
+      ),
+    },
+    {
+      key: "code",
+      header: "Code",
+      nowrap: true,
+      render: (a) => <span className="text-mono-sm">{a.display_code ?? "—"}</span>,
+    },
+    {
+      key: "slug",
+      header: "Slug",
+      nowrap: true,
+      render: (a) => <span className="text-mono-sm">{a.slug}</span>,
+    },
+    {
+      key: "status",
+      header: "Status",
+      render: (a) => <Badge variant={statusVariant(a.status)}>{a.status}</Badge>,
+    },
+    {
+      key: "currency",
+      header: "Currency",
+      nowrap: true,
+      render: (a) => <span className="text-mono-sm">{a.currency}</span>,
+    },
+    {
+      key: "retention",
+      header: "Recording retention",
+      nowrap: true,
+      render: (a) => <span className="text-mono-sm">{a.recording_retention_days} days</span>,
+    },
+    {
+      key: "created",
+      header: "Created",
+      nowrap: true,
+      render: (a) => <span className="text-mono-sm">{new Date(a.created_at).toLocaleDateString()}</span>,
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      align: "right",
+      render: (a) => (
+        <button
+          className="btn btn-sm btn-danger"
+          disabled={deletingId === a.id}
+          onClick={(e) => handleDelete(e, a)}
+          aria-label={`Delete agency ${a.name}`}
+        >
+          {deletingId === a.id ? "Deleting…" : "Delete"}
+        </button>
+      ),
+    },
+  ];
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> ADMIN / AGENCIES</p>
-          <h1>Agency Oversight</h1>
-        </div>
-        <div className="search-bar">
-          <span className="text-mono-sm">{filtered.length} agencies{debouncedQ ? ` (filtered)` : ""}</span>
-          <Link href="/dashboard/admin/agencies/new" className="btn btn-primary u-font-size-var-text-xs">+ New Agency</Link>
-        </div>
-      </div>
-      <div className="filter-bar">
-        <select className="input u-max-width-180px" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+      <PageHeader
+        title="Agencies"
+        description="Every agency on the platform — open an agency to edit its settings, billing mode and members."
+        actions={
+          <>
+            <Badge variant="neutral">{filtered.length} agencies{debouncedQ ? " (filtered)" : ""}</Badge>
+            <Link href="/dashboard/admin/agencies/new" className="btn btn-primary btn-sm">+ New Agency</Link>
+          </>
+        }
+      />
+
+      <FilterBar meta={`${filtered.length} total`}>
+        <select
+          className="input u-max-width-180px"
+          aria-label="Filter by status"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+        >
           <option value="">All statuses</option>
           <option value="active">Active</option>
           <option value="pending">Pending</option>
@@ -165,67 +232,26 @@ function AdminAgenciesInner() {
             >×</button>
           )}
         </div>
-      </div>
-      {filtered.length === 0 ? (
-        <div className="empty-state"><p>{debouncedQ ? `No agencies match “${debouncedQ}”.` : "No agencies found."}</p></div>
-      ) : (
-        <>
-          <div className="data-table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Code</th>
-                <th>Slug</th>
-                <th>Status</th>
-                <th>Currency</th>
-                <th>Recording Retention</th>
-                <th>Created</th>
-                <th className="u-text-align-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {paged.map((a) => (
-                <tr
-                  key={a.id}
-                  onClick={() => router.push(`/dashboard/admin/agencies/${a.id}`)}
-                  title="View agency"
-                  className="u-cursor-pointer"
-                >
-                  <td><strong>{a.name}</strong></td>
-                  <td className="text-mono-sm u-white-space-nowrap">{a.display_code ?? "—"}</td>
-                  <td className="text-mono-sm">{a.slug}</td>
-                  <td><span className={`badge${a.status === "active" ? " badge-success" : a.status === "suspended" ? " badge-danger" : ""}`}>{a.status}</span></td>
-                  <td className="text-mono-sm">{a.currency}</td>
-                  <td className="text-mono-sm">{a.recording_retention_days} days</td>
-                  <td className="text-mono-sm">{new Date(a.created_at).toLocaleDateString()}</td>
-                  <td className="u-text-align-right u-white-space-nowrap">
-                    <button
-                      className="btn btn-sm btn-danger"
-                      disabled={deletingId === a.id}
-                      onClick={(e) => handleDelete(e, a)}
-                      aria-label={`Delete agency ${a.name}`}
-                    >
-                      {deletingId === a.id ? "Deleting…" : "Delete"}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
-          {totalPages > 1 && (
-            <div className="pagination u-margin-top-var-space-4">
-              <button className="pagination-item" disabled={safePage <= 1} onClick={() => handlePageChange(safePage - 1)}>&lsaquo;</button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                <button key={p} className={`pagination-item${p === safePage ? " active" : ""}`} onClick={() => handlePageChange(p)}>{p}</button>
-              ))}
-              <button className="pagination-item" disabled={safePage >= totalPages} onClick={() => handlePageChange(safePage + 1)}>&rsaquo;</button>
-            </div>
-          )}
-          <p className="text-mono-sm u-margin-top-var-space-3 u-text-align-center">{filtered.length} total{totalPages > 1 ? ` — page ${safePage}/${totalPages}` : ""}</p>
-        </>
-      )}
+      </FilterBar>
+
+      <DataTable
+        columns={columns}
+        data={paged}
+        loading={loading}
+        emptyTitle={debouncedQ ? "No matching agencies" : "No agencies yet"}
+        emptyIcon={<Building2 size={22} aria-hidden />}
+        emptyMessage={debouncedQ ? `No agencies match “${debouncedQ}”.` : "Create the first agency to get started."}
+        emptyAction={
+          debouncedQ
+            ? { label: "Clear search", onClick: () => setSearchInput("") }
+            : { label: "New Agency", href: "/dashboard/admin/agencies/new" }
+        }
+        page={safePage}
+        totalPages={totalPages}
+        total={filtered.length}
+        onPageChange={handlePageChange}
+        ariaLabel="Agencies"
+      />
     </div>
   );
 }

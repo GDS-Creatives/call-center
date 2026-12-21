@@ -3,12 +3,15 @@
 import { AGENT_360_EMPTY_STATES, type Agent360Filters } from "@/domain/agent-360";
 import Agent360ListPanel from "./agent-360-list-panel";
 import { formatTimestamp, groupAccessSessions, rowText } from "./agent-360-view";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import { ShieldCheck } from "lucide-react";
 
-function statusClass(status: unknown): string {
+function statusClass(status: unknown): BadgeVariant {
   const value = Number(status ?? 0);
-  if (value >= 500) return "badge badge-danger";
-  if (value >= 400) return "badge badge-warning";
-  return "badge badge-success";
+  if (value >= 500) return "danger";
+  if (value >= 400) return "warning";
+  return "success";
 }
 
 /**
@@ -35,7 +38,13 @@ export default function Agent360AccessLogsPanel({
     >
       {({ rows, pagination, setPage }) => {
         if (rows.length === 0) {
-          return <div className="empty-state"><p>{AGENT_360_EMPTY_STATES["access-logs"]}</p></div>;
+          return (
+            <EmptyState
+              compact
+              icon={<ShieldCheck size={22} aria-hidden />}
+              message={AGENT_360_EMPTY_STATES["access-logs"]}
+            />
+          );
         }
         const groups = groupAccessSessions(rows);
         return (
@@ -73,7 +82,7 @@ export default function Agent360AccessLogsPanel({
                           </span>
                         </td>
                         <td>
-                          <span className="badge badge-info">{rowText(row, "event") || "unknown"}</span>
+                          <Badge variant="info">{rowText(row, "event") || "unknown"}</Badge>
                         </td>
                         <td>
                           <span className="u-font-size-var-text-xs">
@@ -84,11 +93,11 @@ export default function Agent360AccessLogsPanel({
                           </span>
                         </td>
                         <td>
-                          <span className={statusClass(row.status)}>
+                          <Badge variant={statusClass(row.status)}>
                             {row.status === null || row.status === undefined ? "—" : String(row.status)}
                             {" · "}
                             {rowText(row, "duration_ms") || "0"} ms
-                          </span>
+                          </Badge>
                         </td>
                         <td>
                           <span className="text-mono-sm u-font-size-var-text-xs u-white-space-nowrap">

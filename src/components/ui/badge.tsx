@@ -117,6 +117,8 @@ const STATUS_TONES: Record<string, StatusTone> = {
   blocked: "danger",
   overdue: "danger",
   mismatch: "danger",
+  disputed: "danger",
+  disqualified: "danger",
   // informational / neutral progression
   new: "info",
   open: "info",
@@ -128,6 +130,10 @@ const STATUS_TONES: Record<string, StatusTone> = {
   connecting: "info",
   assigned: "info",
   queued: "info",
+  contacted: "info",
+  // lead / request progression
+  converted: "success",
+  lost: "warning",
   // explicitly inactive
   offline: "neutral",
   inactive: "neutral",

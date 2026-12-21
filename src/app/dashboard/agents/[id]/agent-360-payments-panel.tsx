@@ -4,6 +4,8 @@ import DataTable, { type Column } from "@/components/data-table";
 import { AGENT_360_EMPTY_STATES, type Agent360Filters } from "@/domain/agent-360";
 import Agent360ListPanel from "./agent-360-list-panel";
 import { formatMoney, formatTimestamp, rowText } from "./agent-360-view";
+import { Badge } from "@/components/ui/badge";
+import { Wallet } from "lucide-react";
 
 type Row = Record<string, unknown> & { id: string };
 
@@ -20,7 +22,7 @@ const columns: Column<Row>[] = [
   {
     key: "type",
     header: "Type",
-    render: (row) => <span className="badge badge-info">{rowText(row, "type") || "unknown"}</span>,
+    render: (row) => <Badge variant="info">{rowText(row, "type") || "unknown"}</Badge>,
   },
   {
     key: "amount_cents",
@@ -112,6 +114,7 @@ export default function Agent360PaymentsPanel({
           <DataTable
             columns={columns}
             data={rows as Row[]}
+            emptyIcon={<Wallet size={22} aria-hidden />}
             emptyMessage={AGENT_360_EMPTY_STATES.payments}
             page={pagination.page}
             totalPages={pagination.totalPages}

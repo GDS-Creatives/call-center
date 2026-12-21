@@ -17,6 +17,10 @@ import {
 import Agent360ExportButtons from "./agent-360-export-buttons";
 import AgentProfilePanel from "./agent-profile-panel";
 import { formatMoney, formatTimestamp } from "./agent-360-view";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import { AlertTriangle } from "lucide-react";
 
 interface OverviewSubject {
   id: string;
@@ -47,11 +51,11 @@ interface OverviewData {
   risk: RiskSignalResult[];
 }
 
-function approvalBadge(status: string): string {
-  if (status === "approved") return "badge badge-success";
-  if (status === "rejected") return "badge badge-danger";
-  if (status === "suspended") return "badge badge-warning";
-  return "badge";
+function approvalVariant(status: string): BadgeVariant {
+  if (status === "approved") return "success";
+  if (status === "rejected") return "danger";
+  if (status === "suspended") return "warning";
+  return "neutral";
 }
 
 /**
@@ -100,23 +104,22 @@ export default function Agent360Overview({ agentId }: { agentId: string }) {
 
   return (
     <>
-      <section className="card card--spacious u-padding-18px" aria-labelledby="agent-360-overview-title">
-        <div className="u-display-flex u-align-items-center u-justify-content-space-between u-gap-var-space-3 u-flex-wrap-wrap">
-          <div>
-            <h2 id="agent-360-overview-title" className="settings-card-title u-font-size-var-text-sm">
-              Agent overview
-            </h2>
-            <p className="settings-card-sub">
-              Identity, profile and a read-time answer to “is this account behaving unusually?”
-            </p>
-          </div>
-          <Agent360ExportButtons agentId={agentId} tab="overview" filters={EMPTY_AGENT360_FILTERS} />
-        </div>
+      <section className="card" aria-label="Agent overview">
+        <SectionHeader
+          as="h3"
+          title="Agent overview"
+          description="Identity, profile and a read-time answer to “is this account behaving unusually?”"
+          actions={<Agent360ExportButtons agentId={agentId} tab="overview" filters={EMPTY_AGENT360_FILTERS} />}
+        />
 
         {error ? (
-          <div className="empty-state" role="alert">
-            <p><strong>The overview could not be loaded</strong></p>
-            <p>{error}</p>
+          <div role="alert">
+            <EmptyState
+              compact
+              icon={<AlertTriangle size={22} aria-hidden />}
+              title="The overview could not be loaded"
+              message={error}
+            />
           </div>
         ) : loading && !data ? (
           <div className="u-display-flex u-flex-direction-column u-gap-var-space-2 u-margin-top-var-space-3" aria-busy="true">
@@ -144,13 +147,15 @@ export default function Agent360Overview({ agentId }: { agentId: string }) {
               </dd>
               <dt>Approval</dt>
               <dd>
-                <span className={approvalBadge(data.subject.approval_status)}>
+                <Badge variant={approvalVariant(data.subject.approval_status)}>
                   {data.subject.approval_status || "unknown"}
-                </span>
+                </Badge>
               </dd>
               <dt>Availability</dt>
               <dd>
-                <span className="badge">{data.subject.availability || "offline"}</span>
+                <Badge variant={data.subject.availability === "available" ? "success" : "neutral"}>
+                  {data.subject.availability || "offline"}
+                </Badge>
               </dd>
             </dl>
 

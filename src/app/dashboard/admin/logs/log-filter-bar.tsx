@@ -3,6 +3,7 @@
 import type { LogFilters, LogTab, LogTypeOption } from "@/domain/logs";
 import type { AgencyOption, AgentOption } from "../payments/directory-options";
 import { buildLogsExportUrl } from "./log-query";
+import { FilterBar } from "@/components/ui/filter-bar";
 
 interface LogFilterBarProps {
   tab: LogTab;
@@ -48,9 +49,23 @@ export default function LogFilterBar({
   );
 
   return (
-    <section className="filter-bar" aria-label="Log filters">
-      <div className="filter-bar__primary">
-        <label className="form-label u-margin-0" htmlFor="logs-agent">Agent</label>
+    <div role="region" aria-label="Log filters">
+      <FilterBar
+        meta="up to 5,000 rows"
+        actions={
+          <>
+            {hasFilters ? (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={onClear}>
+                Clear
+              </button>
+            ) : null}
+            <a className="btn btn-secondary btn-sm" href={buildLogsExportUrl(tab, filters, "csv")}>CSV</a>
+            <a className="btn btn-secondary btn-sm" href={buildLogsExportUrl(tab, filters, "xlsx")}>XLSX</a>
+          </>
+        }
+      >
+        <div className="filter-bar__primary">
+          <label className="form-label u-margin-0" htmlFor="logs-agent">Agent</label>
         <select
           id="logs-agent"
           className="input u-max-width-180px"
@@ -120,33 +135,23 @@ export default function LogFilterBar({
           ))}
         </select>
 
-        {tab === "payments" ? (
-          <>
-            <label className="form-label u-margin-0" htmlFor="logs-mode">Mode</label>
-            <select
-              id="logs-mode"
-              className="input u-max-width-180px"
-              value={filters.mode}
-              onChange={(event) => onChange("mode", event.target.value)}
-            >
-              <option value="">Live (default)</option>
-              <option value="test">Test only</option>
-              <option value="all">Live and test</option>
-            </select>
-          </>
-        ) : null}
-      </div>
-
-      <div className="filter-bar__group">
-        {hasFilters ? (
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onClear}>
-            Clear
-          </button>
-        ) : null}
-        <a className="btn btn-secondary btn-sm" href={buildLogsExportUrl(tab, filters, "csv")}>CSV</a>
-        <a className="btn btn-secondary btn-sm" href={buildLogsExportUrl(tab, filters, "xlsx")}>XLSX</a>
-        <span className="filter-bar__meta">up to 5,000 rows</span>
-      </div>
-    </section>
+          {tab === "payments" ? (
+            <>
+              <label className="form-label u-margin-0" htmlFor="logs-mode">Mode</label>
+              <select
+                id="logs-mode"
+                className="input u-max-width-180px"
+                value={filters.mode}
+                onChange={(event) => onChange("mode", event.target.value)}
+              >
+                <option value="">Live (default)</option>
+                <option value="test">Test only</option>
+                <option value="all">Live and test</option>
+              </select>
+            </>
+          ) : null}
+        </div>
+      </FilterBar>
+    </div>
   );
 }

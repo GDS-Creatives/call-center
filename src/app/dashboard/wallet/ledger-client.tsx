@@ -1,13 +1,19 @@
 "use client";
 
-import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect, Suspense, useMemo, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Receipt, Users } from "lucide-react";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
 import Modal from "@/components/modal";
 import { showToast } from "@/lib/use-toast";
 import { stripeFeeCents } from "@/lib/format";
+import EmptyState from "@/components/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { StatCard } from "@/components/ui/stat-card";
+import { FilterBar, FilterButton } from "@/components/ui/filter-bar";
+import { Badge, statusVariant, type BadgeVariant } from "@/components/ui/badge";
 import {
   formatCents,
   ledgerSummaryView,
@@ -32,10 +38,10 @@ const TYPE_LABELS: Record<string, string> = {
   disposition_payout: "Disposition Payout", transfer: "Transfer",
 };
 
-const TYPE_COLORS: Record<string, string> = {
-  top_up: "badge-success", reserve: "badge-warning", release: "badge-info",
-  charge: "badge-danger", refund: "badge-success", payout: "badge-success",
-  transfer: "badge-info",
+const TYPE_COLORS: Record<string, BadgeVariant> = {
+  top_up: "success", reserve: "warning", release: "info",
+  charge: "danger", refund: "success", payout: "success",
+  transfer: "info",
 };
 
 const PRESET_AMOUNTS = [2500, 5000, 10000, 25000, 50000];
@@ -311,47 +317,45 @@ function WalletInner() {
   }, [agents]);
 
   const entryColumns: Column<WalletEntry>[] = [
-    { key: "created_at", header: "Date", render: (e) => <span className="text-mono-sm u-font-size-var-text-xs u-white-space-nowrap">{new Date(e.created_at).toLocaleString()}</span> },
+    { key: "created_at", header: "Date", nowrap: true, render: (e) => <span className="text-mono-sm u-font-size-var-text-xs u-white-space-nowrap">{new Date(e.created_at).toLocaleString()}</span> },
     {
       key: "direction", header: "Direction",
       render: (e) => e.amount_cents > 0
-        ? <span className="cc-badge cc-badge--green">IN</span>
-        : <span className="cc-badge cc-badge--red">OUT</span>,
+        ? <Badge variant="success">IN</Badge>
+        : <Badge variant="danger">OUT</Badge>,
     },
-    { key: "type", header: "Type", render: (e) => <span className={`badge ${TYPE_COLORS[e.type] ?? ""}`}>{TYPE_LABELS[e.type] ?? e.type}</span> },
+    { key: "type", header: "Type", render: (e) => <Badge variant={TYPE_COLORS[e.type] ?? "neutral"}>{TYPE_LABELS[e.type] ?? e.type}</Badge> },
     {
       key: "agent_id", header: "Agent",
       render: (e) => <span className="text-mono-sm u-font-size-var-text-xs" title={e.agent_id ?? ""}>{e.agent_id ? (agentNameMap[e.agent_id] ?? e.agent_id.slice(0, 8)) : <span className="text-muted">Agency</span>}</span>,
     },
-    { key: "amount_cents", header: "Amount", render: (e) => <span className="text-mono-sm" style={{ color: e.amount_cents > 0 ? "var(--accent)" : "var(--orange)", fontWeight: 700, fontSize: 13 }}>{e.amount_cents > 0 ? "+" : "−"}{formatCents(Math.abs(e.amount_cents))}</span> },
-    { key: "call_id", header: "Call", render: (e) => <span className="text-mono-sm u-font-size-var-text-xs">{e.call_id?.slice(0, 8) ?? "—"}</span> },
-    { key: "provider_reference", header: "Reference", render: (e) => <span className="text-mono-sm u-font-size-var-text-xs">{e.provider_reference ? e.provider_reference.slice(0, 12) : "—"}</span> },
+    { key: "amount_cents", header: "Amount", nowrap: true, align: "right", render: (e) => <span className={`text-mono-sm u-font-weight-700 ${e.amount_cents > 0 ? "u-color-var-success" : "u-color-var-orange"}`}>{e.amount_cents > 0 ? "+" : "−"}{formatCents(Math.abs(e.amount_cents))}</span> },
+    { key: "call_id", header: "Call", nowrap: true, render: (e) => <span className="text-mono-sm u-font-size-var-text-xs">{e.call_id?.slice(0, 8) ?? "—"}</span> },
+    { key: "provider_reference", header: "Reference", nowrap: true, render: (e) => <span className="text-mono-sm u-font-size-var-text-xs">{e.provider_reference ? e.provider_reference.slice(0, 12) : "—"}</span> },
   ];
 
   const agentColumns: Column<AgentPerformance>[] = [
     { key: "name", header: "Agent", render: (a) => <div><span className="u-font-weight-500">{a.name}</span><span className="text-muted text-mono-sm u-display-block u-font-size-var-text-xs">{a.email ?? ""}</span></div> },
-    { key: "availability", header: "Status", render: (a) => <span className={`badge ${a.availability === "available" ? "badge-success" : a.availability === "busy" ? "badge-warning" : ""}`}>{a.availability}</span> },
-    { key: "balance_cents", header: "Earnings", render: (a) => <span className="text-mono-sm u-color-var-accent">{formatCents(a.balance_cents)}</span> },
-    { key: "call_count", header: "Calls", render: (a) => <span className="badge badge-info">{a.call_count}</span> },
-    { key: "connected_seconds_ms", header: "Talk Time", render: (a) => <span className="text-mono-sm">{formatDuration(a.connected_seconds_ms)}</span> },
+    { key: "availability", header: "Status", render: (a) => <Badge variant={statusVariant(a.availability)}>{a.availability}</Badge> },
+    { key: "balance_cents", header: "Earnings", nowrap: true, align: "right", render: (a) => <span className="text-mono-sm u-color-var-accent">{formatCents(a.balance_cents)}</span> },
+    { key: "call_count", header: "Calls", nowrap: true, render: (a) => <Badge variant="info">{a.call_count}</Badge> },
+    { key: "connected_seconds_ms", header: "Talk Time", nowrap: true, render: (a) => <span className="text-mono-sm">{formatDuration(a.connected_seconds_ms)}</span> },
     { key: "actions", header: "", render: (a) => <button className="btn btn-sm" onClick={() => { setTransferTarget(a); setTransferAmount(""); setTransferReason(""); }}>Transfer →</button> },
   ];
 
   const summary = ledgerSummaryView(summaryState);
+  const isFiltering = dirFilter !== "all" || typeFilter !== "all" || Boolean(debouncedQ.trim());
 
   return (
     <div className="dashboard-page">
-      <div className="filter-bar">
-        <div>
-          <p className="eyebrow u-margin-0"><i /> FINANCE / LEDGER</p>
-          <h1 className="u-margin-4px-0-0">Ledger</h1>
-          <p className="text-muted u-font-size-var-text-xs u-margin-4px-0-0 u-max-width-560px u-line-height-1-5">Central ledger for top-ups, charges and agent transfers — Plans/Fees set what to charge, Ledger shows the money movement and lets you fund agents.</p>
-        </div>
-        <div className="filter-bar__group u-margin-left-auto">
-          <input className="input u-min-width-220px" type="search" placeholder="Search entries…" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
-          <button className="btn btn-primary u-height-40px u-white-space-nowrap" onClick={() => setShowRecharge(true)}>+ Top Up</button>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Finance"
+        title="Ledger"
+        description="Central ledger for top-ups, charges and agent transfers — Plans/Fees set what to charge, Ledger shows the money movement and lets you fund agents."
+        actions={
+          <button className="btn btn-primary u-white-space-nowrap" onClick={() => setShowRecharge(true)}>+ Top Up</button>
+        }
+      />
       {loading ? (
         <div className="stack u-gap-var-space-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
       ) : (
@@ -385,107 +389,107 @@ function WalletInner() {
             </div>
           )}
 
-          <div className="card card--spacious">
-            <div className="card-header u-padding-0 u-border-0 u-margin-bottom-0">
-              <h2 className="u-margin-0 u-font-500-16px-var-serif">Transaction History</h2>
-              <span className="filter-bar__meta">
-                {verifying ? "Verifying payment with Stripe…" : dirFilter === "all" && typeFilter === "all" && !debouncedQ.trim()
-                  ? `${entries.length} of ${totalEntries} shown · page ${page}/${totalPages}`
-                  : `${visibleEntries.length} match filters`}
-              </span>
-            </div>
-            {/* Money movement at a glance (last 100 of N entries) */}
-            <div className="cc-metrics cc-metrics--5 u-margin-top-14px" aria-label="Ledger totals">
-              <article className="cc-metric">
-                <span className="cc-metric__label">Current Balance</span>
-                <span className="cc-metric__value">{formatCents(balance)}</span>
-                <span className="cc-metric__foot">USD · for top-up & transfers</span>
-              </article>
-              <article className="cc-metric">
-                <span className="cc-metric__label">Money In</span>
-                <span className="cc-metric__value u-color-var-accent">{summary.moneyIn}</span>
-                <span className="cc-metric__foot">Top-ups · payouts in</span>
-              </article>
-              <article className="cc-metric">
-                <span className="cc-metric__label">Money Out</span>
-                <span className="cc-metric__value u-color-var-orange">{summary.moneyOut}</span>
-                <span className="cc-metric__foot">Charges · transfers out</span>
-              </article>
-              <article className="cc-metric">
-                <span className="cc-metric__label">Net Movement</span>
-                <span className="cc-metric__value">{summary.net}</span>
-                <span className="cc-metric__foot">
-                  {summary.foot}
-                  {summaryState.status === "error" && (
-                    <button type="button" className="btn btn-ghost btn-sm u-margin-left-6px u-font-size-var-text-xs" onClick={() => void loadSummary({ showLoading: true })}>
-                      Retry
-                    </button>
-                  )}
-                </span>
-              </article>
-            </div>
-            {/* Direction + type filters (apply to the loaded page) */}
-            <div className="u-display-flex u-gap-var-space-2 u-align-items-center u-margin-top-14px u-flex-wrap-wrap">
-              <div style={{ display: "inline-flex", gap: 4, padding: 3, borderRadius: 9999, border: "1px solid var(--line)", background: UI_COLORS.value_8ufu0q }}>
-                {(["all", "in", "out"] as const).map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => setDirFilter(d)}
-                    style={{
-                      border: 0, cursor: "pointer", borderRadius: 9999, padding: "6px 14px", fontSize: 13, fontWeight: dirFilter === d ? 700 : 500,
-                      color: dirFilter === d ? UI_COLORS.value_oioz : "var(--muted)",
-                      background: dirFilter === d ? UI_COLORS.value_431zmf : "transparent",
-                    }}
-                  >
-                    {d === "all" ? "All" : d === "in" ? "Money In" : "Money Out"}
+          <section aria-label="Ledger totals">
+            <SectionHeader
+              title="Ledger totals"
+              description={verifying ? "Verifying payment with Stripe…" : summary.foot}
+              actions={
+                summaryState.status === "error" ? (
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => void loadSummary({ showLoading: true })}>
+                    Retry summary
                   </button>
-                ))}
-              </div>
-              <select className="input u-max-width-190px u-font-size-var-text-xs" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} aria-label="Filter by entry type">
-                {typeOptions.map((t) => <option key={t} value={t}>{t === "all" ? "All types" : (TYPE_LABELS[t] ?? t)}</option>)}
-              </select>
-              {(dirFilter !== "all" || typeFilter !== "all") && (
-                <button className="btn btn-ghost btn-sm u-font-size-var-text-xs" onClick={() => { setDirFilter("all"); setTypeFilter("all"); }}>Clear</button>
-              )}
-            </div>
-            {/* Filters apply to the loaded page: while any is active the table
-                shows the filtered rows as one page so counts never lie. */}
-            <div className="u-overflow-x-auto u-margin-top-var-space-3">
-            <DataTable
-              columns={entryColumns}
-              data={dirFilter === "all" && typeFilter === "all" && !debouncedQ.trim() ? entries : visibleEntries}
-              emptyMessage="No transactions match these filters."
-              page={dirFilter === "all" && typeFilter === "all" && !debouncedQ.trim() ? page : 1}
-              totalPages={dirFilter === "all" && typeFilter === "all" && !debouncedQ.trim() ? totalPages : 1}
-              total={dirFilter === "all" && typeFilter === "all" && !debouncedQ.trim() ? totalEntries : visibleEntries.length}
-              onPageChange={setPage}
-              sortBy="created_at"
-              order="desc"
-              onSort={() => {}}
+                ) : undefined
+              }
             />
+            <div className="grid-4 u-margin-top-var-space-3">
+              <StatCard label="Current Balance" value={formatCents(balance)} sub="USD · for top-up & transfers" accent="purple" />
+              <StatCard label="Money In" value={summary.moneyIn} sub="Top-ups · payouts in" accent="green" />
+              <StatCard label="Money Out" value={summary.moneyOut} sub="Charges · transfers out" accent="red" />
+              <StatCard label="Net Movement" value={summary.net} sub={summary.foot} accent="amber" />
             </div>
-          </div>
+          </section>
 
-          <div className="filter-bar">
-            <div>
-              <label className="form-label u-font-size-var-text-xs u-letter-spacing-0-08em u-margin-0">AGENT FUNDING</label>
-              <h2 className="u-font-500-16px-var-serif u-margin-4px-0-0">Agent Performance & Transfers</h2>
+          {/* Direction + type filters (apply to the loaded page) */}
+          <FilterBar
+            meta={
+              isFiltering
+                ? `${visibleEntries.length} match filters`
+                : `${entries.length} of ${totalEntries} shown · page ${page}/${totalPages}`
+            }
+            actions={
+              isFiltering ? (
+                <button className="btn btn-ghost btn-sm" onClick={() => { setDirFilter("all"); setTypeFilter("all"); setSearchInput(""); setDebouncedQ(""); }}>
+                  Clear filters
+                </button>
+              ) : undefined
+            }
+          >
+            <input className="input u-min-width-200px" type="search" aria-label="Search entries" placeholder="Search entries…" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+            <div className="filter-bar__group">
+              {(["all", "in", "out"] as const).map((d) => (
+                <FilterButton
+                  key={d}
+                  type="button"
+                  active={dirFilter === d}
+                  aria-pressed={dirFilter === d}
+                  onClick={() => setDirFilter(d)}
+                >
+                  {d === "all" ? "All" : d === "in" ? "Money In" : "Money Out"}
+                </FilterButton>
+              ))}
             </div>
-            <div className="filter-bar__primary u-justify-content-flex-end">
-              <input className="input u-min-width-220px u-max-width-300px" type="search" placeholder="Search agents…" value={agentSearch} onChange={(e) => setAgentSearch(e.target.value)} />
-            </div>
-            <span className="filter-bar__meta">{filteredAgents.length} agent(s){agentDebounced ? " (filtered)" : ""}</span>
-          </div>
+            <select className="select u-max-width-190px u-font-size-var-text-xs" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} aria-label="Filter by entry type">
+              {typeOptions.map((t) => <option key={t} value={t}>{t === "all" ? "All types" : (TYPE_LABELS[t] ?? t)}</option>)}
+            </select>
+          </FilterBar>
 
-          <div className="card card--spacious">
+          {/* Filters apply to the loaded page: while any is active the table
+              shows the filtered rows as one page so counts never lie. */}
+          <section className="card card--spacious" aria-label="Transaction history">
+            <SectionHeader title="Transaction history" description="Every top-up, charge and transfer on this ledger — newest first." />
+            <div className="u-overflow-x-auto u-margin-top-var-space-3">
+              <DataTable
+                columns={entryColumns}
+                data={isFiltering ? visibleEntries : entries}
+                emptyMessage="No transactions match these filters."
+                emptyTitle="No ledger entries"
+                emptyIcon={<Receipt size={22} strokeWidth={2} />}
+                emptyAction={isFiltering ? { label: "Clear filters", onClick: () => { setDirFilter("all"); setTypeFilter("all"); setSearchInput(""); setDebouncedQ(""); } } : undefined}
+                page={isFiltering ? 1 : page}
+                totalPages={isFiltering ? 1 : totalPages}
+                total={isFiltering ? visibleEntries.length : totalEntries}
+                onPageChange={setPage}
+                sortBy="created_at"
+                order="desc"
+                onSort={() => {}}
+              />
+            </div>
+          </section>
+
+          <SectionHeader
+            title="Agent performance & transfers"
+            description="Fund approved agents from the agency balance — internal ledger moves, no Stripe charge."
+          />
+          <FilterBar meta={`${filteredAgents.length} agent(s)${agentDebounced ? " (filtered)" : ""}`}>
+            <input className="input u-min-width-220px u-max-width-300px" type="search" aria-label="Search agents" placeholder="Search agents…" value={agentSearch} onChange={(e) => setAgentSearch(e.target.value)} />
+          </FilterBar>
+
+          <section className="card card--spacious" aria-label="Agents">
             {filteredAgents.length === 0 ? (
-              <div className="empty-state"><p>{agents.length === 0 ? "No agents found. Transfer balance to approved agents to keep them call-ready." : `No agents match "${agentDebounced}".`}</p></div>
+              <EmptyState
+                compact
+                icon={<Users size={22} strokeWidth={2} />}
+                title={agents.length === 0 ? "No agents yet" : "No matching agents"}
+                message={agents.length === 0 ? "No agents found. Transfer balance to approved agents to keep them call-ready." : `No agents match "${agentDebounced}".`}
+                action={agentDebounced ? { label: "Clear search", onClick: () => setAgentSearch("") } : undefined}
+              />
             ) : (
               <DataTable
                 columns={agentColumns}
                 data={paginatedAgents}
                 emptyMessage="No agents"
+                emptyTitle="No agents"
+                emptyIcon={<Users size={22} strokeWidth={2} />}
                 page={agentPage}
                 totalPages={agentTotalPages}
                 total={filteredAgents.length}
@@ -495,7 +499,7 @@ function WalletInner() {
                 onSort={() => {}}
               />
             )}
-          </div>
+          </section>
 
           {transferTarget && (
             <Modal label={`Transfer to ${transferTarget.name}`} onClose={() => setTransferTarget(null)}>

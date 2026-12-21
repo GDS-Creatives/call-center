@@ -20,6 +20,11 @@ import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
 import { useTelnyxWebRTC } from "@/lib/use-telnyx-webrtc";
 import { maskCallerNumber } from "../calls/caller-display";
+import { PhoneCall } from "lucide-react";
+import EmptyState from "@/components/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Badge } from "@/components/ui/badge";
 
 type Avail = "offline" | "available" | "busy" | "away";
 
@@ -798,33 +803,27 @@ function TakeCallsInner() {
 	return (
 		<div className='dashboard-page tc-page'>
 			{/* HERO */}
-			<section className='tc-hero' aria-labelledby='tc-title'>
-				<div className='tc-hero__main'>
-					<p className='eyebrow'>
-						<i aria-hidden /> AGENT / TAKE CALLS
-					</p>
-					<h1 id='tc-title'>Take Calls</h1>
-					<p className='tc-subtitle'>
-						Go online only when every check is green. Devices are verified on
-						this browser — refresh keeps your test.
-					</p>
+			<PageHeader
+				eyebrow="Agent / Take Calls"
+				title="Take Calls"
+				description="Go online only when every check is green. Devices are verified on this browser — refresh keeps your test."
+				actions={
 					<div className='tc-hero__meta' role='list'>
-						<span
-							className={`badge ${isApproved ? "badge-success" : "badge-warning"}`}
-							role='listitem'
+						<Badge
+							variant={isApproved ? "success" : "warning"}
 							title={`Approval: ${agentInfo?.approval_status ?? "unknown"}`}>
 							{isApproved
 								? "Approved"
 								: (agentInfo?.approval_status ?? (agentLoadError ? "Profile error" : "Pending approval"))}
-						</span>
-						<span
-							className="badge u-text-transform-uppercase u-letter-spacing-0-6px"
-							role='listitem'
+						</Badge>
+						<Badge
+							variant="neutral"
+							className="u-text-transform-uppercase u-letter-spacing-0-6px"
 							title={agentInfo?.endpoint_types?.join(", ") ?? "No endpoint"}>
 							{agentInfo?.endpoint_types?.length
 								? agentInfo.endpoint_types.join(" · ")
 								: "No endpoint"}
-						</span>
+						</Badge>
 						{hasPSTN && agentInfo?.forwarding_number && (
 							<span
 								className='text-mono-sm tc-hero__forwarding'
@@ -837,51 +836,52 @@ function TakeCallsInner() {
 							{calls.length} total calls
 						</span>
 						{hasWebRTC && (
-							<span
-								className={`badge ${webrtc.isReady ? "badge-success" : webrtc.error ? "badge-danger" : "badge-warning"}`}
-								style={{ fontSize: 13 }}
+							<Badge
+								variant={webrtc.isReady ? "success" : webrtc.error ? "danger" : "warning"}
 								title={webrtc.error ?? webrtcLabel}>
 								{webrtcLabel}
-							</span>
+							</Badge>
 						)}
 					</div>
+				}
+			/>
+
+			{/* AVAILABILITY + THE ONE PRIMARY ACTION (Go Online / Offline) */}
+			<section className='tc-hero__cta tc-cta-bar' aria-label='Availability and go online'>
+				<div className='tc-availability' aria-live='polite'>
+					<span
+						className='take-calls-dot'
+						style={{
+							background: STATUS_COLORS[availability],
+							boxShadow: isOnline ? UI_COLORS.value_49qqu4 : "none",
+						}}
+						aria-hidden
+					/>
+					<div className="u-flex-1 u-min-width-0">
+						<p className="take-calls-label u-margin-0">
+							Availability
+						</p>
+						<p
+							className='take-calls-value'
+							style={{
+								margin: "2px 0 0",
+								color: isOnline ? UI_COLORS.value_3acmyu : "var(--ink)",
+							}}>
+							{STATUS_LABELS[availability]}
+						</p>
+					</div>
+					{isOnline ? (
+						<Badge variant="success" dot className="u-flex-shrink-0">
+							RECEIVING
+						</Badge>
+					) : (
+						<Badge variant="neutral" className="u-flex-shrink-0">
+							{allReady ? "READY" : `${passCount}/${readyChecks.length} checks`}
+						</Badge>
+					)}
 				</div>
 
-				<div className='tc-hero__cta'>
-					<div className='tc-availability' aria-live='polite'>
-						<span
-							className='take-calls-dot'
-							style={{
-								background: STATUS_COLORS[availability],
-								boxShadow: isOnline ? UI_COLORS.value_49qqu4 : "none",
-							}}
-							aria-hidden
-						/>
-						<div className="u-flex-1 u-min-width-0">
-							<p className="take-calls-label u-margin-0">
-								Availability
-							</p>
-							<p
-								className='take-calls-value'
-								style={{
-									margin: "2px 0 0",
-									color: isOnline ? UI_COLORS.value_3acmyu : "var(--ink)",
-								}}>
-								{STATUS_LABELS[availability]}
-							</p>
-						</div>
-						{isOnline ? (
-							<span
-								className="badge badge-success u-font-size-var-text-xs u-flex-shrink-0">
-								RECEIVING
-							</span>
-						) : (
-							<span className="badge u-font-size-var-text-xs u-flex-shrink-0">
-								{allReady ? "READY" : `${passCount}/${readyChecks.length} checks`}
-							</span>
-						)}
-					</div>
-
+				<div className='tc-cta-actions'>
 					{agentId ? (
 						<>
 							<div
@@ -929,6 +929,7 @@ function TakeCallsInner() {
 							{creatingAgent ? "Creating…" : "Create Agent Profile"}
 						</button>
 					)}
+				</div>
 
 					{!isApproved && agentId && (
 						<div className='tc-callout tc-callout--warning' role='status'>
@@ -980,7 +981,6 @@ function TakeCallsInner() {
 							</span>
 						</div>
 					)}
-				</div>
 			</section>
 
 			{/* MIDDLE 2-col */}
@@ -990,27 +990,17 @@ function TakeCallsInner() {
 					{/* Live Campaigns — P1.2: agent selects which offers to receive */}
 					<section
 						className="card card--spacious tc-card u-max-height-400px u-overflow-y-scroll"
-						aria-labelledby='tc-campaigns-title'>
-						<div className='tc-card__head'>
-							<div>
-								<h2
-									id='tc-campaigns-title'
-									className="u-margin-0 u-font-600-16px-var-serif u-letter-spacing-0-03em">
-									Live Campaigns
-								</h2>
-								<p
-									className="text-muted u-margin-4px-0-0 u-font-size-var-text-xs u-line-height-1-5">
-									Select the offers you want calls from. You only ring for
-									campaigns marked live.
-								</p>
-							</div>
-							<span
-								className={`badge ${campaignsReady ? "badge-success" : "badge-warning"}`}
-								style={{ flexShrink: 0, fontSize: 13 }}>
-								{campaignsReady ? `${liveCount} live` : "Select one"}
-							</span>
-						</div>
-						<div className="u-margin-0-0-10px">
+						aria-label="Live Campaigns">
+						<SectionHeader
+							title="Live Campaigns"
+							description="Select the offers you want calls from. You only ring for campaigns marked live."
+							actions={
+								<Badge variant={campaignsReady ? "success" : "warning"} className="u-flex-shrink-0">
+									{campaignsReady ? `${liveCount} live` : "Select one"}
+								</Badge>
+							}
+						/>
+						<div className="u-margin-0-0-10px u-margin-top-var-space-3">
 							<input
 								className="input u-font-size-var-text-xs"
 								type='search'
@@ -1036,29 +1026,8 @@ function TakeCallsInner() {
 									return (
 										<div
 											key={c.id}
-											style={{
-												display: "flex",
-												alignItems: "center",
-												gap: 10,
-												padding: "10px 12px",
-												borderRadius: 10,
-												border: `1px solid ${live ? UI_COLORS.value_zhr5o8 : "var(--line)"}`,
-												background: live
-													? UI_COLORS.value_zhr76h
-													: UI_COLORS.value_8ufu1l,
-											}}>
-											<span
-												aria-hidden
-												style={{
-													width: 8,
-													height: 8,
-													borderRadius: 999,
-													background: live
-														? UI_COLORS.value_3acmyu
-														: "var(--muted)",
-													flexShrink: 0,
-												}}
-											/>
+											className={`tc-campaign-row${live ? " tc-campaign-row--live" : ""}`}>
+											<span aria-hidden className='tc-campaign-dot' />
 											<strong
 												className="u-font-size-var-text-xs u-flex-1 u-min-width-0 u-overflow-hidden u-text-overflow-ellipsis u-white-space-nowrap">
 												{c.name}
@@ -1067,8 +1036,7 @@ function TakeCallsInner() {
 												className={`btn btn-sm ${live ? "btn-secondary" : "btn-primary"}`}
 												disabled={busy}
 												onClick={() => toggleLiveCampaign(c.id, !live)}
-												aria-pressed={live}
-												style={{ fontSize: 13, whiteSpace: "nowrap" }}>
+												aria-pressed={live}>
 												{busy ? "…" : live ? "Live ✓" : "Go live"}
 											</button>
 										</div>
@@ -1081,34 +1049,16 @@ function TakeCallsInner() {
 					{/* Device Gate */}
 					<section
 						className='card card--spacious tc-card'
-						aria-labelledby='tc-device-title'>
-						<div className='tc-card__head'>
-							<div>
-								<h2
-									id='tc-device-title'
-									className="u-margin-0 u-font-600-16px-var-serif u-letter-spacing-0-03em">
-									Device Readiness
-								</h2>
-								<p
-									className="text-muted u-margin-4px-0-0 u-font-size-var-text-xs u-line-height-1-5">
-									Verify headset on this browser. We gate{" "}
-									<span
-										className="text-mono-sm u-font-size-var-text-xs u-color-var-ink">
-										Go Online
-									</span>{" "}
-									until mic & speaker are tested. Stored per device as{" "}
-									<span className="text-mono-sm u-font-size-var-text-xs">
-										cc-device-ready
-									</span>
-									.
-								</p>
-							</div>
-							<span
-								className={`badge ${deviceReady ? "badge-success" : "badge-warning"}`}
-								style={{ flexShrink: 0, fontSize: 13 }}>
-								{deviceReady ? "Verified" : "Action needed"}
-							</span>
-						</div>
+						aria-label='Device Readiness'>
+						<SectionHeader
+							title="Device Readiness"
+							description="Verify headset on this browser. We gate Go Online until mic & speaker are tested. Stored per device as cc-device-ready."
+							actions={
+								<Badge variant={deviceReady ? "success" : "warning"} className="u-flex-shrink-0">
+									{deviceReady ? "Verified" : "Action needed"}
+								</Badge>
+							}
+						/>
 
 						<DeviceTest
 							compact={false}
@@ -1283,36 +1233,16 @@ function TakeCallsInner() {
 					{/* Readiness Checklist (swapped with Snapshot: checklist lives right now) */}
 					<section
 						className='card card--spacious tc-card'
-						aria-labelledby='tc-checklist-title'>
-						<div className="tc-card__head u-margin-bottom-14px">
-							<div>
-								<h2
-									id='tc-checklist-title'
-									className="u-margin-0 u-font-600-16px-var-serif u-letter-spacing-0-03em">
-									Call Readiness Checklist
-								</h2>
-								<p
-									className="text-muted u-margin-4px-0-0 u-font-size-var-text-xs">
-									All green to receive calls. Mirrors routing gates.
-								</p>
-							</div>
-							<span
-								className='text-mono-sm'
-								style={{
-									fontSize: 13,
-									letterSpacing: 0.6,
-									textTransform: "uppercase",
-									color: allReady ? UI_COLORS.value_3acmyu : "var(--muted)",
-									border: `1px solid ${allReady ? UI_COLORS.value_zhr5o8 : "var(--line)"}`,
-									padding: "4px 8px",
-									borderRadius: 999,
-									background: allReady
-										? UI_COLORS.value_zhr6lt
-										: UI_COLORS.value_8ufu0q,
-								}}>
-								{passCount}/{readyChecks.length} PASS
-							</span>
-						</div>
+						aria-label='Call Readiness Checklist'>
+						<SectionHeader
+							title="Call Readiness Checklist"
+							description="All green to receive calls. Mirrors routing gates."
+							actions={
+								<Badge variant={allReady ? "success" : "neutral"}>
+									{passCount}/{readyChecks.length} PASS
+								</Badge>
+							}
+						/>
 
 						<div className='tc-checklist'>
 							<ChecklistRow
@@ -1605,101 +1535,60 @@ function TakeCallsInner() {
 			{/* Recent Calls: right column, under Licensed States */}
 			<section
 				className="card card--table tc-calls-card u-overflow-hidden"
-				aria-labelledby='tc-calls-title'>
-				<div className="card-header u-gap-var-space-4 u-align-items-center">
-					<div className="u-flex-1-1-160px u-min-width-0">
-						<h2
-							id='tc-calls-title'
-							className="u-margin-0 u-font-600-16px-var-serif u-letter-spacing-0-02em">
-							Recent Calls
-						</h2>
-						<p
-							className="text-muted u-margin-4px-0-0 u-font-size-var-text-xs">
-							Your last routed calls. Search by ID, hash, state or campaign.
-						</p>
-					</div>
-					<div
-						className="u-display-flex u-gap-10px u-align-items-center u-flex-wrap-wrap u-flex-1-1-280px u-justify-content-flex-end">
-						<div
-							className="u-position-relative u-flex-1-1-200px u-max-width-280px">
-							<input
-								className="input u-min-width-0 u-padding-left-36px"
-								type='search'
-								placeholder='Search calls…'
-								value={callSearch}
-								onChange={(e) => setCallSearch(e.target.value)}
-								aria-label='Search calls'
-							/>
-							<span
-								aria-hidden
-								className="u-position-absolute u-left-12px u-top-50 u-transform-translatey-50 u-color-var-muted u-font-size-var-text-xs">
-								⌕
-							</span>
-						</div>
-						<span
-							className='text-mono-sm'
-							style={{
-								whiteSpace: "nowrap",
-								fontSize: 13,
-								color: "var(--muted)",
-								border: "1px solid var(--line)",
-								padding: "6px 10px",
-								borderRadius: 999,
-								background: UI_COLORS.value_8ufu1l,
-							}}>
-							{filteredCalls.length} call(s){callDebounced ? " · filtered" : ""}
-							{filteredCalls.length > PAGE_SIZE
-								? ` · page ${callPage}/${callTotalPages}`
-								: ""}
-						</span>
-					</div>
+				aria-label="Recent Calls">
+				<div className="u-padding-16px-18px">
+					<SectionHeader
+						title="Recent Calls"
+						description="Your last routed calls. Search by ID, hash, state or campaign."
+						actions={
+							<>
+								<input
+									className="input u-min-width-180px u-max-width-240px"
+									type='search'
+									placeholder='Search calls…'
+									value={callSearch}
+									onChange={(e) => setCallSearch(e.target.value)}
+									aria-label='Search calls'
+								/>
+								<Badge variant="neutral">
+									{filteredCalls.length} call(s){callDebounced ? " · filtered" : ""}
+									{filteredCalls.length > PAGE_SIZE
+										? ` · page ${callPage}/${callTotalPages}`
+										: ""}
+								</Badge>
+							</>
+						}
+					/>
 				</div>
 
 				<div
 					className="data-table-wrap u-border-top-1px-solid-var-line">
 					{filteredCalls.length === 0 ? (
-						<div className="empty-state u-padding-36px-24px">
-							<div
-								style={{
-									width: 48,
-									height: 48,
-									borderRadius: 999,
-									display: "grid",
-									placeItems: "center",
-									background: UI_COLORS.value_qu3cnn,
-									border: UI_COLORS.value_r5ejkh,
-									color: "var(--acid)",
-									fontSize: 20,
-									marginBottom: 12,
-								}}
-								aria-hidden>
-								◯
-							</div>
-							<p
-								className="u-margin-0 u-font-600-14px-var-serif u-color-var-ink">
-								{calls.length === 0
+						<EmptyState
+							icon={<PhoneCall size={22} strokeWidth={2} />}
+							title={
+								calls.length === 0
 									? "No calls yet"
-									: `No calls match “${callDebounced}”`}
-							</p>
-							<p
-								className="u-margin-6px-0-0 u-font-size-var-text-xs u-max-width-420px u-line-height-1-6">
-								{calls.length === 0
+									: `No calls match “${callDebounced}”`
+							}
+							message={
+								calls.length === 0
 									? "Once you go online, inbound calls routed to you will appear here. Test devices and go online to start."
-									: "Try a different search or clear the filter to see all calls."}
-							</p>
-							{callDebounced && (
-								<button
-									className="btn btn-sm btn-ghost u-margin-top-var-space-3 u-font-size-var-text-xs"
-									onClick={() => setCallSearch("")}>
-									Clear search
-								</button>
-							)}
-						</div>
+									: "Try a different search or clear the filter to see all calls."
+							}
+							action={
+								callDebounced
+									? { label: "Clear search", onClick: () => setCallSearch("") }
+									: undefined
+							}
+						/>
 					) : (
 						<DataTable
 							columns={callColumns}
 							data={paginatedCalls}
 							emptyMessage='No calls'
+							emptyTitle='No calls'
+							emptyIcon={<PhoneCall size={22} strokeWidth={2} />}
 							page={callPage}
 							totalPages={callTotalPages}
 							total={filteredCalls.length}

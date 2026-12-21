@@ -1,11 +1,14 @@
 "use client";
 
-import { UI_COLORS } from "@/lib/ui-colors";
 import { Suspense, useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Megaphone } from "lucide-react";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
 import { showToast } from "@/lib/use-toast";
+import { PageHeader } from "@/components/ui/page-header";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 
 interface CampaignBrowse {
   id: string;
@@ -35,10 +38,10 @@ function formatCents(cents: number | null | undefined): string {
   return `$${(cents / 100).toFixed(2)}`;
 }
 
-const STATUS_BADGE: Record<string, string> = {
-  Assigned: "badge-success",
-  Open: "badge-info",
-  "Not assigned": "",
+const STATUS_BADGE: Record<string, BadgeVariant> = {
+  Assigned: "success",
+  Open: "info",
+  "Not assigned": "neutral",
 };
 
 function AgentCampaignsInner() {
@@ -223,18 +226,19 @@ function AgentCampaignsInner() {
       render: (c) => (
         <span className="text-mono-sm u-color-var-accent u-font-weight-600">
           {formatCents(c.effective_price_cents ?? c.price_cents)}
-          {c.has_bid_override && <span className="badge u-margin-left-6px u-font-size-var-text-xs">bid</span>}
+          {c.has_bid_override && <Badge variant="neutral" className="u-margin-left-6px">bid</Badge>}
         </span>
       ),
     },
     {
       key: "routing_strategy",
       header: "Routing",
-      render: (c) => <span className="badge u-text-transform-uppercase u-font-size-var-text-xs">{c.routing_strategy}</span>,
+      render: (c) => <Badge variant="neutral" className="u-text-transform-uppercase">{c.routing_strategy}</Badge>,
     },
     {
       key: "min_connected_seconds",
       header: "Min duration",
+      nowrap: true,
       render: (c) => <span className="text-mono-sm">{c.min_connected_seconds}s</span>,
     },
     {
@@ -243,7 +247,7 @@ function AgentCampaignsInner() {
       render: (c) => (
         <div className="u-display-flex u-gap-var-space-1 u-flex-wrap-wrap">
           {(c.allowed_endpoints ?? []).map((ep) => (
-            <span key={ep} className="badge u-font-size-var-text-xs u-text-transform-uppercase">{ep}</span>
+            <Badge key={ep} variant="neutral" className="u-text-transform-uppercase">{ep}</Badge>
           ))}
           {(c.allowed_endpoints ?? []).length === 0 && <span className="text-muted text-mono-sm u-font-size-var-text-xs">—</span>}
         </div>
@@ -255,14 +259,14 @@ function AgentCampaignsInner() {
       render: (c) => (
         <span className="text-mono-sm u-font-size-var-text-xs">
           {c.assigned_agency_count} ag · {c.assigned_agent_count} agents
-          {!c.has_assignments && <span className="badge badge-info u-margin-left-6px u-font-size-var-text-xs">open</span>}
+          {!c.has_assignments && <Badge variant="info" className="u-margin-left-6px">open</Badge>}
         </span>
       ),
     },
     {
       key: "assignment_status",
       header: "Your status",
-      render: (c) => <span className={`badge ${STATUS_BADGE[c.assignment_status] ?? ""}`} style={{ fontSize: 13 }}>{c.assignment_status}</span>,
+      render: (c) => <Badge variant={STATUS_BADGE[c.assignment_status] ?? "neutral"}>{c.assignment_status}</Badge>,
     },
     {
       key: "actions",
@@ -271,7 +275,7 @@ function AgentCampaignsInner() {
         const isAssigned = c.assignment_status === "Assigned";
         const isJoining = joiningId === c.id;
         if (isAssigned) {
-          return <span className="badge badge-success u-font-size-var-text-xs">Assigned ✓</span>;
+          return <Badge variant="success">Assigned ✓</Badge>;
         }
         return (
           <div className="u-display-flex u-gap-6px u-align-items-center">
@@ -297,29 +301,24 @@ function AgentCampaignsInner() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> OPERATIONS / CAMPAIGNS</p>
-          <h1>Browse Campaigns</h1>
-          <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0 u-max-width-560px u-line-height-1-5">
-            Discover active campaigns across your org. <span className="u-color-var-ink u-font-weight-600">Assigned</span> = you’re eligible for calls · <span className="u-color-var-ink">Open</span> = no restrictions · <span className="u-color-var-ink">Not assigned</span> = ask your admin to join.
-          </p>
-        </div>
-        <div className="search-bar u-min-width-260px">
-          <input
-            className="input u-min-width-220px"
-            type="search"
-            placeholder="Search campaigns..."
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-          />
-          <span className="text-mono-sm u-white-space-nowrap u-font-size-var-text-xs">{total} total</span>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Workspace"
+        title="Browse Campaigns"
+        description="Discover active campaigns across your org. Assigned = you're eligible for calls · Open = no restrictions · Not assigned = ask your admin to join."
+      />
 
-      <div className="filter-bar">
+      <FilterBar meta={`${total} found`}>
+        <input
+          className="input u-min-width-200px"
+          type="search"
+          aria-label="Search campaigns"
+          placeholder="Search campaigns..."
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+        />
         <select
           className="select u-max-width-160px"
+          aria-label="Filter by endpoint"
           value={endpointFilter}
           onChange={(e) => { setEndpointFilter(e.target.value); setPage(1); }}
         >
@@ -329,6 +328,7 @@ function AgentCampaignsInner() {
         </select>
         <select
           className="select u-max-width-180px"
+          aria-label="Filter by assignment status"
           value={assignmentFilter}
           onChange={(e) => { setAssignmentFilter(e.target.value); setPage(1); }}
         >
@@ -337,26 +337,28 @@ function AgentCampaignsInner() {
           <option value="Open">Open only</option>
           <option value="Not assigned">Not assigned</option>
         </select>
-        <span className="text-mono-sm u-margin-left-auto u-color-var-muted u-font-size-var-text-xs">
-          {endpointFilter || assignmentFilter ? "filtered" : "active campaigns"} · {total} found
-        </span>
+        <span className="subtle-meta">{endpointFilter || assignmentFilter ? "filtered" : "active campaigns"}</span>
+      </FilterBar>
+
+      <div className="cc-embedded-table">
+        <DataTable
+          columns={columns}
+          data={campaigns}
+          loading={loading}
+          emptyMessage="No active campaigns found. Try clearing filters or contact your admin."
+          emptyTitle="No active campaigns"
+          emptyIcon={<Megaphone size={22} strokeWidth={2} />}
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          onPageChange={setPage}
+          sortBy={sortBy}
+          order={order}
+          onSort={toggleSort}
+        />
       </div>
 
-      <DataTable
-        columns={columns}
-        data={campaigns}
-        loading={loading}
-        emptyMessage="No active campaigns found. Try clearing filters or contact your admin."
-        page={page}
-        totalPages={totalPages}
-        total={total}
-        onPageChange={setPage}
-        sortBy={sortBy}
-        order={order}
-        onSort={toggleSort}
-      />
-
-      <div className="card" style={{ marginTop: "var(--space-5)", padding: "14px 16px", border: "1px dashed var(--line)", background: UI_COLORS.value_ns06lq }}>
+      <div className="card u-padding-14px-16px u-border-1px-dashed-var-line">
         <p className="text-mono-sm u-font-size-var-text-xs u-margin-0 u-color-var-muted u-line-height-1-6">
           <span className="u-color-var-ink u-font-weight-600">How joining works:</span> Click <span className="u-color-var-ink">Join Campaign</span> / <span className="u-color-var-ink">Request Assignment</span> to add your agent directly to <span className="text-mono-sm">campaign_assignments</span> (idempotent). If your org requires admin approval, use <span className="u-color-var-ink">Interested</span> to save locally and notify your admin. Open campaigns route to everyone even without assignment.
         </p>

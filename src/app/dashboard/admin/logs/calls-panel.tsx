@@ -3,6 +3,7 @@
 import type { Column } from "@/components/data-table";
 import type { LogFilters } from "@/domain/logs";
 import LogTablePanel, { type LogTableRow } from "./log-table-panel";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 
 function text(row: LogTableRow, key: string): string {
   const value = row[key];
@@ -15,11 +16,11 @@ function dateLabel(value: unknown): string {
   return Number.isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleString();
 }
 
-function stateClass(state: string): string {
-  if (state === "ended" || state === "connected") return "badge badge-success";
-  if (state === "failed" || state === "disputed") return "badge badge-danger";
-  if (state === "missed" || state === "cancelled") return "badge badge-warning";
-  return "badge badge-info";
+function stateVariant(state: string): BadgeVariant {
+  if (state === "ended" || state === "connected") return "success";
+  if (state === "failed" || state === "disputed") return "danger";
+  if (state === "missed" || state === "cancelled") return "warning";
+  return "info";
 }
 
 const columns: Column<LogTableRow>[] = [
@@ -59,7 +60,7 @@ const columns: Column<LogTableRow>[] = [
     header: "State",
     render: (row) => {
       const state = text(row, "state");
-      return <span className={stateClass(state)}>{state || "unknown"}</span>;
+      return <Badge variant={stateVariant(state)}>{state || "unknown"}</Badge>;
     },
   },
   {

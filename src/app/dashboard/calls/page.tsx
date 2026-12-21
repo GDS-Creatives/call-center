@@ -3,11 +3,15 @@
 import { Suspense, useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Disc, Phone, Users } from "lucide-react";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
 import { showToast } from "@/lib/use-toast";
 import { Tabs, TabTrigger, TabContent } from "@/components/ui/tabs";
 import { FilterBar, FilterButton } from "@/components/ui/filter-bar";
+import { PageHeader } from "@/components/ui/page-header";
+import { Badge, statusVariant } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
 import { formatDuration } from "@/lib/format";
 import {
   buildQuery,
@@ -91,13 +95,6 @@ interface RecordingRow {
   agent_name?: string | null;
 }
 
-const STATE_COLORS: Record<string, string> = {
-  received: "", validating: "", routing: "",
-  ringing: "badge-warning", accepted: "badge-info", connecting: "badge-info",
-  connected: "badge-success", ended: "", failed: "badge-danger",
-  missed: "badge-warning", cancelled: "", disputed: "badge-danger",
-};
-
 const PAGE_SIZE = 10;
 
 function formatDurationSec(sec: number | null) {
@@ -110,11 +107,6 @@ function formatDurationSec(sec: number | null) {
 function formatPremium(cents: number | null) {
   if (cents === null || cents === undefined) return "\u2014";
   return `$${(cents / 100).toFixed(2)}`;
-}
-
-function statusBadge(s: string) {
-  const cls: Record<string, string> = { new: "", contacted: "badge-info", qualified: "badge-success", converted: "badge-success", lost: "badge-warning", disqualified: "badge-danger" };
-  return `badge ${cls[s] ?? ""}`;
 }
 
 /** Bytes for the <audio> element — `inline=1` serves `Content-Disposition: inline`. */
@@ -531,15 +523,15 @@ function CallsInner() {
   }, [recordings]);
 
   const callsColumns: Column<Call>[] = [
-    { key: "started_at", header: "Started", sortable: true, render: (c) => <span className="text-mono-sm">{c.started_at ? new Date(c.started_at).toLocaleString() : "\u2014"}</span> },
-    { key: "id", header: "Call ID", render: (c) => <Link href={`/dashboard/calls/${c.id}`} className="clickable" title={c.id}>{c.display_code ?? c.id.slice(0, 8)}</Link> },
-    { key: "state", header: "State", sortable: true, render: (c) => <span className={`badge ${STATE_COLORS[c.state] ?? ""}`}>{c.state}</span> },
+    { key: "started_at", header: "Started", sortable: true, nowrap: true, render: (c) => <span className="text-mono-sm">{c.started_at ? new Date(c.started_at).toLocaleString() : "\u2014"}</span> },
+    { key: "id", header: "Call ID", nowrap: true, render: (c) => <Link href={`/dashboard/calls/${c.id}`} className="clickable" title={c.id}>{c.display_code ?? c.id.slice(0, 8)}</Link> },
+    { key: "state", header: "State", sortable: true, render: (c) => <Badge variant={statusVariant(c.state)}>{c.state}</Badge> },
     { key: "from_hash", header: "Caller", render: (c) => c.caller_number ? (<span className="text-mono-sm u-font-weight-600">{c.caller_number}</span>) : (maskCallerNumber(c.caller_number_last4) ? (<span className="text-mono-sm text-muted" title="Caller ID is locked until the buffer crosses">{maskCallerNumber(c.caller_number_last4)}</span>) : (<span className="text-muted">Locked</span>)) },
-    { key: "caller_state", header: "Caller State", render: (c) => c.caller_state ? <span className="badge badge-info">{c.caller_state}</span> : <span className="text-muted">—</span> },
+    { key: "caller_state", header: "Caller State", render: (c) => c.caller_state ? <Badge variant="info">{c.caller_state}</Badge> : <span className="text-muted">—</span> },
     { key: "provider", header: "Provider", render: (c) => <span className="text-mono-sm">{c.provider}</span> },
     { key: "agent_id", header: "Agent", render: (c) => c.agent_id ? <span className="text-mono-sm" title={c.agent_id}>{agentMap[c.agent_id] ?? c.agent_id.slice(0, 8)}</span> : <span className="text-muted">—</span> },
     { key: "campaign_id", header: "Campaign", render: (c) => <span className="text-mono-sm" title={c.campaign_id}>{campaignMap[c.campaign_id] ?? c.campaign_id.slice(0, 8)}</span> },
-    { key: "connected_at", header: "Connected", render: (c) => <span className="text-mono-sm">{c.connected_at ? new Date(c.connected_at).toLocaleString() : "\u2014"}</span> },
+    { key: "connected_at", header: "Connected", nowrap: true, render: (c) => <span className="text-mono-sm">{c.connected_at ? new Date(c.connected_at).toLocaleString() : "\u2014"}</span> },
     {
       key: "recording",
       header: "Recording",
@@ -673,11 +665,11 @@ function CallsInner() {
     { key: "created_at", header: "Date", sortable: true, render: (l) => <time className="text-mono-sm">{new Date(l.created_at).toLocaleDateString()}</time> },
     { key: "email_hash", header: "Email", render: (l) => <Link href={`/dashboard/leads/${l.id}`} className="clickable">{l.email_hash?.slice(0, 16) ?? "\u2014"}</Link> },
     { key: "phone_hash", header: "Phone", render: (l) => <span className="text-mono-sm">{l.phone_hash?.slice(0, 12) ?? "\u2014"}</span> },
-    { key: "source", header: "Source", sortable: true, render: (l) => <span className="badge">{l.source ?? "direct"}</span> },
-    { key: "status", header: "Status", sortable: true, render: (l) => <span className={statusBadge(l.status)}>{l.status}</span> },
-    { key: "last_call_started_at", header: "Last Call", render: (l) => <span className="text-mono-sm">{l.last_call_started_at ? new Date(l.last_call_started_at).toLocaleDateString() : "\u2014"}</span> },
-    { key: "last_call_duration_seconds", header: "Duration", render: (l) => <span className="text-mono-sm">{formatDurationSec(l.last_call_duration_seconds)}</span> },
-    { key: "disposition_outcome", header: "Disposition", render: (l) => l.disposition_outcome ? <span className={statusBadge(l.disposition_outcome)}>{l.disposition_outcome}</span> : <span className="text-muted">—</span> },
+    { key: "source", header: "Source", sortable: true, render: (l) => <Badge variant="neutral">{l.source ?? "direct"}</Badge> },
+    { key: "status", header: "Status", sortable: true, render: (l) => <Badge variant={statusVariant(l.status)}>{l.status}</Badge> },
+    { key: "last_call_started_at", header: "Last Call", nowrap: true, render: (l) => <span className="text-mono-sm">{l.last_call_started_at ? new Date(l.last_call_started_at).toLocaleDateString() : "\u2014"}</span> },
+    { key: "last_call_duration_seconds", header: "Duration", nowrap: true, render: (l) => <span className="text-mono-sm">{formatDurationSec(l.last_call_duration_seconds)}</span> },
+    { key: "disposition_outcome", header: "Disposition", render: (l) => l.disposition_outcome ? <Badge variant={statusVariant(l.disposition_outcome)}>{l.disposition_outcome}</Badge> : <span className="text-muted">—</span> },
     { key: "annual_premium_cents", header: "Premium", render: (l) => <span className="text-mono-sm u-color-var-accent">{formatPremium(l.annual_premium_cents)}</span> },
     {
       key: "assigned_agent_id", header: "Assigned", className: "actions-cell",
@@ -849,7 +841,7 @@ function CallsInner() {
   const recordingsColumns: Column<RecordingRow>[] = [
     { key: "call_id", header: "Call", render: (r) => <Link href={`/dashboard/calls/${r.call_id}`} className="text-mono-sm clickable" title={r.call_id}>{r.call_display_code ?? r.call_id.slice(0, 8)}</Link> },
     { key: "agent_name", header: "Agent", render: (r) => <span className="text-mono-sm">{r.agent_name ?? "—"}</span> },
-    { key: "content_type", header: "Type", render: (r) => <span className="badge badge-info">{r.content_type}</span> },
+    { key: "content_type", header: "Type", render: (r) => <Badge variant="info">{r.content_type}</Badge> },
     { key: "duration_seconds", header: "Duration", render: (r) => <span className="text-mono-sm">{formatDuration(r.duration_seconds)}</span> },
     { key: "created_at", header: "Date", render: (r) => <span className="text-mono-sm">{new Date(r.created_at).toLocaleString()}</span> },
     {
@@ -869,20 +861,18 @@ function CallsInner() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> OPERATIONS / CALLS</p>
-          <h1>Calls</h1>
-          <p className="u-font-size-var-text-xs u-color-var-muted u-margin-top-var-space-1 u-max-width-720px">
-            All calls, leads and recordings in one place. Use the tabs to switch views.
-          </p>
-        </div>
-        <div className={styles.headerActions}>
-          <button className="btn btn-ghost btn-sm u-min-width-72px u-justify-content-center" onClick={() => handleExport("csv")} disabled={exporting !== null}>{exporting === "csv" ? "Exporting CSV..." : "Export CSV"}</button>
-          <button className="btn btn-ghost btn-sm u-min-width-72px u-justify-content-center" onClick={() => handleExport("xlsx")} disabled={exporting !== null}>{exporting === "xlsx" ? "Exporting Excel..." : "Export Excel"}</button>
-          <button className="btn btn-secondary btn-sm u-white-space-nowrap" onClick={simulateCall} disabled={simulating}>{simulating ? "Simulating..." : "Simulate Call"}</button>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Operations"
+        title="Calls"
+        description="All calls, leads and recordings in one place. Use the tabs to switch views."
+        actions={
+          <>
+            <button className="btn btn-ghost btn-sm u-min-width-72px u-justify-content-center" onClick={() => handleExport("csv")} disabled={exporting !== null}>{exporting === "csv" ? "Exporting CSV..." : "Export CSV"}</button>
+            <button className="btn btn-ghost btn-sm u-min-width-72px u-justify-content-center" onClick={() => handleExport("xlsx")} disabled={exporting !== null}>{exporting === "xlsx" ? "Exporting Excel..." : "Export Excel"}</button>
+            <button className="btn btn-secondary btn-sm u-white-space-nowrap" onClick={simulateCall} disabled={simulating}>{simulating ? "Simulating..." : "Simulate Call"}</button>
+          </>
+        }
+      />
 
       <Tabs
         value={activeTab}
@@ -901,11 +891,9 @@ function CallsInner() {
         <TabTrigger value="recordings">Recordings <span className={styles.tabCount}>{recordingsFiltered.length}</span></TabTrigger>
 
         <TabContent value="all">
-          <div className="search-bar">
-            <input className="input u-min-width-200px" type="search" aria-label="Search calls" placeholder="Search calls..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
-            <span className="text-mono-sm u-white-space-nowrap">{total} total</span>
-          </div>
           <FilterBar collapsible sheetTitle="Calls filters">
+            <input className="input u-min-width-200px" type="search" aria-label="Search calls" placeholder="Search calls..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+            <span className="filter-bar__meta">{total} total</span>
             <div className={styles.filterGrid}>
               <div className={`${styles.filterGroup} ${styles.dateGroup}`}>
                 <span className={styles.filterGroupLabel}>Date</span>
@@ -1169,6 +1157,9 @@ function CallsInner() {
                 data={calls}
                 loading={loading}
                 emptyMessage="No calls found. Try adjusting filters or simulate a test call."
+                emptyTitle="No calls found"
+                emptyIcon={<Phone size={22} strokeWidth={2} />}
+                emptyAction={{ label: "Simulate a test call", onClick: () => void simulateCall() }}
                 page={page}
                 totalPages={totalPages}
                 total={total}
@@ -1181,11 +1172,18 @@ function CallsInner() {
         </TabContent>
 
         <TabContent value="leads">
-          <div className="search-bar">
+          <FilterBar
+            collapsible
+            sheetTitle="Lead filters"
+            meta={`${leadsTotal} total`}
+            actions={
+              <>
+                <button className="btn btn-ghost btn-sm u-min-width-72px u-justify-content-center" onClick={() => handleLeadsExport("csv")} disabled={leadsExporting !== null}>{leadsExporting === "csv" ? "Exporting..." : "CSV"}</button>
+                <button className="btn btn-ghost btn-sm u-min-width-72px u-justify-content-center" onClick={() => handleLeadsExport("xlsx")} disabled={leadsExporting !== null}>{leadsExporting === "xlsx" ? "Exporting..." : "Excel"}</button>
+              </>
+            }
+          >
             <input className="input u-min-width-200px" type="search" aria-label="Search leads" placeholder="Search leads..." value={leadsSearchInput} onChange={(e) => setLeadsSearchInput(e.target.value)} />
-            <span className="text-mono-sm u-white-space-nowrap">{leadsTotal} total</span>
-          </div>
-          <div className="filter-bar">
             <select className="select u-max-width-160px" aria-label="Lead status" value={leadsStatusFilter} onChange={(e) => { setLeadsStatusFilter(e.target.value); setLeadsPage(1); }}>
               <option value="">All statuses</option>
               <option value="new">New</option>
@@ -1203,11 +1201,7 @@ function CallsInner() {
               <option value="">All agents</option>
               {leadsAgents.map((a) => <option key={a.id} value={a.id}>{leadsAgentMap[a.id] ?? a.membership_id?.slice(0, 8) ?? a.id.slice(0, 8)}</option>)}
             </select>
-            <div className="stack-h u-gap-var-space-2 u-margin-left-auto u-flex-wrap-wrap">
-              <button className="btn btn-ghost btn-sm u-min-width-72px u-justify-content-center" onClick={() => handleLeadsExport("csv")} disabled={leadsExporting !== null}>{leadsExporting === "csv" ? "Exporting..." : "CSV"}</button>
-              <button className="btn btn-ghost btn-sm u-min-width-72px u-justify-content-center" onClick={() => handleLeadsExport("xlsx")} disabled={leadsExporting !== null}>{leadsExporting === "xlsx" ? "Exporting..." : "Excel"}</button>
-            </div>
-          </div>
+          </FilterBar>
           {leadsDateProblem && (
             <p className={styles.dateRangeError} role="alert">
               {leadsDateProblem}
@@ -1218,6 +1212,8 @@ function CallsInner() {
               data={leads}
               loading={leadsLoading}
               emptyMessage="No leads found."
+              emptyTitle="No leads found"
+              emptyIcon={<Users size={22} strokeWidth={2} />}
               page={leadsPage}
               totalPages={leadsTotalPages}
               total={leadsTotal}
@@ -1232,17 +1228,26 @@ function CallsInner() {
         </TabContent>
 
         <TabContent value="recordings">
-          <div className={`search-bar ${styles.recordingSearch}`}>
+          <FilterBar
+            collapsible
+            sheetTitle="Recording filters"
+            meta={`${recordingsFiltered.length} total`}
+            actions={
+              <button className="btn btn-secondary btn-sm u-white-space-nowrap" onClick={syncFromRetreaver} disabled={recordingsSyncing} title="Pull Retreaver-hosted recordings for linked calls">
+                {recordingsSyncing ? "Syncing…" : "Sync from Retreaver"}
+              </button>
+            }
+          >
             <input className="input u-min-width-220px" type="search" aria-label="Search recordings" placeholder="Search by call or type..." value={recordingsSearchInput} onChange={(e) => setRecordingsSearchInput(e.target.value)} />
-            <button className="btn btn-secondary btn-sm u-white-space-nowrap" onClick={syncFromRetreaver} disabled={recordingsSyncing} title="Pull Retreaver-hosted recordings for linked calls">
-              {recordingsSyncing ? "Syncing…" : "Sync from Retreaver"}
-            </button>
-            <span className="text-mono-sm u-white-space-nowrap">{recordingsFiltered.length} total</span>
-          </div>
+          </FilterBar>
           {recordings.length === 0 ? (
-            <div className="card u-padding-var-space-5 u-text-align-center">
-              <p className="text-muted">No recordings found.</p>
-              <div className="u-font-size-var-text-xs u-color-var-muted u-margin-top-var-space-3 u-text-align-left u-max-width-640px u-margin-12px-auto-0">
+            <EmptyState
+              icon={<Disc size={22} strokeWidth={2} />}
+              title="No recordings found"
+              message="Recordings appear here once calls are recorded. Press Sync from Retreaver to pull hosted recordings."
+              action={{ label: recordingsSyncing ? "Syncing…" : "Sync from Retreaver", onClick: () => void syncFromRetreaver() }}
+            >
+              <div className="u-font-size-var-text-xs u-color-var-muted u-margin-top-var-space-3 u-text-align-left u-max-width-640px">
                 <strong>Checklist if recordings should exist:</strong>
                 <ol className="u-margin-top-6px u-padding-left-18px u-line-height-1-6">
                   <li>Admin &rarr; Campaigns &rarr; edit campaign &rarr; <code>Record calls: ON</code></li>
@@ -1251,9 +1256,15 @@ function CallsInner() {
                   <li><code>APP_BASE_URL</code> is your public ngrok URL so <code>recording.saved</code> reaches your server</li>
                 </ol>
               </div>
-            </div>
+            </EmptyState>
           ) : recordingsFiltered.length === 0 ? (
-            <div className="empty-state"><p>No recordings match &quot;{recordingsDebouncedQ}&quot;.</p></div>
+            <EmptyState
+              compact
+              icon={<Disc size={22} strokeWidth={2} />}
+              title="No recordings match"
+              message={`No recordings match “${recordingsDebouncedQ}”.`}
+              action={{ label: "Clear search", onClick: () => setRecordingsSearchInput("") }}
+            />
           ) : (
             <div className={styles.table}>
               <DataTable
@@ -1261,6 +1272,7 @@ function CallsInner() {
                   data={recordingsPaginated}
                   loading={recordingsLoading}
                   emptyMessage="No recordings"
+                  emptyTitle="No recordings"
                   page={recordingsPage}
                   totalPages={recordingsTotalPagesMemo}
                   total={recordingsFiltered.length}

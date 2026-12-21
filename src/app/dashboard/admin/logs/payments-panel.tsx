@@ -4,6 +4,7 @@ import type { Column } from "@/components/data-table";
 import { formatCents } from "@/lib/format";
 import type { LogFilters } from "@/domain/logs";
 import LogTablePanel, { type LogTableRow } from "./log-table-panel";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 
 function text(row: LogTableRow, key: string): string {
   const value = row[key];
@@ -16,11 +17,11 @@ function dateLabel(value: unknown): string {
   return Number.isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleString();
 }
 
-function statusClass(status: string): string {
-  if (status === "completed") return "badge badge-success";
-  if (status === "pending") return "badge badge-warning";
-  if (status === "failed" || status === "refunded") return "badge badge-danger";
-  return "badge badge-info";
+function statusVariant(status: string): BadgeVariant {
+  if (status === "completed") return "success";
+  if (status === "pending") return "warning";
+  if (status === "failed" || status === "refunded") return "danger";
+  return "info";
 }
 
 const columns: Column<LogTableRow>[] = [
@@ -60,7 +61,7 @@ const columns: Column<LogTableRow>[] = [
     header: "Status",
     render: (row) => {
       const status = text(row, "status");
-      return <span className={statusClass(status)}>{status || "unknown"}</span>;
+      return <Badge variant={statusVariant(status)}>{status || "unknown"}</Badge>;
     },
   },
   {

@@ -3,6 +3,7 @@
 import type { Column } from "@/components/data-table";
 import type { LogFilters } from "@/domain/logs";
 import LogTablePanel, { type LogTableRow } from "./log-table-panel";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 
 function text(row: LogTableRow, key: string): string {
   const value = row[key];
@@ -28,7 +29,7 @@ const columns: Column<LogTableRow>[] = [
   {
     key: "event",
     header: "Event",
-    render: (row) => <span className="badge badge-info">{text(row, "event")}</span>,
+    render: (row) => <Badge variant="info">{text(row, "event")}</Badge>,
   },
   {
     key: "actor",
@@ -69,15 +70,15 @@ const columns: Column<LogTableRow>[] = [
     header: "Result",
     render: (row) => {
       const status = Number(row.status ?? 0);
-      const className = status >= 500
-        ? "badge badge-danger"
+      const variant: BadgeVariant = status >= 500
+        ? "danger"
         : status >= 400
-          ? "badge badge-warning"
-          : "badge badge-success";
+          ? "warning"
+          : "success";
       return (
-        <span className={className}>
+        <Badge variant={variant}>
           {status || "—"} · {text(row, "duration_ms") || "0"} ms
-        </span>
+        </Badge>
       );
     },
   },

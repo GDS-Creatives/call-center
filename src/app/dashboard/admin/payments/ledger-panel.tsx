@@ -6,6 +6,11 @@ import type { Column } from "@/components/data-table";
 import { formatCents } from "@/lib/format";
 import { loadAgencyOptions, loadAgentOptions } from "./directory-options";
 import type { AgencyOption, AgentOption } from "./directory-options";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import { AlertTriangle, BookOpen } from "lucide-react";
 
 const PAGE_SIZE = 25;
 
@@ -210,8 +215,9 @@ export default function LedgerPanel() {
     {
       key: "created_at",
       header: "Date",
+      nowrap: true,
       render: (row) => (
-        <span className="text-mono-sm u-font-size-var-text-xs u-white-space-nowrap">
+        <span className="text-mono-sm u-font-size-var-text-xs">
           {new Date(row.created_at).toLocaleString()}
         </span>
       ),
@@ -224,7 +230,7 @@ export default function LedgerPanel() {
           <strong>{row.agent_name || row.agent_code || row.agent_id.slice(0, 8)}</strong>
           {row.agent_email ? <span className="text-muted u-display-block">{row.agent_email}</span> : null}
         </span>
-      ) : <span className="badge badge-info">Agency pot</span>,
+      ) : <Badge variant="info">Agency pot</Badge>,
     },
     {
       key: "agency_id",
@@ -238,36 +244,50 @@ export default function LedgerPanel() {
     {
       key: "type",
       header: "Type",
-      render: (row) => (
-        <span className={`badge ${row.type === "charge" ? "badge-danger" : row.type === "top_up" || row.type === "refund" || row.type === "release" ? "badge-success" : "badge-info"}`}>
-          {TYPE_LABELS[row.type] ?? row.type}
-        </span>
-      ),
+      nowrap: true,
+      render: (row) => {
+        const variant: BadgeVariant = row.type === "charge"
+          ? "danger"
+          : row.type === "top_up" || row.type === "refund" || row.type === "release"
+            ? "success"
+            : "info";
+        return (
+          <Badge variant={variant}>
+            {TYPE_LABELS[row.type] ?? row.type}
+          </Badge>
+        );
+      },
     },
     {
       key: "direction",
       header: "Direction",
+      nowrap: true,
       render: (row) => row.amount_cents < 0
-        ? <span className="badge badge-danger">OUT</span>
-        : <span className="badge badge-success">IN</span>,
+        ? <Badge variant="danger">OUT</Badge>
+        : <Badge variant="success">IN</Badge>,
     },
     {
       key: "amount_cents",
       header: "Amount",
+      nowrap: true,
+      align: "right",
       render: (row) => (
-        <strong className="text-mono-sm u-white-space-nowrap">{signedCents(row.amount_cents)}</strong>
+        <strong className="text-mono-sm">{signedCents(row.amount_cents)}</strong>
       ),
     },
     {
       key: "running_balance",
       header: "Balance After",
+      nowrap: true,
+      align: "right",
       render: (row) => (
-        <strong className="text-mono-sm u-white-space-nowrap">{formatCents(row.running_balance)}</strong>
+        <strong className="text-mono-sm">{formatCents(row.running_balance)}</strong>
       ),
     },
     {
       key: "call_id",
       header: "Call",
+      nowrap: true,
       render: (row) => (
         <span className="text-mono-sm u-font-size-var-text-xs">{row.call_id?.slice(0, 8) ?? "—"}</span>
       ),
@@ -275,6 +295,7 @@ export default function LedgerPanel() {
     {
       key: "provider_reference",
       header: "Reference",
+      nowrap: true,
       render: (row) => (
         <span className="text-mono-sm u-font-size-var-text-xs" title={row.provider_reference ?? ""}>
           {row.provider_reference ? row.provider_reference.slice(0, 16) : "—"}
@@ -284,6 +305,7 @@ export default function LedgerPanel() {
     {
       key: "id",
       header: "Entry ID",
+      nowrap: true,
       render: (row) => (
         <span className="text-mono-sm u-font-size-var-text-xs" title={row.id}>{row.id.slice(0, 8)}</span>
       ),
@@ -302,154 +324,159 @@ export default function LedgerPanel() {
 
   return (
     <div className="stack u-gap-var-space-5">
-      <section className="filter-bar" aria-label="Ledger filters">
-        <div className="filter-bar__primary">
-          <label className="form-label u-margin-0" htmlFor="ledger-agency">Agency pot</label>
-          <select
-            id="ledger-agency"
-            className="input u-max-width-180px"
-            value={filters.agency_id}
-            onChange={(event) => {
-              const agencyId = event.target.value;
-              setFilters((current) => ({
-                ...current,
-                agency_id: agencyId,
-                agent_id: agencyId ? "" : current.agent_id,
-              }));
-              setPage(1);
-            }}
-          >
-            <option value="">All pots</option>
-            {agencies.map((agency) => (
-              <option key={agency.id} value={agency.id}>{agencyLabel(agency)}</option>
-            ))}
-          </select>
-          <label className="form-label u-margin-0" htmlFor="ledger-agent">Agent pot</label>
-          <select
-            id="ledger-agent"
-            className="input u-max-width-180px"
-            value={filters.agent_id}
-            onChange={(event) => {
-              const agentId = event.target.value;
-              setFilters((current) => ({
-                ...current,
-                agent_id: agentId,
-                agency_id: agentId ? "" : current.agency_id,
-              }));
-              setPage(1);
-            }}
-          >
-            <option value="">All agents</option>
-            {agents.map((agent) => (
-              <option key={agent.id} value={agent.id}>{agentLabel(agent)}</option>
-            ))}
-          </select>
-          <select
-            className="input u-max-width-180px"
-            aria-label="Ledger type"
-            value={filters.type}
-            onChange={(event) => updateFilter("type", event.target.value)}
-          >
-            <option value="">All types</option>
-            {LEDGER_TYPES.map((type) => (
-              <option key={type} value={type}>{TYPE_LABELS[type]}</option>
-            ))}
-          </select>
-          <select
-            className="input u-max-width-180px"
-            aria-label="Ledger direction"
-            value={filters.direction}
-            onChange={(event) => updateFilter("direction", event.target.value)}
-          >
-            <option value="">In and out</option>
-            <option value="in">Money in</option>
-            <option value="out">Money out</option>
-          </select>
-          <input
-            className="input u-max-width-180px"
-            type="date"
-            aria-label="Ledger from"
-            value={filters.from}
-            onChange={(event) => updateFilter("from", event.target.value)}
-          />
-          <input
-            className="input u-max-width-180px"
-            type="date"
-            aria-label="Ledger to"
-            value={filters.to}
-            onChange={(event) => updateFilter("to", event.target.value)}
-          />
-          <input
-            className="input u-min-width-220px"
-            type="search"
-            aria-label="Search ledger"
-            placeholder="Search reference, agent, call…"
-            value={filters.q}
-            onChange={(event) => updateFilter("q", event.target.value)}
-          />
-        </div>
-        <div className="filter-bar__group">
-          {hasFilters ? (
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => {
-                setFilters(EMPTY_FILTERS);
+      <div role="region" aria-label="Ledger filters">
+        <FilterBar
+          meta="up to 5,000 rows"
+          actions={
+            <>
+              {hasFilters ? (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    setFilters(EMPTY_FILTERS);
+                    setPage(1);
+                  }}
+                >
+                  Clear
+                </button>
+              ) : null}
+              <a className="btn btn-secondary btn-sm" href={buildLedgerExportUrl(filters, "csv")}>CSV</a>
+              <a className="btn btn-secondary btn-sm" href={buildLedgerExportUrl(filters, "xlsx")}>XLSX</a>
+            </>
+          }
+        >
+          <div className="filter-bar__primary">
+            <label className="form-label u-margin-0" htmlFor="ledger-agency">Agency pot</label>
+            <select
+              id="ledger-agency"
+              className="input u-max-width-180px"
+              value={filters.agency_id}
+              onChange={(event) => {
+                const agencyId = event.target.value;
+                setFilters((current) => ({
+                  ...current,
+                  agency_id: agencyId,
+                  agent_id: agencyId ? "" : current.agent_id,
+                }));
                 setPage(1);
               }}
             >
-              Clear
-            </button>
-          ) : null}
-          <a className="btn btn-secondary btn-sm" href={buildLedgerExportUrl(filters, "csv")}>CSV</a>
-          <a className="btn btn-secondary btn-sm" href={buildLedgerExportUrl(filters, "xlsx")}>XLSX</a>
-          <span className="filter-bar__meta">up to 5,000 rows</span>
-        </div>
-      </section>
+              <option value="">All pots</option>
+              {agencies.map((agency) => (
+                <option key={agency.id} value={agency.id}>{agencyLabel(agency)}</option>
+              ))}
+            </select>
+            <label className="form-label u-margin-0" htmlFor="ledger-agent">Agent pot</label>
+            <select
+              id="ledger-agent"
+              className="input u-max-width-180px"
+              value={filters.agent_id}
+              onChange={(event) => {
+                const agentId = event.target.value;
+                setFilters((current) => ({
+                  ...current,
+                  agent_id: agentId,
+                  agency_id: agentId ? "" : current.agency_id,
+                }));
+                setPage(1);
+              }}
+            >
+              <option value="">All agents</option>
+              {agents.map((agent) => (
+                <option key={agent.id} value={agent.id}>{agentLabel(agent)}</option>
+              ))}
+            </select>
+            <select
+              className="input u-max-width-180px"
+              aria-label="Ledger type"
+              value={filters.type}
+              onChange={(event) => updateFilter("type", event.target.value)}
+            >
+              <option value="">All types</option>
+              {LEDGER_TYPES.map((type) => (
+                <option key={type} value={type}>{TYPE_LABELS[type]}</option>
+              ))}
+            </select>
+            <select
+              className="input u-max-width-180px"
+              aria-label="Ledger direction"
+              value={filters.direction}
+              onChange={(event) => updateFilter("direction", event.target.value)}
+            >
+              <option value="">In and out</option>
+              <option value="in">Money in</option>
+              <option value="out">Money out</option>
+            </select>
+            <input
+              className="input u-max-width-180px"
+              type="date"
+              aria-label="Ledger from"
+              value={filters.from}
+              onChange={(event) => updateFilter("from", event.target.value)}
+            />
+            <input
+              className="input u-max-width-180px"
+              type="date"
+              aria-label="Ledger to"
+              value={filters.to}
+              onChange={(event) => updateFilter("to", event.target.value)}
+            />
+            <input
+              className="input u-min-width-220px"
+              type="search"
+              aria-label="Search ledger"
+              placeholder="Search reference, agent, call…"
+              value={filters.q}
+              onChange={(event) => updateFilter("q", event.target.value)}
+            />
+          </div>
+        </FilterBar>
+      </div>
 
       <p className="text-muted u-font-size-var-text-xs u-margin-0">
         An agent&apos;s wallet is one pot keyed by the agent; the agency filter shows the agency&apos;s own pot.
       </p>
 
-      <section className="card card--spacious u-padding-18px" aria-labelledby="ledger-table-title">
-        <div className="u-display-flex u-align-items-center u-justify-content-space-between u-gap-var-space-3 u-flex-wrap-wrap">
-          <div>
-            <h2 id="ledger-table-title" className="settings-card-title u-font-size-var-text-sm">Platform ledger</h2>
-            <p className="settings-card-sub">Append-only entries. Balance After is the pot balance immediately after that row.</p>
-          </div>
-          <span className="filter-bar__meta">{loading ? "Loading…" : `${pagination.total} filtered entries`}</span>
-        </div>
+      <section className="card" aria-label="Platform ledger">
+        <SectionHeader
+          as="h3"
+          title="Platform ledger"
+          description="Append-only entries. Balance After is the pot balance immediately after that row."
+          actions={<span className="filter-bar__meta">{loading ? "Loading…" : `${pagination.total} filtered entries`}</span>}
+        />
 
         {error ? (
-          <div className="empty-state" role="alert">
-            <p><strong>The ledger could not be loaded</strong></p>
-            <p>{error}</p>
-            <button type="button" className="btn btn-secondary btn-sm u-margin-top-var-space-4" onClick={() => setReloadToken((token) => token + 1)}>
-              Retry
-            </button>
-          </div>
-        ) : loading ? (
-          <div className="stack u-gap-var-space-2 u-margin-top-var-space-3">
-            {Array.from({ length: 5 }).map((_, index) => <div key={index} className="skeleton skeleton-text" />)}
-          </div>
-        ) : rows.length === 0 ? (
-          <div className="empty-state">
-            <p><strong>{hasFilters ? "No ledger entries match these filters" : "No ledger entries yet"}</strong></p>
-            <p>{hasFilters ? "Clear the filters to see the full ledger." : "Top-ups, charges and transfers will appear here as money moves."}</p>
+          <div role="alert">
+            <EmptyState
+              compact
+              icon={<AlertTriangle size={22} aria-hidden />}
+              title="The ledger could not be loaded"
+              message={error}
+              action={{ label: "Retry", onClick: () => setReloadToken((token) => token + 1) }}
+            />
           </div>
         ) : (
           <div className="u-overflow-x-auto u-margin-top-var-space-3">
             <DataTable
               columns={columns}
               data={rows}
-              emptyMessage="No ledger entries yet — money movements will appear here."
+              loading={loading}
+              emptyTitle={hasFilters ? "No ledger entries match these filters" : "No ledger entries yet"}
+              emptyIcon={<BookOpen size={22} aria-hidden />}
+              emptyMessage={
+                hasFilters
+                  ? "Clear the filters to see the full ledger."
+                  : "Top-ups, charges and transfers will appear here as money moves."
+              }
+              emptyAction={hasFilters ? { label: "Clear filters", onClick: () => { setFilters(EMPTY_FILTERS); setPage(1); } } : undefined}
               page={pagination.page}
               totalPages={pagination.totalPages}
               total={pagination.total}
               onPageChange={setPage}
               sortBy="created_at"
               order="desc"
-              onSort={() => {}}
+              ariaLabel="Platform ledger"
             />
           </div>
         )}

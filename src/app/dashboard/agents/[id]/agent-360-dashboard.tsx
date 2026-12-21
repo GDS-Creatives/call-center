@@ -26,6 +26,7 @@ import {
   parseAgent360Tab,
   shouldMountAgent360Panel,
 } from "./agent-360-view";
+import { PageHeader } from "@/components/ui/page-header";
 
 function isListTab(tab: Agent360Tab): tab is "calls" | "payments" | "access-logs" | "webhooks" {
   return tab === "calls" || tab === "payments" || tab === "access-logs" || tab === "webhooks";
@@ -86,39 +87,35 @@ export default function Agent360Dashboard({ agentId }: { agentId: string }) {
   }
 
   return (
-    <div className="dashboard-page cc-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> ADMIN / AGENT 360</p>
-          <h1 className="u-margin-8px-0-0">Agent 360</h1>
-          <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0 u-max-width-640px">
-            What this agent did, where they did it, what it cost and what evidence exists — read from the canonical
-            evidence readers, with risk signals derived at read time and never stored.
-          </p>
-        </div>
-        <Link href="/dashboard/agents" className="btn btn-secondary">Back to agents</Link>
-      </div>
+    <div className="dashboard-page">
+      <PageHeader
+        eyebrow="Agent 360"
+        title="Agent 360"
+        description="What this agent did, where they did it, what it cost and what evidence exists — read from the canonical evidence readers, with risk signals derived at read time and never stored."
+        actions={<Link href="/dashboard/agents" className="btn btn-ghost btn-sm">Back to agents</Link>}
+        tabs={
+          <div className="tabs" role="tablist" aria-label="Agent 360 views">
+            {AGENT_360_TABS.map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                id={`${tab}-tab`}
+                aria-selected={activeTab === tab}
+                aria-controls={`${tab}-panel`}
+                tabIndex={activeTab === tab ? 0 : -1}
+                className={`tab-trigger${activeTab === tab ? " tab-trigger--active" : ""}`}
+                onClick={() => selectTab(tab)}
+                onKeyDown={(event) => moveTab(event, tab)}
+              >
+                {AGENT_360_TAB_LABELS[tab]}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
       <div className="cc-tabs">
-        <div className="tabs" role="tablist" aria-label="Agent 360 views">
-          {AGENT_360_TABS.map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              role="tab"
-              id={`${tab}-tab`}
-              aria-selected={activeTab === tab}
-              aria-controls={`${tab}-panel`}
-              tabIndex={activeTab === tab ? 0 : -1}
-              className={`tab-trigger${activeTab === tab ? " tab-trigger--active" : ""}`}
-              onClick={() => selectTab(tab)}
-              onKeyDown={(event) => moveTab(event, tab)}
-            >
-              {AGENT_360_TAB_LABELS[tab]}
-            </button>
-          ))}
-        </div>
-
         {isListTab(activeTab) ? (
           <div className="u-margin-top-var-space-3">
             <Agent360FilterBar

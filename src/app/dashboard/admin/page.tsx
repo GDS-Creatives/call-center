@@ -5,7 +5,12 @@ import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import { MiniDonut } from "@/components/dashboard-mini-charts";
-import Sparkline from "@/components/sparkline";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { StatCard } from "@/components/ui/stat-card";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import { PhoneCall, Megaphone } from "lucide-react";
 
 interface Summary {
   total_calls: number; total_revenue_cents: number;
@@ -15,13 +20,13 @@ interface CallRow { id: string; provider: string; state: string; from_hash: stri
 
 interface CampaignRow { id:string; name:string; price_cents:number|null; status:string; effective_price_cents?:number|null }
 
-function badgeForState(s:string){
-  const v=s.toLowerCase();
-  if(v==="connected"||v==="ended") return "cc-badge cc-badge--green";
-  if(v==="missed"||v==="no_answer") return "cc-badge cc-badge--pink";
-  if(v==="failed") return "cc-badge cc-badge--red";
-  if(v==="voicemail"||v==="busy") return "cc-badge cc-badge--purple";
-  return "cc-badge";
+function stateVariant(state: string): BadgeVariant {
+  const v = state.toLowerCase();
+  if (v === "connected" || v === "ended") return "success";
+  if (v === "failed") return "danger";
+  if (v === "missed" || v === "no_answer") return "warning";
+  if (v === "voicemail" || v === "busy") return "purple";
+  return "neutral";
 }
 
 export default function AdminPage() {
@@ -206,73 +211,78 @@ export default function AdminPage() {
 
   const hasRevenue = totalRev>0;
   const hasCalls = totalCalls>0;
+  const activeNow = campaigns.filter(c=>c.status==="active").length;
+  const pausedNow = campaigns.filter(c=>c.status==="paused").length;
 
-  if(loading) return <div className="dashboard-page cc-page"><div className="stack gap-3">{Array.from({length:6}).map((_,i)=><div key={i} className="skeleton skeleton-text height-80"/>)}</div></div>;
+  if(loading) return (
+    <div className="dashboard-page">
+      <div className="skeleton skeleton-text u-height-38px u-width-280px" />
+      <div className="grid-4">
+        {Array.from({length:4}).map((_,i)=><div key={i} className="skeleton u-height-96px u-border-radius-var-radius-card" />)}
+      </div>
+    </div>
+  );
 
   return (
-    <div className="cc-page">
-      {/* HERO */}
-      <header className="cc-hero">
-        <div>
-          {/* The rail already labels the role ("Admin Console"), so the page
-              eyebrow names the SECTION instead of repeating it. */}
-          <p className="eyebrow"><i/> OVERVIEW</p>
-          <h1>{greeting}, {userName}.</h1>
-          <p className="cc-hero__sub">Live queue, revenue health and team capacity — act in one click. Every metric updates in real time.</p>
-        </div>
-        <div className="cc-hero__right">
-          <span className="badge" style={{background:UI_COLORS.value_ns07ap, border:UI_COLORS.value_sdeugg, color:UI_COLORS.accentText, fontFamily:"var(--mono)", fontSize: 13, padding:"6px 10px", borderRadius:9999}}>{agentsTotal? `${onlinePct}% online` : "— online"} • {activeCamps} campaigns</span>
-          <Link href="/dashboard/campaigns/new" className="btn btn-primary btn-sm u-border-radius-var-radius-pill u-padding-8px-16px u-font-weight-700">+ New campaign</Link>
-        </div>
-      </header>
+    <div className="dashboard-page">
+      <PageHeader
+        eyebrow="Overview"
+        title={`${greeting}, ${userName}.`}
+        description="Live queue, revenue health and team capacity — act in one click. Every metric updates in real time."
+        actions={
+          <>
+            <Badge variant="info" dot>{agentsTotal ? `${onlinePct}% online` : "— online"} · {activeCamps} campaigns</Badge>
+            <Link href="/dashboard/campaigns/new" className="btn btn-primary btn-sm">+ New campaign</Link>
+          </>
+        }
+      />
 
       {/* METRICS 5 — animated sparklines */}
       <section className="cc-metrics cc-metrics--5" aria-label="Key metrics">
-        <article className="cc-metric">
-          <span className="cc-metric__label">Total Revenue {hasRevenue ? <span className="cc-metric__delta">↗ 18.4%</span> : null}</span>
-          <span className="cc-metric__value">{hasRevenue ? `$${totalRev.toLocaleString(undefined,{minimumFractionDigits:0, maximumFractionDigits:0})}` : "$0"}</span>
-          <div className="cc-metric__sparkline" aria-hidden>
-            <Sparkline data={[8,14,10,18,12,20,16]} width={200} height={28} accent="--acid" responsive animate />
-          </div>
-          <span className="cc-metric__foot">{totalLeads ? `${totalLeads} leads` : "0 leads"} • paid invoices</span>
-        </article>
-        <article className="cc-metric">
-          <span className="cc-metric__label">Total Calls {hasCalls ? <span className="cc-metric__delta">↗ 12.7%</span> : null}</span>
-          <span className="cc-metric__value">{hasCalls ? totalCalls.toLocaleString() : "0"}</span>
-          <div className="cc-metric__sparkline" aria-hidden>
-            <Sparkline data={[10,16,12,22,14,18,20]} width={200} height={28} accent="--cyan" responsive animate />
-          </div>
-          <span className="cc-metric__foot">{activeCamps} active campaigns</span>
-        </article>
-        <article className="cc-metric">
-          <span className="cc-metric__label">Leads Generated</span>
-          <span className="cc-metric__value">{totalLeads.toLocaleString()}</span>
-          <div className="cc-metric__sparkline" aria-hidden>
-            <Sparkline data={[12,10,16,14,18,12,20]} width={200} height={28} accent="--accent" responsive animate />
-          </div>
-          <span className="cc-metric__foot">In pipeline • 7d</span>
-        </article>
-        <article className="cc-metric">
-          <span className="cc-metric__label">Agents Online</span>
-          <span className="cc-metric__value">{agentsTotal? `${agentsOnline}/${agentsTotal}` : "0/0"} <span className="u-font-500-13px-var-sans u-color-var-muted">{agentsTotal? `${onlinePct}% online` : "—"}</span></span>
-          <div className="cc-metric__bar cc-metric__bar--green mt-1"><i style={{width:`${onlinePct}%`}}/></div>
-          <span className="cc-metric__foot">{agentsOnline} available • {Math.max(0, agentsTotal-agentsOnline)} offline</span>
-        </article>
-        <article className="cc-metric">
-          <span className="cc-metric__label">Active Campaigns</span>
-          <span className="cc-metric__value">{activeCamps} <span className="u-font-500-13px-var-sans u-color-var-muted">{campaigns.length ? `(${campaigns.filter(c=>c.status==="active").length} active)` : ""}</span></span>
-          <div className="cc-metric__bar cc-metric__bar--purple mt-1"><i style={{width:`${activeCamps ? Math.round(campaigns.filter(c=>c.status==="active").length/Math.max(1,activeCamps)*100) : 0}%`}}/></div>
-          <span className="cc-metric__foot">{campaigns.filter(c=>c.status==="active").length || 0} routing • {campaigns.filter(c=>c.status==="paused").length || 0} paused</span>
-        </article>
+        <StatCard
+          label="Total Revenue"
+          value={hasRevenue ? `$${totalRev.toLocaleString(undefined,{minimumFractionDigits:0, maximumFractionDigits:0})}` : "$0"}
+          sub={`${totalLeads ? `${totalLeads} leads` : "0 leads"} • paid invoices`}
+          sparkline={hasRevenue ? [8,14,10,18,12,20,16] : undefined}
+          accent="purple"
+        />
+        <StatCard
+          label="Total Calls"
+          value={hasCalls ? totalCalls.toLocaleString() : "0"}
+          sub={`${activeCamps} active campaigns`}
+          sparkline={hasCalls ? [10,16,12,22,14,18,20] : undefined}
+          accent="blue"
+        />
+        <StatCard
+          label="Leads Generated"
+          value={totalLeads.toLocaleString()}
+          sub="In pipeline • 7d"
+          sparkline={[12,10,16,14,18,12,20]}
+          accent="amber"
+        />
+        <StatCard
+          label="Agents Online"
+          value={agentsTotal ? `${agentsOnline}/${agentsTotal}` : "0/0"}
+          sub={`${agentsTotal ? `${onlinePct}% online` : "—"} • ${agentsOnline} available • ${Math.max(0, agentsTotal-agentsOnline)} offline`}
+          accent="green"
+        />
+        <StatCard
+          label="Active Campaigns"
+          value={activeCamps}
+          sub={`${activeNow} routing • ${pausedNow} paused`}
+          accent="purple"
+        />
       </section>
 
       {/* ROW 3: Call Activity | Live Operations | System Health */}
       <div className="cc-row cc-row--3">
         <section className="cc-card cc-card--spacious" aria-label="Call Activity">
-          <div className="cc-card__head">
-            <div><h2>Call Activity</h2><small>7-day grouped — total / connected / missed / failed</small></div>
-            <Link href="/dashboard/calls" className="cc-badge">View →</Link>
-          </div>
+          <SectionHeader
+            as="h3"
+            title="Call Activity"
+            description="7-day grouped — total / connected / missed / failed"
+            actions={<Link href="/dashboard/calls" className="btn btn-ghost btn-sm">View →</Link>}
+          />
           {callActivity && callActivity.length ? (
             <>
             <div className="cc-bars" role="img" aria-label="Call activity grouped bars">
@@ -303,23 +313,39 @@ export default function AdminPage() {
             </div>
             </>
           ) : (
-            <div className="empty-state" style={{padding:"32px 0", display:"grid", placeItems:"center", minHeight:140}}><p className="text-muted u-font-size-var-text-xs u-margin-0">No call activity in last 7 days</p></div>
+            <EmptyState
+              compact
+              icon={<PhoneCall size={22} aria-hidden />}
+              title="No call activity"
+              message="No call activity in the last 7 days — grouped bars appear as calls come in."
+              action={{ label: "Open calls", href: "/dashboard/calls" }}
+            />
           )}
         </section>
 
         <section className="cc-card cc-card--spacious" aria-label="Live Operations">
-          <div className="cc-card__head"><div><h2>Live Operations</h2><small>Real-time queue snapshot</small></div><span className="dot dot--live"><i/></span></div>
+          <SectionHeader
+            as="h3"
+            title="Live Operations"
+            description="Real-time queue snapshot"
+            actions={<span className="dot dot--live"><i/></span>}
+          />
           <div className="cc-live-grid">
             <div className="cc-live-tile"><span>Active Calls</span><strong>{activeCalls}</strong><small>Connected now</small></div>
             <div className="cc-live-tile"><span>Calls in Queue</span><strong>{queued}</strong><small>Waiting for agent</small></div>
             <div className="cc-live-tile"><span>Online</span><strong>{agentsTotal? `${agentsOnline}/${agentsTotal}` : "—"}</strong><small>{agentsTotal? `${onlinePct}% capacity` : "No agents"}</small></div>
             <div className="cc-live-tile"><span>Connect Rate</span><strong>{connectRate!==null ? `${connectRate}%` : "—"}</strong><small>Last 1h</small></div>
           </div>
-          <Link href="/dashboard/calls?state=ringing,connected" className="btn btn-ghost btn-sm u-margin-top-var-space-3 u-width-100 u-justify-content-center">Open live queue →</Link>
+          <Link href="/dashboard/calls?state=ringing,connected" className="btn btn-secondary btn-sm u-margin-top-var-space-3 u-width-100 u-justify-content-center">Open live queue →</Link>
         </section>
 
         <section className="cc-card cc-card--spacious" aria-label="System Health">
-          <div className="cc-card__head"><div><h2>System Health</h2><small>{health==="Healthy" ? "All systems nominal" : health}</small></div><span className={health==="Healthy" ? "cc-badge cc-badge--green" : "cc-badge"}>{health}</span></div>
+          <SectionHeader
+            as="h3"
+            title="System Health"
+            description={health==="Healthy" ? "All systems nominal" : health}
+            actions={<Badge variant={health==="Healthy" ? "success" : health==="Degraded" ? "danger" : "neutral"} dot>{health}</Badge>}
+          />
           <div className="cc-health-list">
             {[
               ["Routing Engine", health==="Healthy"?"Operational":"Checking..."],
@@ -328,7 +354,10 @@ export default function AdminPage() {
               ["Webhooks", health==="Healthy"?"Operational":"Checking..."],
               ["PBX Worker", health==="Healthy"?"Operational":"Checking..."],
             ].map(([label,status])=>(
-              <div key={label} className="cc-health-row"><span className="u-display-inline-flex u-align-items-center u-gap-var-space-2"><i className="dot"/><b>{label}</b></span><span className={status==="Operational" ? "cc-badge cc-badge--green" : "cc-badge"}>{status}</span></div>
+              <div key={label} className="cc-health-row">
+                <span className="u-display-inline-flex u-align-items-center u-gap-var-space-2"><i className="dot"/><b>{label}</b></span>
+                <Badge variant={status==="Operational" ? "success" : "neutral"}>{status}</Badge>
+              </div>
             ))}
           </div>
         </section>
@@ -337,7 +366,12 @@ export default function AdminPage() {
       {/* ROW: Needs Attention + Top Performing */}
       <div className="cc-row cc-row--2">
         <section className="cc-card cc-card--spacious" aria-label="Needs Attention">
-          <div className="cc-card__head"><div><h2>Needs Attention</h2><small>Resolve before EOD</small></div><span className="cc-badge" style={{background:UI_COLORS.value_sj4jya, borderColor:UI_COLORS.value_q4hue7, color:UI_COLORS.dangerLight}}>4 items</span></div>
+          <SectionHeader
+            as="h3"
+            title="Needs Attention"
+            description="Resolve before EOD"
+            actions={<Badge variant="danger">4 items</Badge>}
+          />
           <div className="cc-attention">
             {[
               { icon:"⚑", label:"Disputes", sub:"12 open • billing review", href:"/dashboard/admin/disputes" },
@@ -350,31 +384,44 @@ export default function AdminPage() {
                   <span className="cc-attention__icon">{r.icon}</span>
                   <span className="cc-attention__text"><b>{r.label}</b><small>{r.sub}</small></span>
                 </div>
-                <Link href={r.href} className="btn btn-sm u-border-radius-var-radius-pill u-padding-6px-12px u-font-size-var-text-xs u-flex-shrink-0">Review</Link>
+                <Link href={r.href} className="btn btn-sm btn-ghost u-flex-shrink-0">Review</Link>
               </div>
             ))}
           </div>
         </section>
 
         <section className="cc-card cc-card--spacious" aria-label="Top Performing Campaigns">
-          <div className="cc-card__head"><div><h2>Top Performing Campaigns</h2><small>By revenue — last 7 days</small></div><Link href="/dashboard/campaigns" className="cc-badge">View all →</Link></div>
+          <SectionHeader
+            as="h3"
+            title="Top Performing Campaigns"
+            description="By revenue — last 7 days"
+            actions={<Link href="/dashboard/campaigns" className="btn btn-ghost btn-sm">View all →</Link>}
+          />
           {topCampaignsDisplay.length ? (
-            <table className="cc-table" aria-label="Top campaigns">
-              <thead><tr><th>Campaign</th><th>Calls</th><th>Leads</th><th>Revenue</th><th>Conv.</th></tr></thead>
-              <tbody>
-                {topCampaignsDisplay.map(c=>(
-                  <tr key={c.name}>
-                    <td className="u-font-weight-600 u-min-width-120px">{c.name}</td>
-                    <td className="text-mono-sm">{c.calls || "—"}</td>
-                    <td className="text-mono-sm">{c.leads || "—"}</td>
-                    <td className="text-mono-sm u-font-weight-700">{c.revenue ? `$${(c.revenue/100).toLocaleString()}` : "—"}</td>
-                    <td className="u-min-width-90px"><div className="u-display-flex u-align-items-center u-gap-var-space-2"><div className="cc-bar flex-1"><i style={{width:`${c.conv}%`}}/></div><span className="text-mono-sm u-font-size-var-text-xs">{c.conv}%</span></div></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="u-overflow-x-auto">
+              <table className="cc-table" aria-label="Top campaigns">
+                <thead><tr><th>Campaign</th><th>Calls</th><th>Leads</th><th>Revenue</th><th>Conv.</th></tr></thead>
+                <tbody>
+                  {topCampaignsDisplay.map(c=>(
+                    <tr key={c.name}>
+                      <td className="u-font-weight-600 u-min-width-120px">{c.name}</td>
+                      <td className="text-mono-sm">{c.calls || "—"}</td>
+                      <td className="text-mono-sm">{c.leads || "—"}</td>
+                      <td className="text-mono-sm u-font-weight-700">{c.revenue ? `$${(c.revenue/100).toLocaleString()}` : "—"}</td>
+                      <td className="u-min-width-90px"><div className="u-display-flex u-align-items-center u-gap-var-space-2"><div className="cc-bar flex-1"><i style={{width:`${c.conv}%`}}/></div><span className="text-mono-sm u-font-size-var-text-xs">{c.conv}%</span></div></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : (
-            <div className="empty-state" style={{padding:"28px 0", display:"grid", placeItems:"center"}}><p className="text-muted u-font-size-var-text-xs u-margin-0">No campaigns yet — create your first campaign to see performance.</p><Link href="/dashboard/campaigns/new" className="btn btn-primary btn-sm mt-2-5">New Campaign</Link></div>
+            <EmptyState
+              compact
+              icon={<Megaphone size={22} aria-hidden />}
+              title="No campaigns yet"
+              message="Create your first campaign to see performance."
+              action={{ label: "New Campaign", href: "/dashboard/campaigns/new" }}
+            />
           )}
         </section>
       </div>
@@ -382,35 +429,52 @@ export default function AdminPage() {
       {/* ROW: Agent Performance + Call Outcomes */}
       <div className="cc-row cc-row--2">
         <section className="cc-card cc-card--spacious" aria-label="Agent Performance">
-          <div className="cc-card__head"><div><h2>Agent Performance</h2><small>Top 5 — today</small></div><Link href="/dashboard/agents" className="cc-badge">Roster →</Link></div>
+          <SectionHeader
+            as="h3"
+            title="Agent Performance"
+            description="Top 5 — today"
+            actions={<Link href="/dashboard/agents" className="btn btn-ghost btn-sm">Roster →</Link>}
+          />
           {agentPerfDisplay.length ? (
-            <table className="cc-table">
-              <thead><tr><th>Agent</th><th>Status</th><th>Calls</th><th>Connect%</th><th>Conv%</th></tr></thead>
-              <tbody>
-                {agentPerfDisplay.map(a=>(
-                  <tr key={a.name}>
-                    <td className="u-display-flex u-align-items-center u-gap-var-space-2">
-                      <span className="avatar u-width-28px u-height-28px u-font-size-var-text-xs u-flex-shrink-0">{a.name.split(" ").map(x=>x[0]).join("")}</span>
-                      <span className="u-font-weight-600 u-font-size-var-text-xs">{a.name}</span>
-                    </td>
-                    <td><span className={a.status==="Available" ? "cc-badge cc-badge--green" : a.status==="On Call" ? "cc-badge cc-badge--blue" : "cc-badge"}>{a.status}</span></td>
-                    <td className="text-mono-sm">{a.calls}</td>
-                    <td className="text-mono-sm">{a.connect}%</td>
-                    <td className="text-mono-sm">{a.conv}%</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="u-overflow-x-auto">
+              <table className="cc-table">
+                <thead><tr><th>Agent</th><th>Status</th><th>Calls</th><th>Connect%</th><th>Conv%</th></tr></thead>
+                <tbody>
+                  {agentPerfDisplay.map(a=>(
+                    <tr key={a.name}>
+                      <td className="u-display-flex u-align-items-center u-gap-var-space-2">
+                        <span className="avatar u-width-28px u-height-28px u-font-size-var-text-xs u-flex-shrink-0">{a.name.split(" ").map(x=>x[0]).join("")}</span>
+                        <span className="u-font-weight-600 u-font-size-var-text-xs">{a.name}</span>
+                      </td>
+                      <td><Badge variant="success">{a.status}</Badge></td>
+                      <td className="text-mono-sm">{a.calls}</td>
+                      <td className="text-mono-sm">{a.connect}%</td>
+                      <td className="text-mono-sm">{a.conv}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : (
-            <div className="empty-state" style={{padding:"28px 0", display:"grid", placeItems:"center"}}><p className="text-muted u-font-size-var-text-xs u-margin-0">No agent activity today</p></div>
+            <EmptyState
+              compact
+              icon={<PhoneCall size={22} aria-hidden />}
+              title="No agent activity"
+              message="No agent activity today — the leaderboard fills as calls connect."
+              action={{ label: "View roster", href: "/dashboard/agents" }}
+            />
           )}
         </section>
 
         <section className="cc-card cc-card--spacious" aria-label="Call Outcomes">
-          <div className="cc-card__head"><div><h2>Call Outcomes</h2><small>{totalCalls ? `${totalCalls.toLocaleString()} total • last 7 days` : "No calls yet"}</small></div><span className="cc-badge">Donut</span></div>
+          <SectionHeader
+            as="h3"
+            title="Call Outcomes"
+            description={totalCalls ? `${totalCalls.toLocaleString()} total • last 7 days` : "No calls yet"}
+          />
           {callOutcomes.length ? (
             <>
-            <div style={{ display:"grid", placeItems:"center", padding:"8px 0" }}>
+            <div className="u-display-grid u-justify-items-center u-padding-8px-0">
               <MiniDonut data={callOutcomes} height={180} ariaLabel="Call outcomes donut" centerLabel={String(totalCalls)} />
             </div>
             <div className="u-display-flex u-gap-var-space-2 u-flex-wrap-wrap u-justify-content-center u-margin-top-var-space-2">
@@ -422,17 +486,24 @@ export default function AdminPage() {
             </div>
             </>
           ) : (
-            <div className="empty-state" style={{padding:"28px 0", minHeight:180, display:"grid", placeItems:"center"}}><p className="text-muted u-font-size-var-text-xs u-margin-0">No call outcomes to display</p></div>
+            <EmptyState
+              compact
+              icon={<PhoneCall size={22} aria-hidden />}
+              title="No call outcomes"
+              message="No call outcomes to display yet — outcomes appear once calls finish."
+            />
           )}
         </section>
       </div>
 
       {/* RECENT CALLS full width */}
       <section className="cc-card cc-card--spacious" aria-label="Recent Calls">
-        <div className="cc-card__head">
-          <div><h2>Recent Calls</h2><small>Latest 6 — full audit trail</small></div>
-          <Link href="/dashboard/calls" className="cc-badge">View all →</Link>
-        </div>
+        <SectionHeader
+          as="h3"
+          title="Recent Calls"
+          description="Latest 6 — full audit trail"
+          actions={<Link href="/dashboard/calls" className="btn btn-ghost btn-sm">View all →</Link>}
+        />
         {calls.length ? (
           <div className="u-overflow-x-auto">
             <table className="cc-table u-min-width-760px">
@@ -444,7 +515,7 @@ export default function AdminPage() {
                     <td className="u-font-size-var-text-xs u-font-weight-500">{(c as unknown as {campaign_name?:string}).campaign_name ?? c.campaign_id ?? "—"}</td>
                     <td className="u-font-size-var-text-xs">{c.agent_id ? (agentNames.get(c.agent_id) ?? c.agent_id.slice(0,8)) : "—"}</td>
                     <td className="text-mono-sm u-font-size-var-text-xs">{c.from_hash ?? "—"}</td>
-                    <td><span className={badgeForState(c.state)}>{c.state}</span></td>
+                    <td><Badge variant={stateVariant(c.state)}>{c.state}</Badge></td>
                     <td className="text-mono-sm u-font-size-var-text-xs">{c.duration_seconds ? `${Math.floor(c.duration_seconds/60)}:${String(c.duration_seconds%60).padStart(2,"0")}` : "—"}</td>
                     <td><Link href={`/dashboard/calls/${c.id}`} className="text-mono-sm u-color-var-cyan u-font-size-var-text-xs">{c.id.slice(0,8)}</Link></td>
                   </tr>
@@ -453,27 +524,33 @@ export default function AdminPage() {
             </table>
           </div>
         ) : (
-          <div className="empty-state" style={{padding:"28px 0", display:"grid", placeItems:"center"}}><p className="text-muted u-font-size-var-text-xs u-margin-0">No calls yet — recent calls will appear here</p></div>
+          <EmptyState
+            compact
+            icon={<PhoneCall size={22} aria-hidden />}
+            title="No calls yet"
+            message="Recent calls will appear here as soon as the first call connects."
+            action={{ label: "Open calls", href: "/dashboard/calls" }}
+          />
         )}
       </section>
 
       {/* FOOTER: Quick Actions + CTA */}
       <div className="cc-row cc-row--2">
         <section className="cc-card cc-card--spacious" aria-label="Quick Actions">
-          <div className="cc-card__head"><div><h2>Quick Actions</h2><small>Most used admin tasks</small></div></div>
+          <SectionHeader as="h3" title="Quick Actions" description="Most used admin tasks" />
           <div className="cc-quick">
-            <Link href="/dashboard/admin/agencies/new" className="btn btn-primary u-border-radius-var-radius-card">Create Agency</Link>
-            <Link href="/dashboard/agents" className="btn" style={{ background:UI_COLORS.value_206ilz, border:"1px solid var(--line)", color:"var(--ink)", borderRadius:12 }}>Invite Agent</Link>
-            <Link href="/dashboard/campaigns/new" className="btn" style={{ background:UI_COLORS.value_206ilz, border:"1px solid var(--line)", color:"var(--ink)", borderRadius:12 }}>New Campaign</Link>
-            <Link href="/dashboard/admin/publishers" className="btn btn-ghost u-border-1px-solid-var-line u-border-radius-var-radius-card">Invite Publisher</Link>
+            <Link href="/dashboard/admin/agencies/new" className="btn btn-primary">Create Agency</Link>
+            <Link href="/dashboard/agents" className="btn btn-secondary">Invite Agent</Link>
+            <Link href="/dashboard/campaigns/new" className="btn btn-secondary">New Campaign</Link>
+            <Link href="/dashboard/admin/publishers" className="btn btn-ghost u-border-1px-solid-var-line">Invite Publisher</Link>
           </div>
         </section>
         <section className="cc-cta" aria-label="Get more out of Coverage Calls">
           <h3>Get more out of Coverage Calls</h3>
           <p>Unlock publisher payouts, RTB bidding and premium routing. Add Stripe in System Settings and invite publishers in one click.</p>
           <div className="u-display-flex u-gap-var-space-2 u-margin-top-6px u-flex-wrap-wrap">
-            <Link href="/dashboard/admin/settings" className="btn btn-sm u-border-radius-var-radius-pill u-padding-8px-14px">Open System Settings →</Link>
-            <Link href="/dashboard/admin/publishers" className="btn btn-sm" style={{ background:UI_COLORS.value_206jay, color:"white", border:UI_COLORS.value_9s2lz3, borderRadius:9999 }}>Publishers</Link>
+            <Link href="/dashboard/admin/settings" className="btn btn-sm">Open System Settings →</Link>
+            <Link href="/dashboard/admin/publishers" className="btn btn-sm btn-ghost">Publishers</Link>
           </div>
         </section>
       </div>

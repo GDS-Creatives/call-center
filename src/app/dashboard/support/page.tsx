@@ -2,9 +2,15 @@
 
 import { Suspense, useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { LifeBuoy } from "lucide-react";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
 import { showToast } from "@/lib/use-toast";
+import EmptyState from "@/components/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { Badge, statusVariant, type BadgeVariant } from "@/components/ui/badge";
 
 interface Reply { id: string; body: string; author_membership_id: string; created_at: string; }
 interface Ticket {
@@ -16,11 +22,11 @@ interface Ticket {
   requester_membership_id: string;
 }
 
-const STATUS_COLORS: Record<string, string> = {
-  open: "badge-warning", in_progress: "badge-info", resolved: "badge-success", closed: "",
+const STATUS_COLORS: Record<string, BadgeVariant> = {
+  open: "warning", in_progress: "info", resolved: "success", closed: "neutral",
 };
-const PRIORITY_COLORS: Record<string, string> = {
-  low: "", normal: "badge-info", high: "badge-warning", urgent: "badge-danger",
+const PRIORITY_COLORS: Record<string, BadgeVariant> = {
+  low: "neutral", normal: "info", high: "warning", urgent: "danger",
 };
 const PAGE_SIZE = 10;
 
@@ -139,9 +145,9 @@ function SupportInner() {
 
   const columns: Column<Ticket>[] = [
     { key: "subject", header: "Subject", render: (t) => <span className="clickable u-font-weight-500 u-cursor-pointer" onClick={() => openTicket(t.id)}>{t.subject}</span> },
-    { key: "status", header: "Status", render: (t) => <span className={`badge ${STATUS_COLORS[t.status] ?? ""}`}>{t.status}</span> },
-    { key: "priority", header: "Priority", render: (t) => <span className={`badge ${PRIORITY_COLORS[t.priority] ?? ""}`}>{t.priority}</span> },
-    { key: "created_at", header: "Opened", render: (t) => <span className="text-mono-sm u-white-space-nowrap">{new Date(t.created_at).toLocaleDateString()}</span> },
+    { key: "status", header: "Status", render: (t) => <Badge variant={STATUS_COLORS[t.status] ?? statusVariant(t.status)}>{t.status}</Badge> },
+    { key: "priority", header: "Priority", render: (t) => <Badge variant={PRIORITY_COLORS[t.priority] ?? "neutral"}>{t.priority}</Badge> },
+    { key: "created_at", header: "Opened", nowrap: true, render: (t) => <span className="text-mono-sm u-white-space-nowrap">{new Date(t.created_at).toLocaleDateString()}</span> },
     { key: "actions", header: "", className: "actions-cell", render: (t) => <button className="btn btn-sm btn-secondary u-white-space-nowrap" onClick={() => openTicket(t.id)}>Open</button> },
   ];
 
@@ -149,50 +155,64 @@ function SupportInner() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> OPERATIONS / SUPPORT</p>
-          <h1>Support</h1>
-        </div>
-        <div className="search-bar">
-          <input className="input u-min-width-180px" type="search" placeholder="Search tickets..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
-          <select className="select u-max-width-150px" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
-            <option value="">All statuses</option>
-            <option value="open">Open</option>
-            <option value="in_progress">In progress</option>
-            <option value="resolved">Resolved</option>
-            <option value="closed">Closed</option>
-          </select>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Account"
+        title="Support"
+        description="Raise a ticket and follow the thread — our team replies in the ticket below."
+      />
 
-      <div className="card card--form">
-        <h2>New Ticket</h2>
-        <p className="text-muted u-font-size-var-text-xs u-margin-top-2px">Describe your issue and set priority — our team will respond in the ticket thread.</p>
-        <div className="filter-bar filter-bar--plain u-margin-top-var-space-3 u-padding-0 u-gap-var-space-3">
-          <input className="input u-flex-1" placeholder="What do you need help with?" value={subject} onChange={(e) => setSubject(e.target.value)} />
-          <select className="select u-max-width-140px" value={priority} onChange={(e) => setPriority(e.target.value)}>
+      <FilterBar
+        meta={`${filtered.length} ticket${filtered.length === 1 ? "" : "s"}`}
+        actions={
+          <input className="input u-min-width-180px" type="search" aria-label="Search tickets" placeholder="Search tickets..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+        }
+      >
+        <select className="select u-max-width-170px" aria-label="Filter by status" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+          <option value="">All statuses</option>
+          <option value="open">Open</option>
+          <option value="in_progress">In progress</option>
+          <option value="resolved">Resolved</option>
+          <option value="closed">Closed</option>
+        </select>
+      </FilterBar>
+
+      <section className="card card--form" aria-label="New ticket">
+        <SectionHeader
+          title="New ticket"
+          description="Describe your issue and set priority — our team will respond in the ticket thread."
+        />
+        <div className="u-display-flex u-gap-var-space-3 u-flex-wrap-wrap u-align-items-center">
+          <input className="input u-flex-1 u-min-width-220px" aria-label="Ticket subject" placeholder="What do you need help with?" value={subject} onChange={(e) => setSubject(e.target.value)} />
+          <select className="select u-max-width-140px" aria-label="Ticket priority" value={priority} onChange={(e) => setPriority(e.target.value)}>
             <option value="low">Low</option>
             <option value="normal">Normal</option>
             <option value="high">High</option>
             <option value="urgent">Urgent</option>
           </select>
-          <button className="btn btn-primary btn-sm u-height-38px u-white-space-nowrap" onClick={createTicket} disabled={creating || !subject.trim()}>
-            {creating ? "Creating..." : "Submit"}
+          <button className="btn btn-primary btn-sm u-white-space-nowrap" onClick={createTicket} disabled={creating || !subject.trim()}>
+            {creating ? "Creating..." : "Submit ticket"}
           </button>
         </div>
-      </div>
+      </section>
 
       <div className="split u-gap-1-5rem u-align-items-flex-start u-flex-wrap-wrap">
-        <div className="card u-flex-1 u-min-width-320px u-display-flex u-flex-direction-column u-gap-var-space-3">
-          <h2>My Tickets ({filtered.length})</h2>
+        <section className="card u-flex-1 u-min-width-320px u-display-flex u-flex-direction-column u-gap-var-space-3" aria-label="My tickets">
+          <SectionHeader title={`My tickets (${filtered.length})`} description="Newest first — click a subject or Open to read the thread." />
           {filtered.length === 0 ? (
-            <div className="empty-state"><p>{tickets.length === 0 ? "No tickets yet. Create one above and our team will respond." : `No tickets match "${debouncedQ}".`}</p></div>
+            <EmptyState
+              compact
+              icon={<LifeBuoy size={22} strokeWidth={2} />}
+              title={tickets.length === 0 ? "No tickets yet" : "No matching tickets"}
+              message={tickets.length === 0 ? "Create one above and our team will respond." : `No tickets match "${debouncedQ}".`}
+              action={tickets.length === 0 ? undefined : { label: "Clear filters", onClick: () => { setSearchInput(""); setStatusFilter(""); } }}
+            />
           ) : (
             <DataTable
               columns={columns}
               data={paginated}
               emptyMessage="No tickets"
+              emptyTitle="No tickets"
+              emptyIcon={<LifeBuoy size={22} strokeWidth={2} />}
               page={page}
               totalPages={totalPages}
               total={filtered.length}
@@ -202,26 +222,28 @@ function SupportInner() {
               onSort={() => {}}
             />
           )}
-        </div>
+        </section>
         {active && (
-          <div className="card card--form u-flex-1 u-min-width-320px">
-            <h2>{active.subject}</h2>
-            <p className="text-mono-sm u-color-var-muted u-font-size-var-text-xs">{active.status} · {active.priority} · {new Date(active.created_at).toLocaleString()}</p>
-            <div className="u-margin-top-var-space-1 u-display-flex u-flex-direction-column u-gap-var-space-2 u-max-height-360px u-overflow-y-auto u-padding-right-var-space-1">
+          <section className="card card--form u-flex-1 u-min-width-320px" aria-label="Ticket thread">
+            <SectionHeader
+              title={active.subject}
+              description={`${active.status} · ${active.priority} · ${new Date(active.created_at).toLocaleString()}`}
+              actions={<button className="btn btn-ghost btn-sm u-white-space-nowrap" onClick={() => setActive(null)}>Close</button>}
+            />
+            <div className="u-display-flex u-flex-direction-column u-gap-var-space-2 u-max-height-360px u-overflow-y-auto u-padding-right-var-space-1">
               {(active.replies ?? []).map((r) => (
-                <div key={r.id} className="u-background-var-panel u-border-1px-solid-var-line u-border-radius-8px u-padding-8px-10px">
-                  <p className="u-font-size-var-text-xs">{r.body}</p>
+                <div key={r.id} className="ticket-reply">
+                  <p className="u-font-size-var-text-xs u-margin-0">{r.body}</p>
                   <small className="text-mono-sm u-font-size-var-text-xs u-color-var-muted">{new Date(r.created_at).toLocaleString()}</small>
                 </div>
               ))}
               {(active.replies ?? []).length === 0 && <p className="text-muted u-font-size-var-text-xs">No replies yet.</p>}
             </div>
-            <div className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-2">
-              <input className="input u-flex-1" placeholder="Write a reply..." value={replyText} onChange={(e) => setReplyText(e.target.value)} />
-              <button className="btn btn-primary btn-sm u-white-space-nowrap u-height-38px" onClick={sendReply} disabled={replying || !replyText.trim()}>{replying ? "..." : "Reply"}</button>
-              <button className="btn btn-ghost btn-sm u-white-space-nowrap u-height-38px" onClick={() => setActive(null)}>Close</button>
+            <div className="u-display-flex u-gap-var-space-2 u-flex-wrap-wrap">
+              <input className="input u-flex-1 u-min-width-200px" aria-label="Reply" placeholder="Write a reply..." value={replyText} onChange={(e) => setReplyText(e.target.value)} />
+              <button className="btn btn-primary btn-sm u-white-space-nowrap" onClick={sendReply} disabled={replying || !replyText.trim()}>{replying ? "..." : "Reply"}</button>
             </div>
-          </div>
+          </section>
         )}
       </div>
     </div>

@@ -1,9 +1,11 @@
 "use client";
 
-import { UI_COLORS } from "@/lib/ui-colors";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { showToast } from "@/lib/use-toast";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
 
 export default function NewAgencyPage() {
   const router = useRouter();
@@ -58,18 +60,18 @@ export default function NewAgencyPage() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> ADMIN / AGENCIES / NEW</p>
-          <h1>Create Agency</h1>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Agencies"
+        title="Create Agency"
+        description="Add an agency to the platform and optionally invite its first teammates by email."
+        actions={<Link href="/dashboard/admin/agencies" className="btn btn-ghost btn-sm">Back to agencies</Link>}
+      />
 
       <form onSubmit={handleSubmit}>
-        <div className="split" style={{ "--gap": "var(--space-6)" } as React.CSSProperties}>
+        <div className="split">
           <div className="stack u-flex-2 u-gap-var-space-5">
-            <section className="card u-padding-var-space-6">
-              <h2 className="u-font-500-18px-var-serif u-margin-0-0-var-space-4 u-letter-spacing-0-03em">Agency Details</h2>
+            <section className="card u-padding-var-space-5">
+              <SectionHeader as="h3" title="Agency details" />
 
               <div className="form-group">
                 <label className="form-label" htmlFor="name">Agency Name</label>
@@ -84,16 +86,16 @@ export default function NewAgencyPage() {
 
               <div className="form-group">
                 <label className="form-label" htmlFor="invites">Invite teammates (optional)</label>
-                <textarea id="invites" className="input" value={inviteEmails} onChange={(e) => setInviteEmails(e.target.value)} placeholder={"One email per line"} rows={3} style={{ resize: "vertical" }} />
+                <textarea id="invites" className="input" value={inviteEmails} onChange={(e) => setInviteEmails(e.target.value)} placeholder={"One email per line"} rows={3} />
                 <span className="text-muted text-mono-sm u-font-size-var-text-xs u-margin-top-var-space-1 u-display-block">They receive an invite to join this agency.</span>
               </div>
             </section>
           </div>
 
           <div className="stack u-flex-1 u-gap-var-space-5">
-            <section className="card u-padding-var-space-6">
-              <h2 className="u-font-500-18px-var-serif u-margin-0-0-var-space-4 u-letter-spacing-0-03em">Summary</h2>
-              <dl className="data-list">
+            <section className="card u-padding-var-space-5">
+              <SectionHeader as="h3" title="Summary" />
+              <dl className="data-list u-margin-top-var-space-3">
                 <dt>Name</dt>
                 <dd className="text-mono-sm">{name || "—"}</dd>
                 <dt>Slug</dt>
@@ -102,8 +104,8 @@ export default function NewAgencyPage() {
             </section>
 
             {error && (
-              <div className="card" style={{ padding: "var(--space-4)", border: UI_COLORS.value_y80ww4, background: UI_COLORS.value_ttk7mv }}>
-                <p style={{ margin: 0, fontSize: 13, color: UI_COLORS.dangerText }}>{error}</p>
+              <div className="error-banner" role="alert">
+                <p>{error}</p>
               </div>
             )}
 

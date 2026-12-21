@@ -4,14 +4,16 @@ import DataTable, { type Column } from "@/components/data-table";
 import { AGENT_360_EMPTY_STATES, type Agent360Filters } from "@/domain/agent-360";
 import Agent360ListPanel from "./agent-360-list-panel";
 import { deliveryCountLabel, formatTimestamp, rowText } from "./agent-360-view";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import { Webhook } from "lucide-react";
 
 type Row = Record<string, unknown> & { id: string };
 
-function statusClass(status: string): string {
-  if (status === "error") return "badge badge-danger";
-  if (status === "duplicate") return "badge badge-warning";
-  if (status === "ignored") return "badge badge-info";
-  return "badge badge-success";
+function statusClass(status: string): BadgeVariant {
+  if (status === "error") return "danger";
+  if (status === "duplicate") return "warning";
+  if (status === "ignored") return "info";
+  return "success";
 }
 
 const columns: Column<Row>[] = [
@@ -50,7 +52,7 @@ const columns: Column<Row>[] = [
     header: "Delivery status",
     render: (row) => {
       const status = rowText(row, "status");
-      return <span className={statusClass(status)}>{status || "unknown"}</span>;
+      return <Badge variant={statusClass(status)}>{status || "unknown"}</Badge>;
     },
   },
   {
@@ -127,6 +129,7 @@ export default function Agent360WebhooksPanel({
         <DataTable
           columns={columns}
           data={rows as Row[]}
+          emptyIcon={<Webhook size={22} aria-hidden />}
           emptyMessage={AGENT_360_EMPTY_STATES.webhooks}
           page={pagination.page}
           totalPages={pagination.totalPages}

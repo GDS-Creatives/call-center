@@ -7,6 +7,11 @@ import { formatCents } from "@/lib/format";
 import { showToast } from "@/lib/use-toast";
 import { loadAgencyOptions, loadAgentOptions } from "./directory-options";
 import type { AgencyOption, AgentOption } from "./directory-options";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import { AlertTriangle, Receipt } from "lucide-react";
 
 const PAGE_SIZE = 25;
 
@@ -89,11 +94,11 @@ export function buildFeesExportUrl(
   return `/api/v1/admin/finance/export?${params.toString()}`;
 }
 
-function statusBadgeClass(status: string): string {
-  if (status === "charged") return "badge badge-success";
-  if (status === "failed") return "badge badge-danger";
-  if (status === "pending" || status === "waived") return "badge badge-warning";
-  return "badge badge-info";
+function statusBadgeVariant(status: string): BadgeVariant {
+  if (status === "charged") return "success";
+  if (status === "failed") return "danger";
+  if (status === "pending" || status === "waived") return "warning";
+  return "info";
 }
 
 function agentLabel(agent: AgentOption): string {
@@ -271,8 +276,9 @@ export default function FeesPanel() {
     {
       key: "created_at",
       header: "Date",
+      nowrap: true,
       render: (row) => (
-        <span className="text-mono-sm u-font-size-var-text-xs u-white-space-nowrap">
+        <span className="text-mono-sm u-font-size-var-text-xs">
           {new Date(row.created_at).toLocaleDateString()}
         </span>
       ),
@@ -299,27 +305,32 @@ export default function FeesPanel() {
     {
       key: "kind",
       header: "Type",
+      nowrap: true,
       render: (row) => (
-        <span className={`badge ${row.kind === "dialer" ? "badge-warning" : "badge-info"}`}>
+        <Badge variant={row.kind === "dialer" ? "warning" : "info"}>
           {KIND_LABELS[row.kind] ?? row.kind}
-        </span>
+        </Badge>
       ),
     },
     {
       key: "amount_cents",
       header: "Amount",
+      nowrap: true,
+      align: "right",
       render: (row) => <strong className="text-mono-sm">{formatCents(row.amount_cents)}</strong>,
     },
     {
       key: "due_date",
       header: "Due",
+      nowrap: true,
       render: (row) => isOverdue(row.due_date)
-        ? <span className="badge badge-danger">{row.due_date} · Overdue</span>
+        ? <Badge variant="danger">{row.due_date} · Overdue</Badge>
         : <span className="text-mono-sm u-font-size-var-text-xs">{row.due_date}</span>,
     },
     {
       key: "invoice_id",
       header: "Invoice",
+      nowrap: true,
       render: (row) => (
         <span className="text-mono-sm u-font-size-var-text-xs">
           {row.invoice_id ? row.invoice_id.slice(0, 8) : "—"}
@@ -329,11 +340,14 @@ export default function FeesPanel() {
     {
       key: "status",
       header: "Status",
-      render: (row) => <span className={statusBadgeClass(row.status)}>{row.status}</span>,
+      nowrap: true,
+      render: (row) => <Badge variant={statusBadgeVariant(row.status)}>{row.status}</Badge>,
     },
     {
       key: "actions",
       header: "Actions",
+      nowrap: true,
+      align: "right",
       render: (row) => (
         <div className="u-display-flex u-gap-6px u-justify-content-flex-end">
           <button className="btn btn-sm btn-primary" disabled={busy === row.id} onClick={() => void act(row.id, "charge")}>
@@ -359,149 +373,158 @@ export default function FeesPanel() {
 
   return (
     <div className="stack u-gap-var-space-5">
-      <section className="filter-bar" aria-label="Fee filters and actions">
-        <div className="filter-bar__primary">
-          <label className="form-label u-margin-0" htmlFor="fees-agency">Agency</label>
-          <select
-            id="fees-agency"
-            className="input u-max-width-180px"
-            value={filters.agency_id}
-            onChange={(event) => updateFilter("agency_id", event.target.value)}
-          >
-            <option value="">All agencies</option>
-            {agencies.map((agency) => (
-              <option key={agency.id} value={agency.id}>{agencyLabel(agency)}</option>
-            ))}
-          </select>
-          <label className="form-label u-margin-0" htmlFor="fees-agent">Agent</label>
-          <select
-            id="fees-agent"
-            className="input u-max-width-180px"
-            value={filters.agent_id}
-            onChange={(event) => updateFilter("agent_id", event.target.value)}
-          >
-            <option value="">All agents</option>
-            {agents.map((agent) => (
-              <option key={agent.id} value={agent.id}>{agentLabel(agent)}</option>
-            ))}
-          </select>
-          <select
-            className="input u-max-width-180px"
-            aria-label="Fee status"
-            value={filters.status}
-            onChange={(event) => updateFilter("status", event.target.value)}
-          >
-            <option value="">All statuses</option>
-            <option value="pending">Pending</option>
-            <option value="charged">Charged</option>
-            <option value="waived">Waived</option>
-            <option value="failed">Failed</option>
-          </select>
-          <select
-            className="input u-max-width-180px"
-            aria-label="Fee type"
-            value={filters.kind}
-            onChange={(event) => updateFilter("kind", event.target.value)}
-          >
-            <option value="">All types</option>
-            <option value="dialer">Dialer Fee</option>
-            <option value="software">Software Access</option>
-          </select>
-          <input
-            className="input u-max-width-180px"
-            type="date"
-            aria-label="Fees from"
-            value={filters.from}
-            onChange={(event) => updateFilter("from", event.target.value)}
-          />
-          <input
-            className="input u-max-width-180px"
-            type="date"
-            aria-label="Fees to"
-            value={filters.to}
-            onChange={(event) => updateFilter("to", event.target.value)}
-          />
-          <input
-            className="input u-min-width-220px"
-            type="search"
-            aria-label="Search fees"
-            placeholder="Search agent, invoice…"
-            value={filters.q}
-            onChange={(event) => updateFilter("q", event.target.value)}
-          />
-        </div>
-        <div className="filter-bar__group">
-          {hasFilters ? (
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => {
-                setFilters(EMPTY_FILTERS);
-                setPage(1);
-              }}
+      <div role="region" aria-label="Fee filters and actions">
+        <FilterBar
+          meta="up to 5,000 rows"
+          actions={
+            <>
+              {hasFilters ? (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    setFilters(EMPTY_FILTERS);
+                    setPage(1);
+                  }}
+                >
+                  Clear
+                </button>
+              ) : null}
+              <a className="btn btn-secondary btn-sm" href={buildFeesExportUrl(filters, "csv")}>CSV</a>
+              <a className="btn btn-secondary btn-sm" href={buildFeesExportUrl(filters, "xlsx")}>XLSX</a>
+            </>
+          }
+        >
+          <div className="filter-bar__primary">
+            <label className="form-label u-margin-0" htmlFor="fees-agency">Agency</label>
+            <select
+              id="fees-agency"
+              className="input u-max-width-180px"
+              value={filters.agency_id}
+              onChange={(event) => updateFilter("agency_id", event.target.value)}
             >
-              Clear
-            </button>
-          ) : null}
-          <a className="btn btn-secondary btn-sm" href={buildFeesExportUrl(filters, "csv")}>CSV</a>
-          <a className="btn btn-secondary btn-sm" href={buildFeesExportUrl(filters, "xlsx")}>XLSX</a>
-          <span className="filter-bar__meta">up to 5,000 rows</span>
-        </div>
-      </section>
-
-      <section className="filter-bar" aria-label="Fee generation actions">
-        <p className="text-muted u-font-size-var-text-xs u-margin-0 u-flex-1 u-min-width-220px">
-          Postpaid agents: <strong>Dialer Fee</strong> (plan price, adjustable). Prepaid agents: <strong>Software Access</strong> (adjustable per agent). Weekly invoices are generated every Monday and emailed to the agency automatically.
-        </p>
-        <div className="filter-bar__group">
-          <button className="btn btn-secondary" type="button" onClick={() => void generateMonthly()} disabled={busy === "monthly"}>
-            {busy === "monthly" ? "Generating…" : "Generate Monthly Fees"}
-          </button>
-          <button className="btn btn-primary" type="button" onClick={() => void generateWeekly()} disabled={busy === "weekly"}>
-            {busy === "weekly" ? "Generating…" : "Generate Weekly Invoices"}
-          </button>
-        </div>
-      </section>
-
-      <section className="card card--spacious u-padding-18px" aria-labelledby="fees-table-title">
-        <div className="u-display-flex u-align-items-center u-justify-content-space-between u-gap-var-space-3 u-flex-wrap-wrap">
-          <div>
-            <h2 id="fees-table-title" className="settings-card-title u-font-size-var-text-sm">Agent fees</h2>
-            <p className="settings-card-sub">Pending and settled fees for the selected period.</p>
+              <option value="">All agencies</option>
+              {agencies.map((agency) => (
+                <option key={agency.id} value={agency.id}>{agencyLabel(agency)}</option>
+              ))}
+            </select>
+            <label className="form-label u-margin-0" htmlFor="fees-agent">Agent</label>
+            <select
+              id="fees-agent"
+              className="input u-max-width-180px"
+              value={filters.agent_id}
+              onChange={(event) => updateFilter("agent_id", event.target.value)}
+            >
+              <option value="">All agents</option>
+              {agents.map((agent) => (
+                <option key={agent.id} value={agent.id}>{agentLabel(agent)}</option>
+              ))}
+            </select>
+            <select
+              className="input u-max-width-180px"
+              aria-label="Fee status"
+              value={filters.status}
+              onChange={(event) => updateFilter("status", event.target.value)}
+            >
+              <option value="">All statuses</option>
+              <option value="pending">Pending</option>
+              <option value="charged">Charged</option>
+              <option value="waived">Waived</option>
+              <option value="failed">Failed</option>
+            </select>
+            <select
+              className="input u-max-width-180px"
+              aria-label="Fee type"
+              value={filters.kind}
+              onChange={(event) => updateFilter("kind", event.target.value)}
+            >
+              <option value="">All types</option>
+              <option value="dialer">Dialer Fee</option>
+              <option value="software">Software Access</option>
+            </select>
+            <input
+              className="input u-max-width-180px"
+              type="date"
+              aria-label="Fees from"
+              value={filters.from}
+              onChange={(event) => updateFilter("from", event.target.value)}
+            />
+            <input
+              className="input u-max-width-180px"
+              type="date"
+              aria-label="Fees to"
+              value={filters.to}
+              onChange={(event) => updateFilter("to", event.target.value)}
+            />
+            <input
+              className="input u-min-width-220px"
+              type="search"
+              aria-label="Search fees"
+              placeholder="Search agent, invoice…"
+              value={filters.q}
+              onChange={(event) => updateFilter("q", event.target.value)}
+            />
           </div>
-          <span className="filter-bar__meta">{loading ? "Loading…" : `${pagination.total} filtered fees`}</span>
-        </div>
+        </FilterBar>
+      </div>
+
+      <section className="card" aria-label="Fee generation actions">
+        <SectionHeader
+          as="h3"
+          title="Generate fees & invoices"
+          description="Postpaid agents: Dialer Fee (plan price, adjustable). Prepaid agents: Software Access (adjustable per agent). Weekly invoices are generated every Monday and emailed to the agency automatically."
+          actions={
+            <>
+              <button className="btn btn-secondary btn-sm" type="button" onClick={() => void generateMonthly()} disabled={busy === "monthly"}>
+                {busy === "monthly" ? "Generating…" : "Generate Monthly Fees"}
+              </button>
+              <button className="btn btn-primary btn-sm" type="button" onClick={() => void generateWeekly()} disabled={busy === "weekly"}>
+                {busy === "weekly" ? "Generating…" : "Generate Weekly Invoices"}
+              </button>
+            </>
+          }
+        />
+      </section>
+
+      <section className="card" aria-label="Agent fees">
+        <SectionHeader
+          as="h3"
+          title="Agent fees"
+          description="Pending and settled fees for the selected period."
+          actions={<span className="filter-bar__meta">{loading ? "Loading…" : `${pagination.total} filtered fees`}</span>}
+        />
 
         {error ? (
-          <div className="empty-state" role="alert">
-            <p><strong>Fees could not be loaded</strong></p>
-            <p>{error}</p>
-            <button type="button" className="btn btn-secondary btn-sm u-margin-top-var-space-4" onClick={refresh}>
-              Retry
-            </button>
-          </div>
-        ) : loading ? (
-          <div className="stack u-gap-var-space-2 u-margin-top-var-space-3">
-            {Array.from({ length: 5 }).map((_, index) => <div key={index} className="skeleton skeleton-text" />)}
-          </div>
-        ) : rows.length === 0 ? (
-          <div className="empty-state">
-            <p><strong>{hasFilters ? "No fees match these filters" : "No pending fees"}</strong></p>
-            <p>{hasFilters ? "Clear the filters to see every fee." : "Monthly generation runs on the 1st, or generate manually above."}</p>
+          <div role="alert">
+            <EmptyState
+              compact
+              icon={<AlertTriangle size={22} aria-hidden />}
+              title="Fees could not be loaded"
+              message={error}
+              action={{ label: "Retry", onClick: refresh }}
+            />
           </div>
         ) : (
           <div className="u-overflow-x-auto u-margin-top-var-space-3">
             <DataTable
               columns={columns}
               data={rows}
-              emptyMessage="No pending fees. Monthly generation runs on the 1st, or generate manually above."
+              loading={loading}
+              emptyTitle={hasFilters ? "No fees match these filters" : "No pending fees"}
+              emptyIcon={<Receipt size={22} aria-hidden />}
+              emptyMessage={
+                hasFilters
+                  ? "Clear the filters to see every fee."
+                  : "Monthly generation runs on the 1st, or generate manually above."
+              }
+              emptyAction={hasFilters ? { label: "Clear filters", onClick: () => { setFilters(EMPTY_FILTERS); setPage(1); } } : undefined}
               page={pagination.page}
               totalPages={pagination.totalPages}
               total={pagination.total}
               onPageChange={setPage}
               sortBy="created_at"
               order="desc"
-              onSort={() => {}}
+              ariaLabel="Agent fees"
             />
           </div>
         )}

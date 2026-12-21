@@ -22,6 +22,7 @@ import LogFilterBar from "./log-filter-bar";
 import PaymentsPanel from "./payments-panel";
 import StoragePanel from "./storage-panel";
 import WebhooksPanel from "./webhooks-panel";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const LOG_TAB_LABELS: Record<LogTab, string> = {
   access: "Access",
@@ -143,38 +144,35 @@ export default function LogsDashboard({ typeOptions }: LogsDashboardProps) {
   }
 
   return (
-    <div className="dashboard-page cc-page cc-logs-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> ADMIN / EVIDENCE</p>
-          <h1 className="u-margin-8px-0-0">Logs</h1>
-          <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0 u-max-width-680px">
-            Platform access, webhook delivery, checkout and call evidence in one place. Exports follow the filters and are capped at 5,000 rows.
-          </p>
-        </div>
-        <Link href="/dashboard/admin" className="btn btn-secondary">Back to Admin</Link>
-      </div>
+    <div className="dashboard-page cc-logs-page">
+      <PageHeader
+        eyebrow="Evidence"
+        title="Logs"
+        description="Platform access, webhook delivery, checkout and call evidence in one place. Exports follow the filters and are capped at 5,000 rows."
+        actions={<Link href="/dashboard/admin" className="btn btn-ghost btn-sm">Back to Admin</Link>}
+        tabs={
+          <div className="tabs" role="tablist" aria-label="Log evidence views">
+            {LOG_TABS.map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                id={`${tab}-tab`}
+                aria-selected={activeTab === tab}
+                aria-controls={`${tab}-panel`}
+                tabIndex={activeTab === tab ? 0 : -1}
+                className={`tab-trigger${activeTab === tab ? " tab-trigger--active" : ""}`}
+                onClick={() => selectTab(tab)}
+                onKeyDown={(event) => moveTab(event, tab)}
+              >
+                {LOG_TAB_LABELS[tab]}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
       <div className="cc-tabs">
-        <div className="tabs" role="tablist" aria-label="Log evidence views">
-          {LOG_TABS.map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              role="tab"
-              id={`${tab}-tab`}
-              aria-selected={activeTab === tab}
-              aria-controls={`${tab}-panel`}
-              tabIndex={activeTab === tab ? 0 : -1}
-              className={`tab-trigger${activeTab === tab ? " tab-trigger--active" : ""}`}
-              onClick={() => selectTab(tab)}
-              onKeyDown={(event) => moveTab(event, tab)}
-            >
-              {LOG_TAB_LABELS[tab]}
-            </button>
-          ))}
-        </div>
-
         <div className="u-margin-top-var-space-3">
           <LogFilterBar
             tab={activeTab}

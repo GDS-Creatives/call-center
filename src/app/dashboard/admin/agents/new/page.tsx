@@ -2,9 +2,12 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import Modal from "@/components/modal";
 import { showToast } from "@/lib/use-toast";
 import { useSkills } from "@/features/skills/use-skills";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
 
 interface Agency {
   id: string;
@@ -127,20 +130,20 @@ export default function AdminNewAgentPage() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> ADMIN / AGENTS / NEW</p>
-          <h1>Create Agent</h1>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Agents"
+        title="Create Agent"
+        description="Attach a user to an agency, set their routing priority and pick the licenses, verticals and states they can work."
+        actions={<Link href="/dashboard/agents" className="btn btn-ghost btn-sm">Back to agents</Link>}
+      />
 
       <form onSubmit={handleSubmit}>
-        <div className="split" style={{ "--gap": "var(--space-6)" } as React.CSSProperties}>
+        <div className="split">
 
           <div className="stack u-flex-2 u-gap-var-space-5">
 
-            <section className="card u-padding-var-space-6">
-              <h2 className="card-section-title">Agent Profile</h2>
+            <section className="card u-padding-var-space-5">
+              <SectionHeader as="h3" title="Agent profile" />
 
               <div className="form-group">
                 <label className="form-label" htmlFor="admin-agency">Agency</label>
@@ -179,8 +182,8 @@ export default function AdminNewAgentPage() {
               </div>
             </section>
 
-            <section className="card u-padding-var-space-6">
-              <h2 className="card-section-title">Licenses &amp; Skills</h2>
+            <section className="card u-padding-var-space-5">
+              <SectionHeader as="h3" title="Licenses & skills" />
 
               <div className="form-group">
                 <label className="form-label">Licenses</label>
@@ -209,8 +212,8 @@ export default function AdminNewAgentPage() {
               </div>
             </section>
 
-            <section className="card u-padding-var-space-6">
-              <h2 className="card-section-title">State Coverage</h2>
+            <section className="card u-padding-var-space-5">
+              <SectionHeader as="h3" title="State coverage" />
               <div className="toggle-group u-gap-var-space-1">
                 {STATE_OPTIONS.map((s) => (
                   <button key={s} type="button" className={states.includes(s) ? "toggle-btn active" : "toggle-btn"} onClick={() => toggleList(states, s, setStates)}>
@@ -225,8 +228,8 @@ export default function AdminNewAgentPage() {
 
           <div className="stack u-flex-1 u-gap-var-space-5">
 
-            <section className="card u-padding-var-space-6">
-              <h2 className="card-section-title">Summary</h2>
+            <section className="card u-padding-var-space-5">
+              <SectionHeader as="h3" title="Summary" />
               {loading ? (
                 <div className="skeleton skeleton-text u-width-100" />
               ) : (

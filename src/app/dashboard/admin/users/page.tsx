@@ -4,6 +4,18 @@ import { useState, useEffect, useMemo } from "react";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
 import { showToast } from "@/lib/use-toast";
+import { PageHeader } from "@/components/ui/page-header";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import { Users } from "lucide-react";
+
+function roleVariant(role: string | null): BadgeVariant {
+  if (role === "admin") return "danger";
+  if (role === "publisher") return "info";
+  if (role === "agent") return "success";
+  return "neutral";
+}
 
 interface Membership {
   id: string;
@@ -312,14 +324,14 @@ export default function AdminUsersPage() {
     },
     {
       key: "status", header: "Status", sortable: true,
-      render: (m) => <span className={`badge${m.status === "active" ? " badge-success" : m.status === "suspended" ? " badge-danger" : ""}`}>{m.status}</span>,
+      render: (m) => <Badge variant={m.status === "active" ? "success" : m.status === "suspended" ? "danger" : "neutral"}>{m.status}</Badge>,
     },
     {
       key: "actions", header: "Actions", className: "actions-cell",
+      align: "right",
       render: (m) => (
         <button
           className={`btn btn-sm ${m.status === "active" ? "btn-secondary" : "btn-primary"}`}
-          style={{ fontSize: 13, whiteSpace: "nowrap" }}
           onClick={() => toggleStatus(m.id, m.status)}
         >
           {m.status === "active" ? "Suspend" : "Activate"}
@@ -343,20 +355,20 @@ export default function AdminUsersPage() {
     {
       key: "role", header: "Platform role",
       render: (u) => (
-        <span className={`badge${u.role === "admin" ? " badge-danger" : u.role === "publisher" ? " badge-info" : " badge-success"}`}>
+        <Badge variant={roleVariant(u.role)}>
           {u.role ?? "—"}
-        </span>
+        </Badge>
       ),
     },
     {
       key: "phoneVerification", header: "Phone verification",
       render: (u) => (
-        <span
-          className={`badge${u.phone_verified_at ? " badge-success" : " badge-danger"}`}
+        <Badge
+          variant={u.phone_verified_at ? "success" : "danger"}
           title={u.phone_verified_at ? `Verified ${u.phone_verified_at}` : "Not verified by SMS OTP"}
         >
           {u.phone_verified_at ? "Verified" : "Not verified"}
-        </span>
+        </Badge>
       ),
     },
     {
@@ -404,94 +416,123 @@ export default function AdminUsersPage() {
 
   if (loading) return (
     <div className="dashboard-page">
+      <div className="skeleton skeleton-text u-height-38px u-width-280px" />
       <div className="stack u-gap-var-space-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
     </div>
   );
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> ADMIN / USERS</p>
-          <h1>User Management</h1>
-        </div>
-        <div className="search-bar u-flex-wrap-wrap u-gap-var-space-2">
-          <input className="input u-min-width-220px" type="search" placeholder="Search name, email, role…" value={search} onChange={(e) => setSearch(e.target.value)} />
-          <span className="text-mono-sm u-white-space-nowrap">{filteredUsers.length} of {users.length} users · {filtered.length} memberships</span>
-        </div>
-      </div>
+      <PageHeader
+        title="User Management"
+        description="Every login user and agency membership on the platform. Delete removes the user from the database permanently."
+        actions={<Badge variant="neutral">{filteredUsers.length} of {users.length} users · {filtered.length} memberships</Badge>}
+        tabs={
+          <div className="tabs" role="tablist" aria-label="User management views">
+            {(["users", "memberships"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                role="tab"
+                aria-selected={tab === t}
+                className={`tab-trigger${tab === t ? " tab-trigger--active" : ""}`}
+                onClick={() => { setTab(t); setPage(1); }}
+              >
+                {t === "users" ? `All users (${filteredUsers.length})` : `Memberships (${filtered.length})`}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
-      <div className="filter-bar">
-        <select className="input u-max-width-180px" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
+      <FilterBar
+        actions={
+          (roleFilter || statusFilter || search) ? (
+            <button className="btn btn-sm btn-ghost" onClick={() => { setSearch(""); setRoleFilter(""); setStatusFilter(""); }}>Clear filters</button>
+          ) : undefined
+        }
+      >
+        <input
+          className="input u-min-width-220px"
+          type="search"
+          placeholder="Search name, email, role…"
+          aria-label="Search users and memberships"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <select
+          className="input u-max-width-180px"
+          aria-label="Filter by role"
+          value={roleFilter}
+          onChange={(e) => setRoleFilter(e.target.value)}
+        >
           <option value="">All roles</option>
           {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{r}</option>)}
         </select>
-        <select className="input u-max-width-180px" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+        <select
+          className="input u-max-width-180px"
+          aria-label="Filter by status"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+        >
           <option value="">All statuses</option>
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>
           <option value="pending">Pending</option>
         </select>
-        {(roleFilter || statusFilter || search) && (
-          <button className="btn btn-sm btn-ghost u-margin-left-auto" onClick={() => { setSearch(""); setRoleFilter(""); setStatusFilter(""); }}>Clear filters</button>
-        )}
-      </div>
-
-      <div className="u-display-flex u-gap-var-space-2 u-margin-bottom-var-space-5" role="tablist" aria-label="User management views">
-        {(["users", "memberships"] as const).map((t) => (
-          <button
-            key={t}
-            role="tab"
-            aria-selected={tab === t}
-            onClick={() => { setTab(t); setPage(1); }}
-            className="btn btn-sm"
-            style={tab === t
-              ? { borderColor: "var(--accent)", color: "var(--ink)" }
-              : { opacity: 0.65 }}
-          >
-            {t === "users" ? `All users (${filteredUsers.length})` : `Memberships (${filtered.length})`}
-          </button>
-        ))}
-        <span className="text-muted u-font-size-var-text-xs u-margin-left-auto u-align-self-center">Every role · Delete removes the user from the database permanently</span>
-      </div>
+      </FilterBar>
 
       {tab === "users" ? (
-        <section className="card u-padding-var-space-5">
+        <section className="card u-padding-var-space-4" aria-label="All users">
           {filteredUsers.length === 0 ? (
-            <div className="empty-state"><p>No users found.</p></div>
+            <EmptyState
+              compact
+              icon={<Users size={22} aria-hidden />}
+              title="No users found"
+              message="Try adjusting the search or filters."
+              action={{ label: "Clear filters", onClick: () => { setSearch(""); setRoleFilter(""); setStatusFilter(""); } }}
+            />
           ) : (
             <div className="u-overflow-x-auto">
               <DataTable
                 columns={userColumns}
                 data={filteredUsers}
-                emptyMessage="No users"
+                emptyTitle="No users found"
+                emptyMessage="Try adjusting the search or filters."
                 page={1}
                 totalPages={1}
                 total={filteredUsers.length}
                 onPageChange={() => {}}
                 sortBy="user"
                 order="asc"
-                onSort={() => {}}
+                ariaLabel="All users"
               />
             </div>
           )}
         </section>
       ) : filtered.length === 0 ? (
-        <div className="empty-state"><p>No users found.</p><p className="text-muted u-font-size-var-text-xs">Try adjusting search or filters.</p></div>
+        <EmptyState
+          icon={<Users size={22} aria-hidden />}
+          title="No memberships found"
+          message="Try adjusting search or filters."
+          action={{ label: "Clear filters", onClick: () => { setSearch(""); setRoleFilter(""); setStatusFilter(""); } }}
+        />
       ) : (
         <DataTable
-            columns={columns}
-            data={paged}
-            loading={false}
-            emptyMessage="No users found."
-            page={page}
-            totalPages={totalPages}
-            total={filtered.length}
-            onPageChange={setPage}
-            sortBy={sortBy}
-            order={order}
-            onSort={handleSort}
-          />
+          columns={columns}
+          data={paged}
+          loading={false}
+          emptyTitle="No memberships found"
+          emptyMessage="Try adjusting the search or filters."
+          page={page}
+          totalPages={totalPages}
+          total={filtered.length}
+          onPageChange={setPage}
+          sortBy={sortBy}
+          order={order}
+          onSort={handleSort}
+          ariaLabel="Memberships"
+        />
       )}
     </div>
   );

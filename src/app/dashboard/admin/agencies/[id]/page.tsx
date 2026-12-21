@@ -1,11 +1,15 @@
 "use client";
 
-import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { showToast } from "@/lib/use-toast";
 import { AGENCY_BILLING_MODE_LABELS } from "@/domain/agency-billing";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Badge, statusVariant } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import { Users } from "lucide-react";
 
 interface Agency {
   id: string;
@@ -132,27 +136,36 @@ export default function AgencyDetailPage() {
   }
 
   if (loading) return <div className="dashboard-page"><div className="stack gap-3">{Array.from({length:4}).map((_,i)=><div key={i} className="skeleton skeleton-text"/>)}</div></div>;
-  if (!agency) return <div className="dashboard-page"><div className="dashboard-page-header"><div><p className="eyebrow"><i/> ADMIN / AGENCIES</p><h1>Agency not found</h1></div><Link href="/dashboard/admin/agencies" className="btn btn-secondary">Back to agencies</Link></div></div>;
+  if (!agency) return (
+    <div className="dashboard-page">
+      <EmptyState
+        icon={<Users size={22} aria-hidden />}
+        title="Agency not found"
+        message="This agency may have been deleted or the link is out of date."
+        action={{ label: "Back to agencies", href: "/dashboard/admin/agencies" }}
+      />
+    </div>
+  );
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i/> ADMIN / AGENCIES / {agency.slug}</p>
-          <h1>{agency.name}</h1>
-          <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0">Agency {agency.id.slice(0,8)} · Created {new Date(agency.created_at).toLocaleDateString()}</p>
-        </div>
-        <div className="u-display-flex u-gap-var-space-2">
-          <Link href="/dashboard/admin/agencies" className="btn btn-secondary">Back</Link>
-          <button className="btn btn-danger" onClick={handleDelete} disabled={deleting}>{deleting ? "Deleting..." : "Delete"}</button>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Agencies"
+        title={agency.name}
+        description={`Agency ${agency.id.slice(0,8)} · Created ${new Date(agency.created_at).toLocaleDateString()}`}
+        actions={
+          <>
+            <Link href="/dashboard/admin/agencies" className="btn btn-ghost btn-sm">Back</Link>
+            <button className="btn btn-danger btn-sm" onClick={handleDelete} disabled={deleting}>{deleting ? "Deleting..." : "Delete"}</button>
+          </>
+        }
+      />
 
       <form onSubmit={handleSave}>
-        <div className="split" style={{["--gap" as string]:"var(--space-6)"}}>
+        <div className="split">
           <div className="stack u-flex-2 u-gap-var-space-5">
             <section className="card u-padding-var-space-6">
-              <h2 className="u-font-500-18px-var-serif u-margin-0-0-var-space-4 u-letter-spacing-0-03em">Agency Details</h2>
+              <SectionHeader as="h3" title="Agency details" />
               <div className="form-group">
                 <label className="form-label" htmlFor="name">Agency Name</label>
                 <input id="name" className="input" value={name} onChange={(e)=>setName(e.target.value)} required />
@@ -198,15 +211,15 @@ export default function AgencyDetailPage() {
                   {AGENCY_BILLING_MODE_LABELS["pay-as-you-go"]}: a funded wallet alone unlocks Go Online. Admin-only.
                 </span>
               </div>
-              {error && <p className="form-error" style={{marginTop:12, color:UI_COLORS.dangerText, fontSize: 13}}>{error}</p>}
+              {error && <p className="form-error u-margin-top-var-space-3 u-color-var-danger">{error}</p>}
             </section>
           </div>
           <div className="stack u-flex-1 u-gap-var-space-5">
-            <section className="card u-padding-var-space-6">
-              <h2 className="u-font-500-18px-var-serif u-margin-0-0-6px u-letter-spacing-0-03em">Invite agents</h2>
-              <p className="text-muted u-font-size-var-text-xs u-margin-0-0-12px">Email invite scoped to this agency — they register, join as members, and get an agent profile automatically.</p>
-              <div className="u-display-flex u-gap-var-space-2">
+            <section className="card u-padding-var-space-5">
+              <SectionHeader as="h3" title="Invite agents" description="Email invite scoped to this agency — they register, join as members, and get an agent profile automatically." />
+              <div className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-3">
                 <input
+                  id="invite-email"
                   className="input flex-1"
                   type="email"
                   value={inviteEmail}
@@ -243,13 +256,13 @@ export default function AgencyDetailPage() {
                 </button>
               </div>
             </section>
-            <section className="card u-padding-var-space-6">
-              <h2 className="u-font-500-18px-var-serif u-margin-0-0-var-space-4 u-letter-spacing-0-03em">Summary</h2>
-              <dl className="data-list">
+            <section className="card u-padding-var-space-5">
+              <SectionHeader as="h3" title="Summary" />
+              <dl className="data-list u-margin-top-var-space-3">
                 <dt>ID</dt><dd className="text-mono-sm">{agency.id}</dd>
                 <dt>Name</dt><dd className="text-mono-sm">{name || "—"}</dd>
                 <dt>Slug</dt><dd className="text-mono-sm">{slug || "—"}</dd>
-                <dt>Status</dt><dd><span className={`badge ${status==="active"?"badge-success": status==="suspended"?"badge-danger":""}`}>{status}</span></dd>
+                <dt>Status</dt><dd><Badge variant={statusVariant(status)}>{status}</Badge></dd>
                 <dt>Currency</dt><dd className="text-mono-sm">{currency}</dd>
                 <dt>Retention</dt><dd className="text-mono-sm">{retention} days</dd>
                 <dt>Created</dt><dd className="text-mono-sm">{new Date(agency.created_at).toLocaleString()}</dd>
@@ -261,13 +274,18 @@ export default function AgencyDetailPage() {
         </div>
       </form>
 
-      <section className="card u-padding-var-space-6 u-margin-top-var-space-5">
-        <h2 className="u-font-500-18px-var-serif u-margin-0-0-4px u-letter-spacing-0-03em">Members <span className="text-mono-sm text-muted">({members.length})</span></h2>
-        <p className="text-muted u-font-size-var-text-xs u-margin-0-0-12px">Everyone in this agency. Manage roles in Admin → Users.</p>
+      <section className="card u-padding-var-space-5">
+        <SectionHeader as="h3" title={`Members (${members.length})`} description="Everyone in this agency. Manage roles in Admin → Users." />
         {members.length === 0 ? (
-          <div className="empty-state"><p>No members yet — invite them with the box above.</p></div>
+          <EmptyState
+            compact
+            icon={<Users size={22} aria-hidden />}
+            title="No members yet"
+            message="Invite them with the box above."
+            action={{ label: "Invite an agent", onClick: () => document.getElementById("invite-email")?.focus() }}
+          />
         ) : (
-          <div className="u-overflow-x-auto">
+          <div className="u-overflow-x-auto u-margin-top-var-space-3">
             <table className="data-table">
               <thead><tr><th>Member</th><th>Role</th><th>Status</th></tr></thead>
               <tbody>
@@ -281,8 +299,8 @@ export default function AgencyDetailPage() {
                           {u?.name && u?.email && <span className="text-mono-sm u-color-var-muted u-font-size-var-text-xs">{u.email}</span>}
                         </div>
                       </td>
-                      <td><span className="badge">{m.role}</span></td>
-                      <td><span className={`badge${m.status === "active" ? " badge-success" : m.status === "suspended" ? " badge-danger" : ""}`}>{m.status}</span></td>
+                      <td><Badge variant="neutral">{m.role}</Badge></td>
+                      <td><Badge variant={statusVariant(m.status)}>{m.status}</Badge></td>
                     </tr>
                   );
                 })}

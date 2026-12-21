@@ -1,13 +1,20 @@
 "use client";
 
 import { Suspense, useState, useEffect, useMemo, useRef } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Receipt } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { formatCents, stripeFeeCents } from "@/lib/format";
 import { showToast } from "@/lib/use-toast";
-import Sparkline from "@/components/sparkline";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
+import EmptyState from "@/components/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { StatCard } from "@/components/ui/stat-card";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import {
   FEE_CONSENT_POLICY_URL,
   FEE_CONSENT_POLICY_VERSION,
@@ -43,8 +50,8 @@ function groupDailyEarnings(entries: WalletEntry[]): EarningsDay[] {
 }
 
 const PAGE_SIZE = 10;
-const TYPE_COLORS: Record<string, string> = {
-  earning: "badge-success", payout: "badge-info", top_up: "badge-success", charge: "badge-danger", transfer: "badge-info",
+const TYPE_COLORS: Record<string, BadgeVariant> = {
+  earning: "success", payout: "info", top_up: "success", charge: "danger", transfer: "info",
 };
 
 /**
@@ -346,18 +353,22 @@ function AgentWalletInner() {
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paginated = useMemo(() => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), [filtered, page]);
 
+  const earningsTotal = earningsData.reduce((a, b) => a + b.earnings_cents, 0);
+
   const columns: Column<WalletEntry>[] = [
-    { key: "type", header: "Type", render: (e) => <span className={`badge ${TYPE_COLORS[e.type] ?? ""}`}>{e.type}</span> },
+    { key: "type", header: "Type", render: (e) => <Badge variant={TYPE_COLORS[e.type] ?? "neutral"}>{e.type}</Badge> },
     {
-      key: "amount_cents", header: "Amount",
-      render: (e) => <span style={{ color: e.amount_cents > 0 ? "var(--accent)" : "var(--orange)", fontWeight: 600 }}>{formatCents(e.amount_cents)}</span>,
+      key: "amount_cents", header: "Amount", nowrap: true, align: "right",
+      render: (e) => (
+        <span className={`u-font-weight-600 ${e.amount_cents > 0 ? "u-color-var-success" : "u-color-var-orange"}`}>{formatCents(e.amount_cents)}</span>
+      ),
     },
     {
-      key: "running_balance", header: "Balance after",
+      key: "running_balance", header: "Balance after", nowrap: true, align: "right",
       render: (e) => <span className="text-mono-sm">{e.running_balance == null ? "\u2014" : formatCents(e.running_balance)}</span>,
     },
-    { key: "call_id", header: "Call", render: (e) => <span className="text-mono-sm">{e.call_id?.slice(0, 8) ?? "\u2014"}</span> },
-    { key: "created_at", header: "Date", render: (e) => <span className="text-mono-sm">{new Date(e.created_at).toLocaleString()}</span> },
+    { key: "call_id", header: "Call", nowrap: true, render: (e) => <span className="text-mono-sm">{e.call_id?.slice(0, 8) ?? "\u2014"}</span> },
+    { key: "created_at", header: "Date", nowrap: true, render: (e) => <span className="text-mono-sm">{new Date(e.created_at).toLocaleString()}</span> },
   ];
 
   if (loading) return (
@@ -368,81 +379,65 @@ function AgentWalletInner() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> AGENT / WALLET</p>
-          <h1>My Wallet</h1>
-        </div>
-        <div className="search-bar">
-          <input className="input u-max-width-180px" type="search" placeholder="Search transactions..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
-        </div>
+      <PageHeader
+        eyebrow="Money"
+        title="My Wallet"
+        description="Your balance, top-ups and every wallet transaction in one place."
+        tabs={
+          <nav className="tabs" aria-label="Wallet views">
+            <span className="tab-trigger tab-trigger--active" aria-current="page">Balance</span>
+            <Link className="tab-trigger" href="/dashboard/agents/subscription">Subscriptions</Link>
+          </nav>
+        }
+      />
+
+      <div className="grid-3">
+        <StatCard label="Wallet balance" value={formatCents(balance)} sub={`+${formatCents(thisPeriod)} this week`} accent="purple" />
+        <StatCard label="This week" value={formatCents(thisPeriod)} sub="Earnings credited in the last 7 days" accent="green" />
+        <StatCard
+          label="Earnings · 14 days"
+          value={formatCents(earningsTotal)}
+          sub={earningsData.length > 1 ? "Daily earnings trend" : "No daily trend yet"}
+          sparkline={earningsData.length > 1 ? earningsData.map((d) => d.earnings_cents) : undefined}
+          accent="blue"
+        />
       </div>
 
-      <nav className="tabs u-margin-bottom-var-space-4">
-        <span className="tab active">Balance</span>
-        <a className="tab" href="/dashboard/agents/subscription">Subscriptions</a>
-      </nav>
-
-      <div className="agent-wallet-grid">
-        <div className="card u-grid-column-1-1 u-display-flex u-justify-content-space-between u-align-items-center u-flex-wrap-wrap u-gap-var-space-3">
-          <div className="u-display-flex u-gap-var-space-8 u-flex-wrap-wrap u-align-items-flex-end">
-            <div>
-              <p className="text-muted u-font-size-var-text-xs">Wallet Balance</p>
-              <p className="u-font-500-40px-1-var-serif u-margin-4px-0 u-letter-spacing-0-05em">{formatCents(balance)}</p>
-              <p className="text-mono-sm u-margin-top-var-space-1">+{formatCents(thisPeriod)} this week</p>
-            </div>
-          </div>
-          <div className="u-display-flex u-gap-var-space-2 u-align-items-center">
-            <a className="btn btn-sm u-white-space-nowrap" href="/dashboard/agents/subscription">View Subscriptions →</a>
-          </div>
-        </div>
-
-        {earningsData.length > 1 && (
-          <div className="card u-grid-column-1-1">
-            <div className="panel-head">
-              <div>
-                <span className="section-label">EARNINGS TREND</span>
-                <h2>14 days · {formatCents(earningsData.reduce((a, b) => a + b.earnings_cents, 0))} total</h2>
-              </div>
-            </div>
-            <div className="u-overflow-x-auto u-width-100">
-              <Sparkline data={earningsData.map((d) => d.earnings_cents)} width={600} height={48} responsive />
-            </div>
-          </div>
-        )}
-
-        <div className="card">
-          <h2>Top Up</h2>
-          <div className="filter-bar u-margin-top-var-space-3 u-flex-wrap-wrap">
-            {[100, 25000, 50000, 100000].map((amt) => (
-              <button
-                key={amt}
-                className={`btn btn-sm ${topUpAmount === amt ? "btn-primary" : ""}`}
-                onClick={() => setTopUpAmount(amt)}
-              >
-                ${amt / 100}
-              </button>
-            ))}
+      <section className="card card--spacious" aria-label="Top up">
+        <SectionHeader
+          title="Top up"
+          description="Choose an amount — checkout runs through Stripe. A 3% Stripe fee is added at checkout."
+        />
+        <div className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-3 u-flex-wrap-wrap u-align-items-center">
+          {[100, 25000, 50000, 100000].map((amt) => (
             <button
-              className="btn btn-primary btn-sm"
-              onClick={handleTopUp}
-              disabled={toppingUp}
+              key={amt}
+              className={`btn btn-sm ${topUpAmount === amt ? "btn-primary" : ""}`}
+              onClick={() => setTopUpAmount(amt)}
+              aria-pressed={topUpAmount === amt}
             >
-              {toppingUp ? "Starting checkout..." : `Pay $${topUpAmount / 100}`}
+              ${amt / 100}
             </button>
-          </div>
-          {(() => {
-            const fee = stripeFeeCents(topUpAmount);
-            return (
-              <p className="text-mono-sm u-font-size-var-text-xs u-margin-top-var-space-2 u-color-var-muted">
-                {formatCents(topUpAmount)} credit + {formatCents(fee)} Stripe fee (3%) = {formatCents(topUpAmount + fee)} charged
-              </p>
-            );
-          })()}
-          {error && <p className="form-error u-margin-top-var-space-2">{error}</p>}
-          {verifying && <p className="text-mono-sm u-font-size-var-text-xs u-margin-top-var-space-2 u-color-var-muted">Verifying payment with Stripe…</p>}
+          ))}
+          <button
+            className="btn btn-primary btn-sm u-margin-left-auto"
+            onClick={handleTopUp}
+            disabled={toppingUp}
+          >
+            {toppingUp ? "Starting checkout..." : `Pay $${topUpAmount / 100}`}
+          </button>
         </div>
-      </div>
+        {(() => {
+          const fee = stripeFeeCents(topUpAmount);
+          return (
+            <p className="text-mono-sm u-font-size-var-text-xs u-margin-top-var-space-2 u-color-var-muted">
+              {formatCents(topUpAmount)} credit + {formatCents(fee)} Stripe fee (3%) = {formatCents(topUpAmount + fee)} charged
+            </p>
+          );
+        })()}
+        {error && <p className="form-error u-margin-top-var-space-2">{error}</p>}
+        {verifying && <p className="text-mono-sm u-font-size-var-text-xs u-margin-top-var-space-2 u-color-var-muted">Verifying payment with Stripe…</p>}
+      </section>
 
       <FeeConsentCard
         policy={consentPolicy}
@@ -452,18 +447,36 @@ function AgentWalletInner() {
         onToggle={toggleConsent}
       />
 
-      <div className="card u-margin-top-var-space-6">
-        <h2>Transaction History</h2>
+      <section className="card u-margin-top-var-space-6" aria-label="Transaction history">
+        <SectionHeader
+          title="Transaction history"
+          description={entries.length ? `${filtered.length} of ${entries.length} transactions` : "Your wallet activity will appear here."}
+        />
+        <FilterBar className="filter-bar--plain" meta={filtered.length ? `${filtered.length} shown` : undefined}>
+          <input className="input u-min-width-200px" type="search" aria-label="Search transactions" placeholder="Search transactions..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+        </FilterBar>
         {filtered.length === 0 && entries.length === 0 ? (
-          <div className="empty-state"><p>No transactions yet. Top up to get started or earn from calls.</p></div>
+          <EmptyState
+            icon={<Receipt size={22} strokeWidth={2} />}
+            title="No transactions yet"
+            message="Top up to get started or earn from calls — every wallet movement will show up here."
+          />
         ) : filtered.length === 0 ? (
-          <div className="empty-state"><p>No transactions match &quot;{debouncedQ}&quot;.</p></div>
+          <EmptyState
+            compact
+            icon={<Receipt size={22} strokeWidth={2} />}
+            title="No matching transactions"
+            message={`No transactions match “${debouncedQ}”.`}
+            action={{ label: "Clear search", onClick: () => setSearchInput("") }}
+          />
         ) : (
           <div className="u-overflow-x-auto u-margin-top-var-space-3">
             <DataTable
               columns={columns}
               data={paginated}
               emptyMessage="No transactions"
+              emptyTitle="No transactions"
+              emptyIcon={<Receipt size={22} strokeWidth={2} />}
               page={page}
               totalPages={totalPages}
               total={filtered.length}
@@ -474,7 +487,7 @@ function AgentWalletInner() {
             />
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

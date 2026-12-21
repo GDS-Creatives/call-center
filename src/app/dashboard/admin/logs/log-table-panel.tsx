@@ -2,8 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import DataTable, { type Column } from "@/components/data-table";
+import EmptyState from "@/components/empty-state";
 import type { LogFilters, LogTab } from "@/domain/logs";
 import { buildLogsListUrl } from "./log-query";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Badge } from "@/components/ui/badge";
+import { AlertTriangle, ScrollText } from "lucide-react";
 
 export interface LogTableRow extends Record<string, unknown> {
   id: string;
@@ -43,6 +47,7 @@ export default function LogTablePanel({
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
   const listUrl = useMemo(() => buildLogsListUrl(tab, filters, page), [tab, filters, page]);
 
   useEffect(() => {
@@ -81,22 +86,26 @@ export default function LogTablePanel({
     }
     void load();
     return () => controller.abort();
-  }, [listUrl, page]);
+  }, [listUrl, page, reloadToken]);
 
   return (
-    <section className="card card--spacious u-padding-18px" aria-labelledby={`${tab}-log-table-title`}>
-      <div className="u-display-flex u-align-items-center u-justify-content-space-between u-gap-var-space-3 u-flex-wrap-wrap">
-        <div>
-          <h2 id={`${tab}-log-table-title`} className="settings-card-title u-font-size-var-text-sm">{title}</h2>
-          <p className="settings-card-sub">{description}</p>
-        </div>
-        <span className="badge badge-info">Platform evidence</span>
-      </div>
+    <section className="card" aria-label={title}>
+      <SectionHeader
+        as="h3"
+        title={title}
+        description={description}
+        actions={<Badge variant="info">Platform evidence</Badge>}
+      />
 
       {error ? (
-        <div className="empty-state" role="alert">
-          <p><strong>Logs could not be loaded</strong></p>
-          <p>{error}</p>
+        <div role="alert">
+          <EmptyState
+            compact
+            icon={<AlertTriangle size={22} aria-hidden />}
+            title="Logs could not be loaded"
+            message={error}
+            action={{ label: "Retry", onClick: () => setReloadToken((token) => token + 1) }}
+          />
         </div>
       ) : (
         <div className="u-overflow-x-auto u-margin-top-var-space-3">
@@ -104,6 +113,8 @@ export default function LogTablePanel({
             columns={columns}
             data={rows}
             loading={loading}
+            emptyTitle="No matching log rows"
+            emptyIcon={<ScrollText size={22} aria-hidden />}
             emptyMessage={emptyMessage}
             page={pagination.page}
             totalPages={pagination.totalPages}
@@ -111,7 +122,7 @@ export default function LogTablePanel({
             onPageChange={setPage}
             sortBy="created_at"
             order="desc"
-            onSort={() => {}}
+            ariaLabel={title}
           />
         </div>
       )}

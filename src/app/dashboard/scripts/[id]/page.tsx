@@ -1,8 +1,11 @@
 "use client";
 
-import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import { FileText } from "lucide-react";
 
 interface Script {
   id: string;
@@ -32,28 +35,37 @@ export default function ScriptDetailPage() {
 
   if (loading) return <div className="dashboard-page"><div className="stack u-gap-var-space-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div></div>;
 
-  if (!script) return <div className="dashboard-page"><div className="dashboard-page-header"><h1>Script not found</h1></div></div>;
+  if (!script) return (
+    <div className="dashboard-page">
+      <PageHeader
+        eyebrow="Resources"
+        title="Script not found"
+        description="This script does not exist or is not shared with your agency."
+        actions={<button className="btn btn-ghost btn-sm" onClick={() => router.push("/dashboard/scripts")}>← Back to scripts</button>}
+      />
+      <EmptyState icon={<FileText size={22} strokeWidth={2} />} title="Nothing to show" message="The script may have been deleted. Go back to the library and pick another one." />
+    </div>
+  );
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> OPERATIONS / SCRIPTS</p>
-          <h1>{script.title}</h1>
-        </div>
-        <button className="btn btn-secondary" onClick={() => router.push("/dashboard/scripts")}>Back</button>
-      </div>
+      <PageHeader
+        eyebrow="Resources"
+        title={script.title}
+        description={`${script.category} script · updated ${new Date(script.updated_at).toLocaleDateString()}`}
+        actions={<button className="btn btn-ghost btn-sm" onClick={() => router.push("/dashboard/scripts")}>← Back</button>}
+      />
       <div className="card u-max-width-720px">
         <div className="card-header">
-          <span className="badge badge-info">{script.category}</span>
+          <Badge variant="info">{script.category}</Badge>
           <span className="text-mono-sm">Updated {new Date(script.updated_at).toLocaleDateString()}</span>
         </div>
         {script.tags.length > 0 && (
           <div className="u-display-flex u-gap-6px u-margin-bottom-var-space-4">
-            {script.tags.map((t) => <span key={t} className="badge">{t}</span>)}
+            {script.tags.map((t) => <Badge key={t} variant="neutral">{t}</Badge>)}
           </div>
         )}
-        <div className="script-content" style={{ whiteSpace: "pre-wrap", font: "14px/1.7 var(--sans)", color: UI_COLORS.value_77gumn, maxHeight: "60vh", overflowY: "auto", paddingRight: 8 }}>
+        <div className="script-content script-body">
           {script.content}
         </div>
       </div>

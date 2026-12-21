@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { showToast } from "@/lib/use-toast";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default function NewTutorialPage() {
   const router = useRouter();
@@ -58,10 +59,11 @@ export default function NewTutorialPage() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <p className="eyebrow"><i /> OPERATIONS / TUTORIALS / NEW</p>
-        <h1>New Tutorial</h1>
-      </div>
+      <PageHeader
+        eyebrow="Resources"
+        title="New Tutorial"
+        description="Add a training video or written guide. Publish it when it is ready for agents."
+      />
       <form onSubmit={handleSubmit} className="card u-max-width-640px">
         {error && <div className="error-banner"><p>{error}</p></div>}
         <div className="form-group">

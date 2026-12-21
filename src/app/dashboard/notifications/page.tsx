@@ -2,10 +2,15 @@
 
 import { Suspense, useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Bell } from "lucide-react";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
 import { showToast } from "@/lib/use-toast";
 import { useSocket } from "@/lib/use-socket";
+import EmptyState from "@/components/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 
 interface Notification {
   id: string;
@@ -15,13 +20,13 @@ interface Notification {
   dispatched_at: string | null;
 }
 const PAGE_SIZE = 10;
-const TOPIC_COLORS: Record<string, string> = {
-  "call.new": "badge-info",
-  "call.ended": "badge-success",
-  "lead.assigned": "badge-warning",
-  "support.new": "badge-warning",
-  "support.reply": "badge-info",
-  default: "",
+const TOPIC_COLORS: Record<string, BadgeVariant> = {
+  "call.new": "info",
+  "call.ended": "success",
+  "lead.assigned": "warning",
+  "support.new": "warning",
+  "support.reply": "info",
+  default: "neutral",
 };
 
 function NotificationsInner() {
@@ -118,10 +123,10 @@ function NotificationsInner() {
   // No raw Payload column — users get a human Message instead (topic +
   // message); search still matches payload internals invisibly.
   const columns: Column<Notification>[] = useMemo(() => [
-    { key: "topic", header: "Topic", render: (n) => <span className={`badge ${TOPIC_COLORS[n.topic] ?? TOPIC_COLORS.default}`}>{n.topic}</span> },
+    { key: "topic", header: "Topic", render: (n) => <Badge variant={TOPIC_COLORS[n.topic] ?? TOPIC_COLORS.default}>{n.topic}</Badge> },
     { key: "message", header: "Message", render: (n) => <span className="u-font-size-var-text-xs u-max-width-420px u-overflow-hidden u-text-overflow-ellipsis u-display-inline-block u-white-space-nowrap" title={typeof n.payload?.message === "string" ? n.payload.message as string : n.topic}>{typeof n.payload?.message === "string" && (n.payload.message as string) ? n.payload.message as string : n.topic}</span> },
-    { key: "occurred_at", header: "When", render: (n) => <time className="text-mono-sm u-font-size-var-text-xs u-color-var-muted u-white-space-nowrap">{new Date(n.occurred_at).toLocaleString()}</time> },
-    { key: "dispatched_at", header: "Status", render: (n) => !n.dispatched_at ? <span className="u-width-8px u-height-8px u-border-radius-50 u-background-var-cyan u-display-inline-block" title="Unread" /> : <span className="badge">read</span> },
+    { key: "occurred_at", header: "When", nowrap: true, render: (n) => <time className="text-mono-sm u-font-size-var-text-xs u-color-var-muted u-white-space-nowrap">{new Date(n.occurred_at).toLocaleString()}</time> },
+    { key: "dispatched_at", header: "Status", render: (n) => !n.dispatched_at ? <Badge variant="info" dot>Unread</Badge> : <Badge variant="neutral">read</Badge> },
     { key: "actions", header: "", className: "actions-cell", render: (n) => !n.dispatched_at ? <button className="btn btn-sm btn-secondary u-white-space-nowrap" onClick={() => markRead(n.id)}>Mark read</button> : null },
   ], [markRead]);
 
@@ -129,26 +134,36 @@ function NotificationsInner() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> NOTIFICATIONS</p>
-          <h1>Notifications</h1>
-        </div>
-        <div className="search-bar">
-          <input className="input u-min-width-200px" type="search" placeholder="Search notifications..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
-          <span className="text-mono-sm u-white-space-nowrap">{unread} unread · {filtered.length} total</span>
-          {unread > 0 && <button className="btn btn-secondary btn-sm u-white-space-nowrap" onClick={markAllRead}>Mark all read</button>}
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Account"
+        title="Notifications"
+        description="Call, lead and system alerts for your account — newest first."
+        actions={unread > 0 ? <button className="btn btn-secondary btn-sm u-white-space-nowrap" onClick={markAllRead}>Mark all read</button> : undefined}
+      />
+      <FilterBar meta={`${unread} unread · ${filtered.length} total`}>
+        <input className="input u-min-width-200px" type="search" aria-label="Search notifications" placeholder="Search notifications..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+      </FilterBar>
       {notifications.length === 0 ? (
-        <div className="empty-state"><p>No notifications yet. You&apos;ll see calls, leads and system alerts here.</p></div>
+        <EmptyState
+          icon={<Bell size={22} strokeWidth={2} />}
+          title="No notifications yet"
+          message="You'll see calls, leads and system alerts here."
+        />
       ) : filtered.length === 0 ? (
-        <div className="empty-state"><p>No notifications match &quot;{debouncedQ}&quot;.</p></div>
+        <EmptyState
+          compact
+          icon={<Bell size={22} strokeWidth={2} />}
+          title="No matching notifications"
+          message={`No notifications match “${debouncedQ}”.`}
+          action={{ label: "Clear search", onClick: () => setSearchInput("") }}
+        />
       ) : (
         <DataTable
             columns={columns}
             data={paginated}
             emptyMessage="No notifications"
+            emptyTitle="No notifications"
+            emptyIcon={<Bell size={22} strokeWidth={2} />}
             page={page}
             totalPages={totalPages}
             total={filtered.length}

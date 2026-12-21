@@ -1,10 +1,13 @@
 "use client";
 
-import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { showToast } from "@/lib/use-toast";
 import { getYoutubeId, isYoutubeUrl, youtubeEmbedUrl } from "@/lib/video";
+import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import { GraduationCap } from "lucide-react";
 
 interface Tutorial {
   id: string;
@@ -101,20 +104,35 @@ export default function TutorialDetailPage() {
 
   if (loading) return <div className="dashboard-page"><div className="stack u-gap-var-space-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div></div>;
 
-  if (!tutorial) return <div className="dashboard-page"><div className="dashboard-page-header"><h1>Tutorial not found</h1></div></div>;
+  if (!tutorial) return (
+    <div className="dashboard-page">
+      <PageHeader
+        eyebrow="Resources"
+        title="Tutorial not found"
+        description="This tutorial does not exist or is no longer available."
+        actions={<button className="btn btn-ghost btn-sm" onClick={() => router.push("/dashboard/tutorials")}>← Back to tutorials</button>}
+      />
+      <EmptyState
+        icon={<GraduationCap size={22} strokeWidth={2} />}
+        title="Nothing to show"
+        message="The tutorial may have been removed. Go back to the library and pick another one."
+      />
+    </div>
+  );
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> OPERATIONS / TUTORIALS</p>
-          <h1>{tutorial.title}</h1>
-        </div>
-        <div className="u-display-flex u-gap-var-space-2">
-          {canManage && !editing && <button className="btn btn-secondary" onClick={startEdit}>Edit</button>}
-          <button className="btn btn-secondary" onClick={() => router.push("/dashboard/tutorials")}>Back</button>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Resources"
+        title={tutorial.title}
+        description={`${tutorial.category} tutorial${tutorial.duration_seconds ? ` · ${Math.floor(tutorial.duration_seconds / 60)}:${String(tutorial.duration_seconds % 60).padStart(2, "0")}` : ""}`}
+        actions={
+          <>
+            {canManage && !editing && <button className="btn btn-secondary btn-sm" onClick={startEdit}>Edit</button>}
+            <button className="btn btn-ghost btn-sm" onClick={() => router.push("/dashboard/tutorials")}>← Back</button>
+          </>
+        }
+      />
       {editing ? (
         <div className="card u-max-width-720px u-display-flex u-flex-direction-column u-gap-10px">
           <label className="u-font-size-var-text-xs">Title<input className="input" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></label>
@@ -145,18 +163,18 @@ export default function TutorialDetailPage() {
       ) : (
       <div className="card u-max-width-720px">
         <div className="card-header">
-          <span className="badge badge-info">{tutorial.category}</span>
-          {tutorial.required && <span className="badge badge-warning">required</span>}
-          {!tutorial.published && <span className="badge">draft</span>}
+          <Badge variant="info">{tutorial.category}</Badge>
+          {tutorial.required && <Badge variant="warning">required</Badge>}
+          {!tutorial.published && <Badge variant="neutral">draft</Badge>}
           <span className="text-mono-sm">Updated {new Date(tutorial.updated_at).toLocaleDateString()}</span>
         </div>
         {tutorial.tags.length > 0 && (
           <div className="u-display-flex u-gap-6px u-margin-bottom-var-space-4">
-            {tutorial.tags.map((t) => <span key={t} className="badge">{t}</span>)}
+            {tutorial.tags.map((t) => <Badge key={t} variant="neutral">{t}</Badge>)}
           </div>
         )}
         {tutorial.video_url && (
-          <div style={{ marginBottom: "var(--space-4)", aspectRatio: "16/9", background: UI_COLORS.value_u8yrds, borderRadius: "var(--radius-input)", display: "grid", placeItems: "center", overflow: "hidden" }}>
+          <div className="tutorial-media">
             {isYoutubeUrl(tutorial.video_url) ? (
               <iframe
                 src={youtubeEmbedUrl(getYoutubeId(tutorial.video_url)!)}
@@ -170,7 +188,7 @@ export default function TutorialDetailPage() {
             )}
           </div>
         )}
-        <div className="script-content" style={{ whiteSpace: "pre-wrap", font: "14px/1.7 var(--sans)", color: UI_COLORS.value_77gumn }}>
+        <div className="script-content script-body">
           {tutorial.content}
         </div>
       </div>

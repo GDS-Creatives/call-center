@@ -1,10 +1,14 @@
 "use client";
 
-import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
+import { GraduationCap } from "lucide-react";
 import Modal from "@/components/modal";
 import { getYoutubeId, isYoutubeUrl, tutorialArtwork, youtubeEmbedUrl } from "@/lib/video";
+import EmptyState from "@/components/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { FilterBar, FilterButton } from "@/components/ui/filter-bar";
+import { Badge } from "@/components/ui/badge";
 
 interface Tutorial {
   id: string;
@@ -87,33 +91,52 @@ export default function TutorialsPage() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> OPERATIONS / TUTORIALS</p>
-          <h1>Tutorials</h1>
-        </div>
-        <div className="search-bar">
-          {canManage === true && (
+      <PageHeader
+        eyebrow="Resources"
+        title="Tutorials"
+        description="Short training videos and guides — watch, track progress and pick up where you left off."
+        actions={
+          canManage === true ? (
             <Link href="/dashboard/tutorials/new" className="btn btn-primary">+ New Tutorial</Link>
-          )}
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
 
       {categories.length > 1 && (
-        <div className="u-display-flex u-gap-6px u-flex-wrap-wrap u-margin-bottom-14px" role="tablist" aria-label="Categories">
-          <button type="button" role="tab" aria-selected={category === ""} className={`badge ${category === "" ? "badge-success" : ""}`}
-            onClick={() => setCategory("")} style={{ cursor: "pointer", border: 0 }}>All</button>
-          {categories.map((c) => (
-            <button key={c} type="button" role="tab" aria-selected={category === c} className={`badge ${category === c ? "badge-success" : ""}`}
-              onClick={() => setCategory(c)} style={{ cursor: "pointer", border: 0 }}>{c}</button>
-          ))}
-        </div>
+        <FilterBar meta={`${tutorials.length} tutorials`}>
+          <div className="filter-bar__group" role="tablist" aria-label="Categories">
+            <FilterButton
+              type="button"
+              role="tab"
+              active={category === ""}
+              aria-selected={category === ""}
+              onClick={() => setCategory("")}>
+              All
+            </FilterButton>
+            {categories.map((c) => (
+              <FilterButton
+                key={c}
+                type="button"
+                role="tab"
+                active={category === c}
+                aria-selected={category === c}
+                onClick={() => setCategory(c)}>
+                {c}
+              </FilterButton>
+            ))}
+          </div>
+        </FilterBar>
       )}
 
       {loading ? (
         <div className="stack u-gap-var-space-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
       ) : tutorials.length === 0 ? (
-        <div className="empty-state"><p>No tutorials yet.</p></div>
+        <EmptyState
+          icon={<GraduationCap size={22} strokeWidth={2} />}
+          title="No tutorials yet"
+          message="Training videos and guides will appear here as soon as they are published."
+          action={canManage === true ? { label: "+ New Tutorial", href: "/dashboard/tutorials/new" } : undefined}
+        />
       ) : (
         <div className="script-grid">
           {tutorials.map((t) => {
@@ -122,23 +145,23 @@ export default function TutorialsPage() {
               <div key={t.id} className="card script-card">
                 {tutorialArtwork(t.thumbnail_url, t.video_url) ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={tutorialArtwork(t.thumbnail_url, t.video_url)!} alt="" loading="lazy" style={{ width: "100%", height: 120, objectFit: "cover", borderRadius: 8, marginBottom: 8 }} />
+                  <img src={tutorialArtwork(t.thumbnail_url, t.video_url)!} alt="" loading="lazy" className="tutorial-thumb" />
                 ) : null}
                 <div className="card-header">
-                  <span className="badge badge-info">{t.category}</span>
-                  {t.required && <span className="badge badge-warning">required</span>}
-                  {p.completed && <span className="badge badge-success">completed ✓</span>}
+                  <Badge variant="info">{t.category}</Badge>
+                  {t.required && <Badge variant="warning">required</Badge>}
+                  {p.completed && <Badge variant="success">completed ✓</Badge>}
                   {t.duration_seconds && <span className="text-mono-sm">{Math.floor(t.duration_seconds / 60)}:{String(t.duration_seconds % 60).padStart(2, "0")}</span>}
                 </div>
                 <h3 className="script-title">{t.title}</h3>
                 {!p.completed && p.watched_percent > 0 && (
-                  <div className="u-height-4px u-border-radius-999px u-background-var-line u-margin-6px-0" aria-label={`${p.watched_percent}% watched`}>
-                    <div style={{ width: `${Math.min(100, p.watched_percent)}%`, height: "100%", borderRadius: 999, background: UI_COLORS.value_ri0n3x }} />
+                  <div className="tutorial-progress" aria-label={`${p.watched_percent}% watched`}>
+                    <i style={{ width: `${Math.min(100, p.watched_percent)}%` }} />
                   </div>
                 )}
                 <div className="script-meta">
-                  {t.tags.slice(0, 3).map((tag) => <span key={tag} className="badge">{tag}</span>)}
-                  {t.video_url && <span className="badge badge-success">video</span>}
+                  {t.tags.slice(0, 3).map((tag) => <Badge key={tag} variant="neutral">{tag}</Badge>)}
+                  {t.video_url && <Badge variant="success">video</Badge>}
                 </div>
                 <div className="u-display-flex u-gap-var-space-2 u-margin-top-10px">
                   {t.video_url ? (
@@ -161,7 +184,7 @@ export default function TutorialsPage() {
             </div>
             {isYoutubeUrl(playing.video_url) ? (
               <>
-                <div style={{ aspectRatio: "16/9", background: UI_COLORS.value_ndbh, borderRadius: 8, overflow: "hidden" }}>
+                <div className="tutorial-media">
                   <iframe
                     src={youtubeEmbedUrl(getYoutubeId(playing.video_url)!)}
                     title={playing.title}
@@ -190,7 +213,7 @@ export default function TutorialsPage() {
                 src={playing.video_url}
                 controls
                 autoPlay
-                style={{ width: "100%", borderRadius: 8, background: UI_COLORS.value_ndbh }}
+                className="tutorial-video"
                 onTimeUpdate={(e) => handleTimeUpdate(playing.id, e.currentTarget)}
                 onEnded={(e) => {
                   const el = e.currentTarget;

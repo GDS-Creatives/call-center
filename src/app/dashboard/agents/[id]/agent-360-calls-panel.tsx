@@ -4,14 +4,17 @@ import DataTable, { type Column } from "@/components/data-table";
 import { AGENT_360_EMPTY_STATES, type Agent360Filters } from "@/domain/agent-360";
 import Agent360ListPanel from "./agent-360-list-panel";
 import { formatMoney, formatTimestamp, rowText } from "./agent-360-view";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import { PhoneCall } from "lucide-react";
 
 type Row = Record<string, unknown> & { id: string };
 
-function stateClass(state: string): string {
-  if (state === "ended" || state === "connected") return "badge badge-success";
-  if (state === "failed" || state === "disputed") return "badge badge-danger";
-  if (state === "missed" || state === "cancelled") return "badge badge-warning";
-  return "badge badge-info";
+function stateClass(state: string): BadgeVariant {
+  if (state === "ended" || state === "connected") return "success";
+  if (state === "failed" || state === "disputed") return "danger";
+  if (state === "missed" || state === "cancelled") return "warning";
+  return "info";
 }
 
 const columns: Column<Row>[] = [
@@ -42,7 +45,7 @@ const columns: Column<Row>[] = [
     header: "State",
     render: (row) => {
       const state = rowText(row, "state");
-      return <span className={stateClass(state)}>{state || "unknown"}</span>;
+      return <Badge variant={stateClass(state)}>{state || "unknown"}</Badge>;
     },
   },
   {
@@ -84,9 +87,9 @@ const columns: Column<Row>[] = [
     key: "buffer_crossed",
     header: "Buffer",
     render: (row) => (
-      <span className={row.buffer_crossed === true ? "badge badge-success" : "badge"}>
+      <Badge variant={row.buffer_crossed === true ? "success" : "neutral"}>
         {row.buffer_crossed === true ? "Crossed" : "Not crossed"}
-      </span>
+      </Badge>
     ),
   },
   {
@@ -129,6 +132,7 @@ export default function Agent360CallsPanel({
         <DataTable
           columns={columns}
           data={rows as Row[]}
+          emptyIcon={<PhoneCall size={22} aria-hidden />}
           emptyMessage={AGENT_360_EMPTY_STATES.calls}
           page={pagination.page}
           totalPages={pagination.totalPages}

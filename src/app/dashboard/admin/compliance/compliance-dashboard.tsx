@@ -3,6 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { showToast } from "@/lib/use-toast";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import { AlertTriangle, ShieldCheck } from "lucide-react";
 
 interface ComplianceQueueRow {
   id: string;
@@ -29,9 +34,11 @@ function signalLabel(signal: string): string {
   return SIGNAL_LABELS[signal] ?? signal;
 }
 
-function statusClass(status: string): string {
-  if (status === "review") return "badge badge-info";
-  return "badge badge-warning";
+function statusVariant(status: string): BadgeVariant {
+  if (status === "review") return "info";
+  if (status === "approved") return "success";
+  if (status === "declined") return "danger";
+  return "warning";
 }
 
 function formatDate(value: string | null): string {
@@ -108,33 +115,37 @@ export default function ComplianceDashboard() {
   }
 
   return (
-    <div className="dashboard-page cc-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> ADMIN / COMPLIANCE</p>
-          <h1 className="u-margin-8px-0-0">Compliance queue</h1>
-          <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0 u-max-width-680px">
-            Identity verifications waiting for a decision. Approve a verification or override it with a reason — every decision is written to the audit log. Fraud signals are review leads, not proof.
-          </p>
-        </div>
-        <Link href="/dashboard/admin" className="btn btn-secondary">Back to Admin</Link>
-      </div>
+    <div className="dashboard-page">
+      <PageHeader
+        eyebrow="Compliance"
+        title="Compliance queue"
+        description="Identity verifications waiting for a decision. Approve a verification or override it with a reason — every decision is written to the audit log. Fraud signals are review leads, not proof."
+        actions={
+          <>
+            <Link href="/dashboard/admin" className="btn btn-ghost btn-sm">Back to Admin</Link>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => void refresh()} disabled={loading}>
+              {loading ? "Loading…" : "Refresh"}
+            </button>
+          </>
+        }
+      />
 
-      <section className="card card--spacious u-padding-18px" aria-labelledby="compliance-queue-heading">
-        <div className="u-display-flex u-align-items-center u-justify-content-space-between u-gap-var-space-3 u-flex-wrap-wrap">
-          <div>
-            <h2 id="compliance-queue-heading" className="settings-card-title u-font-size-var-text-sm">Pending &amp; review verifications</h2>
-            <p className="settings-card-sub">Didit holds the documents; the platform stores the verdict only.</p>
-          </div>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => void refresh()} disabled={loading}>
-            {loading ? "Loading…" : "Refresh"}
-          </button>
-        </div>
+      <section className="card" aria-label="Pending and review verifications">
+        <SectionHeader
+          as="h3"
+          title="Pending & review verifications"
+          description="Didit holds the documents; the platform stores the verdict only."
+        />
 
         {loadError ? (
-          <div className="empty-state u-margin-top-var-space-3" role="alert">
-            <p><strong>The Compliance queue could not be loaded</strong></p>
-            <p>{loadError}</p>
+          <div role="alert">
+            <EmptyState
+              compact
+              icon={<AlertTriangle size={22} aria-hidden />}
+              title="The Compliance queue could not be loaded"
+              message={loadError}
+              action={{ label: "Retry", onClick: () => void refresh() }}
+            />
           </div>
         ) : loading && rows.length === 0 ? (
           <div className="u-display-flex u-flex-direction-column u-gap-var-space-2 u-margin-top-var-space-3" aria-busy="true">
@@ -143,9 +154,12 @@ export default function ComplianceDashboard() {
             <div className="skeleton skeleton-text" />
           </div>
         ) : rows.length === 0 ? (
-          <div className="empty-state u-margin-top-var-space-3">
-            <p>No identity verifications are waiting for review.</p>
-          </div>
+          <EmptyState
+            compact
+            icon={<ShieldCheck size={22} aria-hidden />}
+            title="Nothing waiting for review"
+            message="No identity verifications are waiting for review."
+          />
         ) : (
           <div className="u-overflow-x-auto u-margin-top-var-space-3">
             <table className="data-table">
@@ -175,7 +189,7 @@ export default function ComplianceDashboard() {
                       </td>
                       <td className="u-font-size-var-text-xs">{row.agency_name || "No agency"}</td>
                       <td>
-                        <span className={statusClass(row.status)}>{row.status}</span>
+                        <Badge variant={statusVariant(row.status)}>{row.status}</Badge>
                       </td>
                       <td>
                         <span className="text-mono-sm u-font-size-var-text-xs u-white-space-nowrap">{formatDate(row.created_at)}</span>
@@ -189,9 +203,9 @@ export default function ComplianceDashboard() {
                         ) : (
                           <span className="u-display-flex u-gap-var-space-1 u-flex-wrap-wrap">
                             {row.signals.map((signal) => (
-                              <span key={signal} className="badge badge-danger" title="Review signal — not proof">
+                              <Badge key={signal} variant="danger" title="Review signal — not proof">
                                 {signalLabel(signal)}
-                              </span>
+                              </Badge>
                             ))}
                           </span>
                         )}

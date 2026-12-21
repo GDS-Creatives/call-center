@@ -6,6 +6,11 @@ import type { Column } from "@/components/data-table";
 import { formatCents } from "@/lib/format";
 import { loadAgencyOptions, loadAgentOptions } from "./directory-options";
 import type { AgencyOption, AgentOption } from "./directory-options";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import EmptyState from "@/components/empty-state";
+import { AlertTriangle, Receipt } from "lucide-react";
 
 const PAGE_SIZE = 25;
 
@@ -88,11 +93,11 @@ export function buildInvoicesExportUrl(
   return `/api/v1/admin/finance/export?${params.toString()}`;
 }
 
-function statusBadgeClass(status: string): string {
-  if (status === "paid" || status === "void") return "badge badge-success";
-  if (status === "failed" || status === "disputed" || status === "overdue") return "badge badge-danger";
-  if (status === "pending" || status === "open") return "badge badge-warning";
-  return "badge badge-info";
+function statusBadgeVariant(status: string): BadgeVariant {
+  if (status === "paid" || status === "void") return "success";
+  if (status === "failed" || status === "disputed" || status === "overdue") return "danger";
+  if (status === "pending" || status === "open") return "warning";
+  return "info";
 }
 
 function agentLabel(agent: AgentOption): string {
@@ -191,8 +196,9 @@ export default function InvoicesPanel() {
     {
       key: "created_at",
       header: "Date",
+      nowrap: true,
       render: (row) => (
-        <span className="text-mono-sm u-font-size-var-text-xs u-white-space-nowrap">
+        <span className="text-mono-sm u-font-size-var-text-xs">
           {new Date(row.created_at).toLocaleDateString()}
         </span>
       ),
@@ -200,6 +206,7 @@ export default function InvoicesPanel() {
     {
       key: "id",
       header: "Invoice",
+      nowrap: true,
       render: (row) => (
         <span className="text-mono-sm u-font-size-var-text-xs" title={row.id}>{row.id.slice(0, 8)}</span>
       ),
@@ -207,6 +214,7 @@ export default function InvoicesPanel() {
     {
       key: "call_id",
       header: "Call",
+      nowrap: true,
       render: (row) => (
         <span className="text-mono-sm u-font-size-var-text-xs">{row.call_id?.slice(0, 8) ?? "—"}</span>
       ),
@@ -235,8 +243,10 @@ export default function InvoicesPanel() {
     {
       key: "total_cents",
       header: "Amount",
+      nowrap: true,
+      align: "right",
       render: (row) => (
-        <strong className="text-mono-sm u-white-space-nowrap">
+        <strong className="text-mono-sm">
           {formatCents(row.total_cents)} <span className="text-muted">{row.currency}</span>
         </strong>
       ),
@@ -244,7 +254,8 @@ export default function InvoicesPanel() {
     {
       key: "status",
       header: "Status",
-      render: (row) => <span className={statusBadgeClass(row.status)}>{row.status}</span>,
+      nowrap: true,
+      render: (row) => <Badge variant={statusBadgeVariant(row.status)}>{row.status}</Badge>,
     },
   ];
 
@@ -259,124 +270,129 @@ export default function InvoicesPanel() {
 
   return (
     <div className="stack u-gap-var-space-5">
-      <section className="filter-bar" aria-label="Invoice filters">
-        <div className="filter-bar__primary">
-          <label className="form-label u-margin-0" htmlFor="invoices-agency">Agency</label>
-          <select
-            id="invoices-agency"
-            className="input u-max-width-180px"
-            value={filters.agency_id}
-            onChange={(event) => updateFilter("agency_id", event.target.value)}
-          >
-            <option value="">All agencies</option>
-            {agencies.map((agency) => (
-              <option key={agency.id} value={agency.id}>{agencyLabel(agency)}</option>
-            ))}
-          </select>
-          <label className="form-label u-margin-0" htmlFor="invoices-agent">Agent</label>
-          <select
-            id="invoices-agent"
-            className="input u-max-width-180px"
-            value={filters.agent_id}
-            onChange={(event) => updateFilter("agent_id", event.target.value)}
-          >
-            <option value="">All agents</option>
-            {agents.map((agent) => (
-              <option key={agent.id} value={agent.id}>{agentLabel(agent)}</option>
-            ))}
-          </select>
-          <select
-            className="input u-max-width-180px"
-            aria-label="Invoice status"
-            value={filters.status}
-            onChange={(event) => updateFilter("status", event.target.value)}
-          >
-            <option value="">All statuses</option>
-            {INVOICE_STATUSES.map((status) => (
-              <option key={status} value={status}>{status}</option>
-            ))}
-          </select>
-          <input
-            className="input u-max-width-180px"
-            type="date"
-            aria-label="Invoices from"
-            value={filters.from}
-            onChange={(event) => updateFilter("from", event.target.value)}
-          />
-          <input
-            className="input u-max-width-180px"
-            type="date"
-            aria-label="Invoices to"
-            value={filters.to}
-            onChange={(event) => updateFilter("to", event.target.value)}
-          />
-          <input
-            className="input u-min-width-220px"
-            type="search"
-            aria-label="Search invoices"
-            placeholder="Search invoice, call, agent…"
-            value={filters.q}
-            onChange={(event) => updateFilter("q", event.target.value)}
-          />
-        </div>
-        <div className="filter-bar__group">
-          {hasFilters ? (
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => {
-                setFilters(EMPTY_FILTERS);
-                setPage(1);
-              }}
+      <div role="region" aria-label="Invoice filters">
+        <FilterBar
+          meta="up to 5,000 rows"
+          actions={
+            <>
+              {hasFilters ? (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    setFilters(EMPTY_FILTERS);
+                    setPage(1);
+                  }}
+                >
+                  Clear
+                </button>
+              ) : null}
+              <a className="btn btn-secondary btn-sm" href={buildInvoicesExportUrl(filters, "csv")}>CSV</a>
+              <a className="btn btn-secondary btn-sm" href={buildInvoicesExportUrl(filters, "xlsx")}>XLSX</a>
+            </>
+          }
+        >
+          <div className="filter-bar__primary">
+            <label className="form-label u-margin-0" htmlFor="invoices-agency">Agency</label>
+            <select
+              id="invoices-agency"
+              className="input u-max-width-180px"
+              value={filters.agency_id}
+              onChange={(event) => updateFilter("agency_id", event.target.value)}
             >
-              Clear
-            </button>
-          ) : null}
-          <a className="btn btn-secondary btn-sm" href={buildInvoicesExportUrl(filters, "csv")}>CSV</a>
-          <a className="btn btn-secondary btn-sm" href={buildInvoicesExportUrl(filters, "xlsx")}>XLSX</a>
-          <span className="filter-bar__meta">up to 5,000 rows</span>
-        </div>
-      </section>
-
-      <section className="card card--spacious u-padding-18px" aria-labelledby="invoices-table-title">
-        <div className="u-display-flex u-align-items-center u-justify-content-space-between u-gap-var-space-3 u-flex-wrap-wrap">
-          <div>
-            <h2 id="invoices-table-title" className="settings-card-title u-font-size-var-text-sm">Invoices</h2>
-            <p className="settings-card-sub">Agency invoices created for calls and fee periods.</p>
+              <option value="">All agencies</option>
+              {agencies.map((agency) => (
+                <option key={agency.id} value={agency.id}>{agencyLabel(agency)}</option>
+              ))}
+            </select>
+            <label className="form-label u-margin-0" htmlFor="invoices-agent">Agent</label>
+            <select
+              id="invoices-agent"
+              className="input u-max-width-180px"
+              value={filters.agent_id}
+              onChange={(event) => updateFilter("agent_id", event.target.value)}
+            >
+              <option value="">All agents</option>
+              {agents.map((agent) => (
+                <option key={agent.id} value={agent.id}>{agentLabel(agent)}</option>
+              ))}
+            </select>
+            <select
+              className="input u-max-width-180px"
+              aria-label="Invoice status"
+              value={filters.status}
+              onChange={(event) => updateFilter("status", event.target.value)}
+            >
+              <option value="">All statuses</option>
+              {INVOICE_STATUSES.map((status) => (
+                <option key={status} value={status}>{status}</option>
+              ))}
+            </select>
+            <input
+              className="input u-max-width-180px"
+              type="date"
+              aria-label="Invoices from"
+              value={filters.from}
+              onChange={(event) => updateFilter("from", event.target.value)}
+            />
+            <input
+              className="input u-max-width-180px"
+              type="date"
+              aria-label="Invoices to"
+              value={filters.to}
+              onChange={(event) => updateFilter("to", event.target.value)}
+            />
+            <input
+              className="input u-min-width-220px"
+              type="search"
+              aria-label="Search invoices"
+              placeholder="Search invoice, call, agent…"
+              value={filters.q}
+              onChange={(event) => updateFilter("q", event.target.value)}
+            />
           </div>
-          <span className="filter-bar__meta">{loading ? "Loading…" : `${pagination.total} filtered invoices`}</span>
-        </div>
+        </FilterBar>
+      </div>
+
+      <section className="card" aria-label="Invoices">
+        <SectionHeader
+          as="h3"
+          title="Invoices"
+          description="Agency invoices created for calls and fee periods."
+          actions={<span className="filter-bar__meta">{loading ? "Loading…" : `${pagination.total} filtered invoices`}</span>}
+        />
 
         {error ? (
-          <div className="empty-state" role="alert">
-            <p><strong>Invoices could not be loaded</strong></p>
-            <p>{error}</p>
-            <button type="button" className="btn btn-secondary btn-sm u-margin-top-var-space-4" onClick={() => setReloadToken((token) => token + 1)}>
-              Retry
-            </button>
-          </div>
-        ) : loading ? (
-          <div className="stack u-gap-var-space-2 u-margin-top-var-space-3">
-            {Array.from({ length: 5 }).map((_, index) => <div key={index} className="skeleton skeleton-text" />)}
-          </div>
-        ) : rows.length === 0 ? (
-          <div className="empty-state">
-            <p><strong>{hasFilters ? "No invoices match these filters" : "No invoices yet"}</strong></p>
-            <p>{hasFilters ? "Clear the filters to see every invoice." : "Invoices will appear here after calls or fee periods are billed."}</p>
+          <div role="alert">
+            <EmptyState
+              compact
+              icon={<AlertTriangle size={22} aria-hidden />}
+              title="Invoices could not be loaded"
+              message={error}
+              action={{ label: "Retry", onClick: () => setReloadToken((token) => token + 1) }}
+            />
           </div>
         ) : (
           <div className="u-overflow-x-auto u-margin-top-var-space-3">
             <DataTable
               columns={columns}
               data={rows}
-              emptyMessage="No invoices yet — calls and fee periods will appear here once billed."
+              loading={loading}
+              emptyTitle={hasFilters ? "No invoices match these filters" : "No invoices yet"}
+              emptyIcon={<Receipt size={22} aria-hidden />}
+              emptyMessage={
+                hasFilters
+                  ? "Clear the filters to see every invoice."
+                  : "Invoices will appear here after calls or fee periods are billed."
+              }
+              emptyAction={hasFilters ? { label: "Clear filters", onClick: () => { setFilters(EMPTY_FILTERS); setPage(1); } } : undefined}
               page={pagination.page}
               totalPages={pagination.totalPages}
               total={pagination.total}
               onPageChange={setPage}
               sortBy="created_at"
               order="desc"
-              onSort={() => {}}
+              ariaLabel="Invoices"
             />
           </div>
         )}

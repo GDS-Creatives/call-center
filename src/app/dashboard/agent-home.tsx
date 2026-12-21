@@ -3,12 +3,20 @@
 import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
+import { Phone, PieChart, Target } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { MiniDonut, MiniLine } from "@/components/dashboard-mini-charts";
 import { AgentHero, AgentFeed } from "@/components/campaign-slots";
 import { useSkills } from "@/features/skills/use-skills";
 import { showToast } from "@/lib/use-toast";
 import SetupCard from "@/components/ui/setup-card";
+import DataTable from "@/components/data-table";
+import type { Column } from "@/components/data-table";
+import EmptyState from "@/components/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { SectionHeader } from "@/components/ui/section-header";
+import { StatCard } from "@/components/ui/stat-card";
+import { Badge, statusVariant } from "@/components/ui/badge";
 
 interface Summary { total_calls: number; total_revenue_cents: number; active_campaigns: number; agents_online: number; total_leads: number; }
 interface LiveCall { id: string; from_hash: string; state: string; started_at: string; campaign_id: string; agent_id: string | null; duration_seconds?: number|null; payout_cents?: number|null; }
@@ -205,31 +213,92 @@ export default function AgentHome(){
   },[dispoData, allAgentCalls, recentCalls]);
   const agentAvgDur = avgDurSec ? `${String(Math.floor(avgDurSec/60)).padStart(2,"0")}:${String(avgDurSec%60).padStart(2,"0")}` : "—";
   const isAvailable = agentAvail === "available";
+  const callsSpark = useMemo(() => volData.map((p) => p.count), [volData]);
+  const earningsSpark = useMemo(() => earningsTrend.map((e) => e.value), [earningsTrend]);
+
+  const recentColumns: Column<LiveCall>[] = [
+    {
+      key: "started_at",
+      header: "Time",
+      nowrap: true,
+      render: (c) => (
+        <span className="text-mono-sm u-font-size-var-text-xs">
+          {c.started_at ? new Date(c.started_at).toLocaleTimeString() : "—"}
+        </span>
+      ),
+    },
+    {
+      key: "campaign",
+      header: "Campaign",
+      render: (c) => (
+        <span className="u-font-weight-500">
+          {(c as unknown as { campaign_name?: string }).campaign_name ?? c.campaign_id ?? "—"}
+        </span>
+      ),
+    },
+    {
+      key: "state",
+      header: "Outcome",
+      render: (c) => <Badge variant={statusVariant(c.state)}>{c.state}</Badge>,
+    },
+    {
+      key: "duration_seconds",
+      header: "Duration",
+      nowrap: true,
+      render: (c) => (
+        <span className="text-mono-sm u-font-size-var-text-xs">
+          {c.duration_seconds
+            ? `${String(Math.floor(c.duration_seconds / 60)).padStart(2, "0")}:${String(c.duration_seconds % 60).padStart(2, "0")}`
+            : "—"}
+        </span>
+      ),
+    },
+    {
+      key: "payout_cents",
+      header: "Earnings",
+      nowrap: true,
+      align: "right",
+      render: (c) => (
+        <span className="text-mono-sm u-font-size-var-text-xs u-font-weight-600">
+          {(c as unknown as { payout_cents?: number }).payout_cents
+            ? `$${(((c as unknown as { payout_cents: number }).payout_cents) / 100).toFixed(2)}`
+            : c.state === "connected"
+              ? "$0.00"
+              : "—"}
+        </span>
+      ),
+    },
+  ];
+  const outcomeTotal = dispoData.reduce((a, b) => a + b.value, 0);
 
   // Role unknown or data loading: skeleton only — never paint the agent
   // console for an admin (login flash) or vice versa.
   if(serverRole === null || loading || sessionPending){
-    return (<div className="dashboard-page"><div className="stack u-gap-var-space-6"><div className="skeleton skeleton-text w-200"/><div className="skeleton skeleton-text w-320"/><div className="metrics">{Array.from({length:4}).map((_,i)=><div key={i} className="skeleton skeleton-text u-height-100px"/>)}</div></div></div>);
+    return (
+      <div className="cc-page">
+        <div className="skeleton skeleton-text u-width-200px" />
+        <div className="skeleton skeleton-text u-width-320px" />
+        <div className="grid-4">
+          {Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton skeleton-text u-height-100px" />)}
+        </div>
+      </div>
+    );
   }
 
-  // AGENT CONSOLE — matches screenshot but now with real wiring and overflow-fixed tiles
+  // AGENT CONSOLE — one anatomy: PageHeader → setup → status + next action →
+  // KPI stats → two panels → recent calls + side stack.
   return (
     <div className="cc-page">
-      <header className="cc-hero">
-        <div>
-          {/* The rail already labels the role ("Operations Console"), so the
-              page eyebrow names the SECTION instead of repeating it. */}
-          <p className="eyebrow"><i/> OVERVIEW</p>
-          <h1>{greeting}, {firstName}.</h1>
-          <p className="cc-hero__sub">Your queue, earnings and setup progress in one glance.</p>
-        </div>
-        <div className="cc-hero__right">
-          <span className={`cc-badge ${isAvailable ? "cc-badge--green" : ""}`} style={{ padding:"6px 12px", borderRadius:9999, fontWeight:600, letterSpacing:"0.02em" }}>
-            <span style={{width:8, height:8, borderRadius:"50%", background: isAvailable ? UI_COLORS.available : "var(--muted)", display:"inline-block", marginRight:6, boxShadow:isAvailable?UI_COLORS.value_6nmz8c:"none"}}/> {isAvailable ? "Available" : "Offline"}
-          </span>
-          <Link href="/dashboard/take-calls" className="btn btn-ghost btn-sm u-border-radius-var-radius-pill u-border-1px-solid-var-line">{isAvailable ? "Go Offline" : "Go Online"}</Link>
-        </div>
-      </header>
+      <PageHeader
+        eyebrow="Overview"
+        title={`${greeting}, ${firstName}.`}
+        description="Your queue, earnings and setup progress in one glance."
+        actions={
+          <Badge variant={isAvailable ? "success" : "neutral"} dot>
+            {isAvailable ? "Available" : "Offline"}
+          </Badge>
+        }
+      />
 
       {/* Canonical setup checklist: keep this beside the first-run product
           picker so a new agent can see blockers and the next action together. */}
@@ -239,22 +308,20 @@ export default function AgentHome(){
           otherwise never discover the settings picker. Default verticals
           only (server filters exclusive out for agents). */}
       {agentSkills !== null && agentSkills.length === 0 && !skillsDismissed && (
-        <section className="card" aria-label="Pick your verticals" style={{ borderColor: UI_COLORS.value_vb7mol, background: UI_COLORS.value_nabv0a }}>
-          <div className="u-display-flex u-align-items-center u-gap-10px u-flex-wrap-wrap">
-            <div className="u-flex-1 u-min-width-220px">
-              <h2 className="u-font-500-16px-var-serif u-margin-0 u-letter-spacing-0-02em">What do you sell? Pick your verticals</h2>
-              <p className="text-muted u-font-size-var-text-xs u-margin-4px-0-0">Campaigns requiring these route to you. You can change this anytime in Settings.</p>
-            </div>
-            <button className="btn btn-ghost btn-sm" onClick={() => setSkillsDismissed(true)}>Later</button>
-          </div>
-          <div className="u-display-flex u-gap-var-space-2 u-flex-wrap-wrap u-margin-top-var-space-3">
+        <section className="card" aria-label="Pick your verticals">
+          <SectionHeader
+            title="What do you sell? Pick your verticals"
+            description="Campaigns requiring these route to you. You can change this anytime in Settings."
+            actions={<button className="btn btn-ghost btn-sm" onClick={() => setSkillsDismissed(true)}>Later</button>}
+          />
+          <div className="chip-picker u-margin-top-var-space-3">
             {skillOptions.map((s) => (
               <button
                 key={s}
                 type="button"
-                className={skillDraft.includes(s) ? "badge badge-success" : "badge"}
-                style={{ cursor: "pointer", border: 0, fontSize: 13, padding: "8px 14px" }}
+                className={`chip-option${skillDraft.includes(s) ? " chip-option--active" : ""}`}
                 onClick={() => setSkillDraft((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]))}
+                aria-pressed={skillDraft.includes(s)}
               >
                 {s}
               </button>
@@ -294,74 +361,72 @@ export default function AgentHome(){
         </section>
       )}
 
-      {/* ROW 1: Ready + Performance + Goal */}
-      <div className="cc-row cc-row--agent-hero">
-        {/* READY TO TAKE CALLS */}
-        <section className="cc-card cc-agent-ready" style={{ background:UI_COLORS.value_qpbzdf, borderColor: isAvailable ? UI_COLORS.value_zg5m3k : "var(--line)" }} aria-label="Ready to take calls">
+      {/* STATUS + NEXT ACTION + QUICK ACTIONS */}
+      <div className="cc-row cc-row--2">
+        <section className="cc-card cc-agent-ready" aria-label="Ready to take calls">
           <div className="cc-agent-ready__top">
             <span className="cc-kicker">Ready to take calls</span>
-            <span className={`cc-badge ${isAvailable ? "cc-badge--green" : "cc-badge--purple"}`} style={{ fontSize: 13 }}>{isAvailable ? "Available" : "Offline"}</span>
+            <Badge variant={isAvailable ? "success" : "neutral"} dot>{isAvailable ? "Available" : "Offline"}</Badge>
           </div>
           <div className="u-display-flex u-gap-var-space-4 u-align-items-center u-flex-wrap-wrap">
             <div className="cc-agent-phone" aria-hidden>☎</div>
             <div className="u-flex-1 u-min-width-160px">
               <p className="u-font-600-22px-var-serif u-margin-0 u-letter-spacing-0-03em u-color-var-ink">{isAvailable ? "Available" : "You are offline"}</p>
-              <p className="text-muted u-font-size-var-text-xs u-margin-4px-0-0">{isAvailable ? <>You&apos;re first in queue <strong className="text-ink">#{queuePos}</strong> &lt;1 min · <span style={{color:UI_COLORS.available}}>next call is yours</span></> : "Go online to receive calls. Your place in queue is saved."}</p>
+              <p className="text-muted u-font-size-var-text-xs u-margin-4px-0-0">
+                {isAvailable ? <>You&apos;re first in queue <strong className="text-ink">#{queuePos}</strong> &lt;1 min · next call is yours</> : "Go online to receive calls. Your place in queue is saved."}
+              </p>
             </div>
           </div>
-          <div className="u-display-flex u-gap-var-space-2 u-margin-top-2px">
-            <Link href="/dashboard/take-calls" className="btn btn-primary" style={{flex:1, justifyContent:"center", borderRadius:10, minHeight:42, fontWeight:700, background: isAvailable ? UI_COLORS.acid : undefined}}>Take Call →</Link>
-            <Link href="/dashboard/calls" className="btn" style={{flex:1, justifyContent:"center", borderRadius:10, minHeight:42, background:UI_COLORS.value_206ilz, border:"1px solid var(--line)", color:"var(--ink)"}}>History</Link>
-          </div>
+          <Link href="/dashboard/take-calls" className="btn btn-primary cc-quick-link u-width-100">Take Calls →</Link>
           <p className="text-mono-sm u-font-size-var-text-xs u-color-var-muted u-margin-2px-0-0 u-text-align-center">{liveCalls.length ? `${liveCalls.length} in queue now` : "Queue updates live"}</p>
         </section>
 
-        {/* TODAY'S PERFORMANCE 2x2 */}
-        <section className="cc-card" aria-label="Today's performance">
-          <div className="cc-card__head"><div><h2>Today&apos;s Performance</h2><small>{new Date().toLocaleDateString()} • 2×2</small></div><span className="cc-badge" style={{ background:UI_COLORS.value_7s6e40, borderColor:UI_COLORS.value_7s6eup, color:UI_COLORS.infoText }}>{agentCallsToday} calls</span></div>
-          <div className="cc-perf-grid">
-            <div className="cc-perf-tile">
-              <span className="cc-perf-tile__kicker">Calls</span><strong className="cc-perf-tile__value">{agentCallsToday}</strong><small className="cc-perf-tile__sub">Today • {volDelta.pct!==null ? `${volDelta.dir==="up"?"↗":"↘"} ${Math.abs(volDelta.pct!)}%` : "live"}</small>
-              <div className="cc-perf-tile__chart"><MiniLine data={[{name:"a",value:8},{name:"b",value:12},{name:"c",value:10},{name:"d",value:18}]} height={52} compact ariaLabel="calls spark" color={UI_COLORS.cyan}/></div>
-            </div>
-            <div className="cc-perf-tile">
-              <span className="cc-perf-tile__kicker">Earnings</span><strong className="cc-perf-tile__value">${agentEarningsToday.toFixed(2)}</strong><small className="cc-perf-tile__sub">{earnDelta.dir==="up"?"↗":"→"} {earnDelta.pct ?? 0}% vs yesterday</small>
-              <div className="cc-perf-tile__chart"><MiniLine data={earningsTrend.length>=2 ? earningsTrend : [{name:"a",value:0},{name:"b",value:0}]} height={52} compact ariaLabel="earnings spark" color={UI_COLORS.acid}/></div>
-            </div>
-            <div className="cc-perf-tile">
-              <span className="cc-perf-tile__kicker">Connect Rate</span><strong className="cc-perf-tile__value">{agentConnectRate!==null ? `${agentConnectRate}%` : "—"}</strong><small className="cc-perf-tile__sub">of calls connected</small>
-              <div className="cc-perf-tile__chart"><div className="cc-perf-tile__bars"><i style={{flex:1, height:12, background:UI_COLORS.value_ikxrrg, borderRadius:2}}/><i style={{flex:1, height:18, background:UI_COLORS.cyan, borderRadius:2}}/><i style={{flex:1, height:14, background:UI_COLORS.value_7s6fnz, borderRadius:2}}/><i style={{flex:1, height:20, background:UI_COLORS.cyan, borderRadius:2}}/></div></div>
-            </div>
-            <div className="cc-perf-tile">
-              <span className="cc-perf-tile__kicker">Avg Duration</span><strong className="cc-perf-tile__value">{agentAvgDur}</strong><small className="cc-perf-tile__sub">per connected call</small>
-              <div className="cc-perf-tile__chart"><div className="cc-perf-tile__bars"><i style={{flex:1, height:10, background:UI_COLORS.value_tkxnwc, borderRadius:2}}/><i style={{flex:1, height:16, background:UI_COLORS.amber, borderRadius:2}}/><i style={{flex:1, height:12, background:UI_COLORS.value_6dh59c, borderRadius:2}}/><i style={{flex:1, height:18, background:UI_COLORS.amber, borderRadius:2}}/></div></div>
-            </div>
-          </div>
-          <div className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-3">
-            <Link href="/dashboard/wallet/agent" className="btn btn-sm u-flex-1 u-border-radius-var-radius-input u-justify-content-center">My Wallet</Link>
-            <Link href="/dashboard/reports" className="btn btn-ghost btn-sm u-flex-1 u-border-radius-var-radius-input u-justify-content-center">Reports →</Link>
-          </div>
-        </section>
-
-        {/* QUICK ACTIONS (swapped with Today's Goal per client layout) */}
         <section className="cc-card" aria-label="Quick Actions">
-          <div className="cc-card__head"><div><h2>Quick Actions</h2><small>One click to act</small></div></div>
+          <SectionHeader title="Quick actions" description="One click to act" />
           <div className="cc-quick u-grid-template-columns-1fr-1fr">
-            <Link href="/dashboard/take-calls" className="btn btn-primary u-border-radius-var-radius-input u-min-height-44px u-flex-direction-column u-gap-2px"><span>Take Calls</span><small className="u-font-size-var-text-xs u-opacity-0-8">Go live</small></Link>
-            <Link href="/dashboard/onboarding" className="btn" style={{ background:UI_COLORS.value_206ilz, border:"1px solid var(--line)", color:"var(--ink)", borderRadius:10, minHeight:44, flexDirection:"column", gap:2, display:"inline-flex", alignItems:"center", justifyContent:"center" }}><span>Book a Call</span><small className="u-font-size-var-text-xs u-color-var-muted">Schedule</small></Link>
-            <Link href="/dashboard/scripts" className="btn" style={{ background:UI_COLORS.value_206ilz, border:"1px solid var(--line)", color:"var(--ink)", borderRadius:10, minHeight:44, flexDirection:"column", gap:2, display:"inline-flex", alignItems:"center", justifyContent:"center" }}><span>View Scripts</span><small className="u-font-size-var-text-xs u-color-var-muted">Pitch</small></Link>
-            <Link href="/dashboard/reports" className="btn btn-ghost u-border-1px-solid-var-line u-border-radius-var-radius-input u-min-height-44px u-flex-direction-column u-gap-2px u-display-inline-flex u-align-items-center u-justify-content-center"><span>View Reports</span><small className="u-font-size-var-text-xs u-color-var-muted">Stats</small></Link>
+            <Link href="/dashboard/take-calls" className="btn btn-primary cc-quick-link"><span>Take Calls</span><small>Go live</small></Link>
+            <Link href="/dashboard/onboarding" className="btn cc-quick-link"><span>Book a Call</span><small>Schedule</small></Link>
+            <Link href="/dashboard/scripts" className="btn cc-quick-link"><span>View Scripts</span><small>Pitch</small></Link>
+            <Link href="/dashboard/reports" className="btn cc-quick-link"><span>View Reports</span><small>Stats</small></Link>
           </div>
         </section>
       </div>
 
+      {/* TODAY'S PERFORMANCE — shared StatCard row */}
+      <section aria-label="Today's performance">
+        <SectionHeader
+          title="Today's performance"
+          description={new Date().toLocaleDateString()}
+          actions={<Badge variant="info">{agentCallsToday} calls today</Badge>}
+        />
+        <div className="grid-4 u-margin-top-var-space-3">
+          <StatCard
+            label="Calls"
+            value={agentCallsToday}
+            sub={volDelta.pct !== null ? `Today · ${volDelta.dir === "up" ? "↗" : volDelta.dir === "down" ? "↘" : "→"} ${Math.abs(volDelta.pct)}% this week` : "Today"}
+            sparkline={callsSpark.length > 1 ? callsSpark : undefined}
+            accent="purple"
+          />
+          <StatCard
+            label="Earnings"
+            value={`$${agentEarningsToday.toFixed(2)}`}
+            sub={`${earnDelta.dir === "up" ? "↗" : "→"} ${earnDelta.pct ?? 0}% vs yesterday`}
+            sparkline={earningsSpark.length > 1 ? earningsSpark : undefined}
+            accent="green"
+          />
+          <StatCard label="Connect rate" value={agentConnectRate !== null ? `${agentConnectRate}%` : "—"} sub="of calls connected" accent="blue" />
+          <StatCard label="Avg duration" value={agentAvgDur} sub="per connected call" accent="amber" />
+        </div>
+      </section>
+
       {/* ROW 2: Earnings Trend + Call Outcomes */}
       <div className="cc-row cc-row--2">
         <section className="cc-card" aria-label="Earnings Trend">
-          <div className="cc-card__head">
-            <div><h2>Earnings Trend</h2><small>{earningsTrend.some(e=>e.value>0) ? `$${earningsTrend.reduce((a,b)=>a+b.value,0).toFixed(2)} • ${agentCallsToday} calls` : "No earnings yet"} • {agentAvgDur !== "—" ? `${agentAvgDur} avg` : ""}</small></div>
-            <span className="cc-badge cc-badge--green">↗ {earnDelta.pct ?? 0}%</span>
-          </div>
+          <SectionHeader
+            title="Earnings trend"
+            description={`${earningsTrend.some(e => e.value > 0) ? `$${earningsTrend.reduce((a, b) => a + b.value, 0).toFixed(2)} • ${agentCallsToday} calls` : "No earnings yet"}${agentAvgDur !== "—" ? ` • ${agentAvgDur} avg` : ""}`}
+            actions={<Badge variant={earnDelta.dir === "down" ? "danger" : "success"}>↗ {earnDelta.pct ?? 0}%</Badge>}
+          />
           <div className="u-height-160px u-margin-top-var-space-2">
             <MiniLine data={earningsTrend} height={160} ariaLabel="Earnings trend" color={UI_COLORS.acid} />
           </div>
@@ -373,22 +438,32 @@ export default function AgentHome(){
         </section>
 
         <section className="cc-card" aria-label="Call Outcomes">
-          <div className="cc-card__head"><div><h2>Call Outcomes</h2><small>{dispoData.length ? `${dispoData.reduce((a,b)=>a+b.value,0)} total • donut` : "No calls yet"}</small></div><span className="cc-badge">{dispoData.length ? `${dispoData.reduce((a,b)=>a+b.value,0)} calls` : "—"}</span></div>
+          <SectionHeader
+            title="Call outcomes"
+            description={dispoData.length ? `${outcomeTotal} total` : "No calls yet"}
+            actions={<Badge variant="neutral">{dispoData.length ? `${outcomeTotal} calls` : "—"}</Badge>}
+          />
           {dispoData.length ? (
             <>
-              <div style={{ display:"grid", placeItems:"center", padding:"6px 0" }}>
-                <MiniDonut data={dispoData} height={168} ariaLabel="Call outcomes" centerLabel={String(dispoData.reduce((a,b)=>a+b.value,0))} />
+              <div className="cc-donut-wrap">
+                <MiniDonut data={dispoData} height={168} ariaLabel="Call outcomes" centerLabel={String(outcomeTotal)} />
               </div>
-              <div className="u-display-flex u-flex-wrap-wrap u-gap-var-space-2 u-justify-content-center u-margin-top-6px">
-                {dispoData.slice(0,5).map((d,i)=>(
-                  <span key={d.name} className="text-mono-sm u-font-size-var-text-xs u-display-inline-flex u-align-items-center u-gap-6px u-color-var-muted">
-                    <i style={{width:8, height:8, borderRadius:2, background:[UI_COLORS.acid,UI_COLORS.cyan,UI_COLORS.danger,UI_COLORS.amber,UI_COLORS.success][i%5] }}/>{d.name} {dispoData.length ? Math.round(d.value/dispoData.reduce((a,b)=>a+b.value,0)*100) : 0}%
+              <div className="cc-legend u-justify-content-center">
+                {dispoData.slice(0, 5).map((d, i) => (
+                  <span key={d.name}>
+                    <i className={`cc-dot cc-dot--${["purple", "blue", "red", "amber", "green"][i % 5]}`} />
+                    {d.name} {outcomeTotal ? Math.round(d.value / outcomeTotal * 100) : 0}%
                   </span>
                 ))}
               </div>
             </>
           ) : (
-            <div className="empty-state" style={{padding:"28px 0", minHeight:168, display:"grid", placeItems:"center"}}><p className="text-muted u-font-size-var-text-xs u-margin-0">No call outcomes yet</p></div>
+            <EmptyState
+              compact
+              icon={<PieChart size={22} strokeWidth={2} />}
+              title="No call outcomes yet"
+              message="Completed call dispositions will appear here after your first call."
+            />
           )}
         </section>
       </div>
@@ -396,25 +471,31 @@ export default function AgentHome(){
       {/* BOTTOM: Recent Calls + Side stack */}
       <div className="cc-row u-grid-template-columns-1-45fr-0-85fr">
         <section className="cc-card cc-card--spacious" aria-label="Recent Calls">
-          <div className="cc-card__head"><div><h2>Recent Calls</h2><small>Last 5 — your history</small></div><Link href="/dashboard/calls" className="cc-badge">View all →</Link></div>
-          {recentCalls.length===0 ? (
-            <div className="empty-state u-padding-20px-0"><p className="text-muted u-margin-0">No calls yet — take your first call to see history.</p><Link href="/dashboard/take-calls" className="btn btn-primary btn-sm mt-2-5">Take Call →</Link></div>
+          <SectionHeader
+            title="Recent calls"
+            description="Last 5 — your history"
+            actions={<Link href="/dashboard/calls" className="btn btn-ghost btn-sm">View all →</Link>}
+          />
+          {recentCalls.length === 0 ? (
+            <EmptyState
+              compact
+              icon={<Phone size={22} strokeWidth={2} />}
+              title="No calls yet"
+              message="Take your first call and it will show up here with outcome, duration and earnings."
+              action={{ label: "Take your first call", href: "/dashboard/take-calls" }}
+            />
           ) : (
-            <div className="u-overflow-x-auto">
-              <table className="cc-table u-min-width-580px">
-                <thead><tr><th>Time</th><th>Campaign</th><th>Outcome</th><th>Duration</th><th>Earnings</th></tr></thead>
-                <tbody>
-                  {recentCalls.slice(0,5).map(c=>(
-                    <tr key={c.id}>
-                      <td className="text-mono-sm u-font-size-var-text-xs u-white-space-nowrap">{c.started_at ? new Date(c.started_at).toLocaleTimeString() : "—"}</td>
-                      <td className="u-font-size-var-text-xs u-font-weight-500">{(c as unknown as {campaign_name?:string}).campaign_name ?? c.campaign_id ?? "—"}</td>
-                      <td><span className={c.state==="connected" ? "cc-badge cc-badge--green" : c.state==="missed" ? "cc-badge cc-badge--pink" : "cc-badge"}>{c.state}</span></td>
-                      <td className="text-mono-sm u-font-size-var-text-xs">{c.duration_seconds ? `${String(Math.floor(c.duration_seconds/60)).padStart(2,"0")}:${String(c.duration_seconds%60).padStart(2,"0")}` : "—"}</td>
-                      <td className="text-mono-sm u-font-size-var-text-xs u-font-weight-600">{(c as unknown as {payout_cents?:number}).payout_cents ? `$${(((c as unknown as {payout_cents:number}).payout_cents)/100).toFixed(2)}` : (c.state==="connected" ? "$0.00" : "—")}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="cc-embedded-table u-margin-top-var-space-2">
+              <DataTable
+                columns={recentColumns}
+                data={recentCalls.slice(0, 5)}
+                page={1}
+                totalPages={1}
+                total={recentCalls.length}
+                onPageChange={() => undefined}
+                emptyMessage="No calls yet"
+                ariaLabel="Recent calls"
+              />
             </div>
           )}
         </section>
@@ -422,26 +503,26 @@ export default function AgentHome(){
         <div className="u-display-flex u-flex-direction-column u-gap-var-space-3">
           <AgentHero />
           <section className="cc-card" aria-label="Today's goal">
-            <div className="cc-card__head"><div><h2>Today&apos;s Goal</h2><small>{agentGoalPct}% complete</small></div><span className="cc-badge cc-badge--purple">{agentGoalPct}%</span></div>
+            <SectionHeader title="Today's goal" description={`${agentGoalPct}% complete`} actions={<Badge variant="purple">{agentGoalPct}%</Badge>} />
             <div className="cc-goal">
               <div>
                 <div className="cc-goal__row"><span className="u-font-weight-600 u-color-var-ink">${agentEarningsToday.toFixed(2)} / ${agentGoal.toFixed(2)}</span><span>{agentGoalPct}%</span></div>
-                <div className="cc-goal__bar u-margin-top-6px"><i style={{width:`${agentGoalPct}%`, background:UI_COLORS.gradientAccent}}/></div>
+                <div className="cc-goal__bar u-margin-top-6px"><i className="cc-goal__fill cc-goal__fill--accent" style={{ width: `${agentGoalPct}%` }} /></div>
                 <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0">Earnings goal — keep closing to hit target.</p>
               </div>
               <div>
                 <div className="cc-goal__row"><span className="u-font-weight-600 u-color-var-ink">{agentCallsToday}/{agentGoalCalls} calls</span><span>{callsGoalPct}%</span></div>
-                <div className="cc-goal__bar u-margin-top-6px"><i style={{width:`${callsGoalPct}%`, background:UI_COLORS.gradientCyan}}/></div>
+                <div className="cc-goal__bar u-margin-top-6px"><i className="cc-goal__fill cc-goal__fill--cyan" style={{ width: `${callsGoalPct}%` }} /></div>
               </div>
-              <div style={{ padding:"12px", borderRadius:10, background:UI_COLORS.value_95qfq8, border:UI_COLORS.value_pgdcbk, textAlign:"center" }}>
+              <div className="cc-goal-box">
                 <p className="u-font-600-13px-var-sans u-margin-0 u-color-var-ink">{agentCallsToday>=agentGoalCalls ? "Goal reached! 🎉" : "Keep going! 🎯"}</p>
-                <p className="text-muted u-font-size-var-text-xs u-margin-4px-0-0">{agentCallsToday>=agentGoalCalls ? "You hit today's call target" : `${Math.max(0, agentGoalCalls-agentCallsToday)} more calls to hit today&apos;s goal`}</p>
+                <p className="text-muted u-font-size-var-text-xs u-margin-4px-0-0">{agentCallsToday>=agentGoalCalls ? "You hit today's call target" : `${Math.max(0, agentGoalCalls-agentCallsToday)} more calls to hit today's goal`}</p>
               </div>
             </div>
           </section>
           <AgentFeed />
 
-          <section className="cc-card" style={{ background:UI_COLORS.value_xfgw64, borderColor:UI_COLORS.value_ns07e5 }} aria-label="Console shortcuts">
+          <section className="cc-card" aria-label="Console shortcuts">
             <h3 className="u-font-600-14px-var-serif u-margin-0 u-letter-spacing-0-02em u-color-var-ink">Console Shortcuts</h3>
             <p className="text-muted u-font-size-var-text-xs u-margin-6px-0-0 u-line-height-1-5">Jump to your scripts or review scheduled calls without leaving the console.</p>
             <div className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-3 u-flex-wrap-wrap">

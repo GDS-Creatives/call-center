@@ -33,6 +33,9 @@ import type { Column } from "@/components/data-table";
 import { formatCents } from "@/lib/format";
 import { parseAmountToCents, parseCreditCsv } from "@/domain/credit-csv";
 import { showToast } from "@/lib/use-toast";
+import { SectionHeader } from "@/components/ui/section-header";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { Badge } from "@/components/ui/badge";
 
 type CreditKind = "agent" | "agency";
 type CreditDirection = "credit" | "debit";
@@ -1288,9 +1291,9 @@ export default function CreditsPanel() {
         key: "source",
         header: "Source",
         render: (row) => (
-          <span className="cc-badge">
+          <Badge variant="neutral">
             {row.source === "admin_credits_bulk" ? "CSV import" : "Single"}
-          </span>
+          </Badge>
         ),
       },
     ],
@@ -1326,14 +1329,12 @@ export default function CreditsPanel() {
     <div className="cc-credits">
       <div className="cc-credits__grid">
         {/* ── One credit or debit ───────────────────────────────────────── */}
-        <section className="card card--spacious u-padding-18px" aria-labelledby="credit-single-title">
-          <h2 id="credit-single-title" className="settings-card-title u-font-size-var-text-sm">
-            Adjust one wallet
-          </h2>
-          <p className="settings-card-sub">
-            Credits add money to a pot, debits take it out. A debit can never overdraw — the
-            server refuses it and says how much was actually there.
-          </p>
+        <section className="card" aria-label="Adjust one wallet">
+          <SectionHeader
+            as="h3"
+            title="Adjust one wallet"
+            description="Credits add money to a pot, debits take it out. A debit can never overdraw — the server refuses it and says how much was actually there."
+          />
 
           <form onSubmit={submitAdjustment} className="cc-credits__stack u-margin-top-var-space-3" aria-busy={submitting}>
             {/* Target */}
@@ -1591,16 +1592,15 @@ export default function CreditsPanel() {
 
         {/* ── Bulk CSV import ──────────────────────────────────────────── */}
         <section
-          className="card card--spacious u-padding-18px"
-          aria-labelledby="credit-import-title"
+          className="card"
+          aria-label="Bulk import (CSV)"
           aria-busy={importing || csvReading}
         >
-          <h2 id="credit-import-title" className="settings-card-title u-font-size-var-text-sm">
-            Bulk import (CSV)
-          </h2>
-          <p className="settings-card-sub">
-            The whole file lands in one transaction. One bad line applies nothing.
-          </p>
+          <SectionHeader
+            as="h3"
+            title="Bulk import (CSV)"
+            description="The whole file lands in one transaction. One bad line applies nothing."
+          />
 
           <div className="cc-credits__stack u-margin-top-var-space-3">
             <div className="cc-credits__field">
@@ -1739,86 +1739,88 @@ export default function CreditsPanel() {
 
       {/* ── The trail ───────────────────────────────────────────────────── */}
       <section
-        className="card card--spacious u-padding-18px"
-        aria-labelledby="credit-trail-title"
+        className="card"
+        aria-label="Adjustment trail"
         aria-busy={trailLoading}
       >
-        <div className="u-display-flex u-align-items-center u-justify-content-space-between u-gap-var-space-3 u-flex-wrap-wrap">
-          <div>
-            <h2 id="credit-trail-title" className="settings-card-title u-font-size-var-text-sm">
-              Adjustment trail
-            </h2>
-            <p className="settings-card-sub">
-              Every manual credit and debit, with the admin who made it and the IP it came from.
-            </p>
-          </div>
-          <button
-            className="btn btn-ghost btn-sm"
-            type="button"
-            onClick={() => {
-              void loadTrail(trailPage);
-            }}
-            disabled={trailLoading}
-          >
-            {trailLoading ? "Refreshing…" : "Refresh"}
-          </button>
-        </div>
+        <SectionHeader
+          as="h3"
+          title="Adjustment trail"
+          description="Every manual credit and debit, with the admin who made it and the IP it came from."
+          actions={
+            <button
+              className="btn btn-ghost btn-sm"
+              type="button"
+              onClick={() => {
+                void loadTrail(trailPage);
+              }}
+              disabled={trailLoading}
+            >
+              {trailLoading ? "Refreshing…" : "Refresh"}
+            </button>
+          }
+        />
 
-        <div className="filter-bar filter-bar--plain u-margin-top-var-space-3" aria-label="Credits trail filters">
-          <div className="filter-bar__primary">
-            <label className="form-label u-margin-0" htmlFor="credits-trail-agency">Agency</label>
-            <select
-              id="credits-trail-agency"
-              className="input u-max-width-180px"
-              value={trailAgencyId}
-              onChange={(event) => {
-                setTrailAgencyId(event.target.value);
-                setTrailPage(1);
-              }}
-            >
-              <option value="">All agencies</option>
-              {agencies.map((agency) => (
-                <option key={agency.id} value={agency.id}>
-                  {agency.name || agency.slug || agency.display_code || agency.id.slice(0, 8)}
-                </option>
-              ))}
-            </select>
-            <label className="form-label u-margin-0" htmlFor="credits-trail-agent">Agent</label>
-            <select
-              id="credits-trail-agent"
-              className="input u-max-width-180px"
-              value={trailAgentId}
-              onChange={(event) => {
-                setTrailAgentId(event.target.value);
-                setTrailPage(1);
-              }}
-            >
-              <option value="">All agents</option>
-              {agents.map((agent) => (
-                <option key={agent.id} value={agent.id}>
-                  {agent.user_name || agent.user_email || agent.display_code || agent.id.slice(0, 8)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="filter-bar__group">
-            {trailAgencyId || trailAgentId ? (
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => {
-                  setTrailAgencyId("");
-                  setTrailAgentId("");
+        <div role="region" aria-label="Credits trail filters" className="u-margin-top-var-space-3">
+          <FilterBar
+            meta="up to 5,000 rows"
+            actions={
+              <>
+                {trailAgencyId || trailAgentId ? (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => {
+                      setTrailAgencyId("");
+                      setTrailAgentId("");
+                      setTrailPage(1);
+                    }}
+                  >
+                    Clear
+                  </button>
+                ) : null}
+                <a className="btn btn-secondary btn-sm" href={buildCreditsExportUrl(trailAgencyId, trailAgentId, "csv")}>CSV</a>
+                <a className="btn btn-secondary btn-sm" href={buildCreditsExportUrl(trailAgencyId, trailAgentId, "xlsx")}>XLSX</a>
+              </>
+            }
+          >
+            <div className="filter-bar__primary">
+              <label className="form-label u-margin-0" htmlFor="credits-trail-agency">Agency</label>
+              <select
+                id="credits-trail-agency"
+                className="input u-max-width-180px"
+                value={trailAgencyId}
+                onChange={(event) => {
+                  setTrailAgencyId(event.target.value);
                   setTrailPage(1);
                 }}
               >
-                Clear
-              </button>
-            ) : null}
-            <a className="btn btn-secondary btn-sm" href={buildCreditsExportUrl(trailAgencyId, trailAgentId, "csv")}>CSV</a>
-            <a className="btn btn-secondary btn-sm" href={buildCreditsExportUrl(trailAgencyId, trailAgentId, "xlsx")}>XLSX</a>
-            <span className="filter-bar__meta">up to 5,000 rows</span>
-          </div>
+                <option value="">All agencies</option>
+                {agencies.map((agency) => (
+                  <option key={agency.id} value={agency.id}>
+                    {agency.name || agency.slug || agency.display_code || agency.id.slice(0, 8)}
+                  </option>
+                ))}
+              </select>
+              <label className="form-label u-margin-0" htmlFor="credits-trail-agent">Agent</label>
+              <select
+                id="credits-trail-agent"
+                className="input u-max-width-180px"
+                value={trailAgentId}
+                onChange={(event) => {
+                  setTrailAgentId(event.target.value);
+                  setTrailPage(1);
+                }}
+              >
+                <option value="">All agents</option>
+                {agents.map((agent) => (
+                  <option key={agent.id} value={agent.id}>
+                    {agent.user_name || agent.user_email || agent.display_code || agent.id.slice(0, 8)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </FilterBar>
         </div>
 
         {trailState.kind === "error" || trailState.kind === "partial" ? (

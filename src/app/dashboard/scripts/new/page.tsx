@@ -1,9 +1,9 @@
 "use client";
 
-import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { showToast } from "@/lib/use-toast";
+import { PageHeader } from "@/components/ui/page-header";
 
 interface Campaign {
   id: string;
@@ -134,13 +134,11 @@ export default function NewScriptPage() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-page-header">
-        <div>
-          <p className="eyebrow"><i /> OPERATIONS / SCRIPTS / NEW</p>
-          <h1>New Script</h1>
-          <p className="u-font-size-var-text-xs u-color-var-muted u-margin-top-6px u-max-width-640px">Use chips to insert dynamic placeholders. They render as <span className="u-color-var-accent">[Your Name]</span> in the editor and auto-fill during calls (Final Expense 13-step: intro, trust, WHY, beneficiary, process, health, income, options, trust, benefits, application, banking, close).</p>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Resources"
+        title="New Script"
+        description="Use chips to insert dynamic placeholders — they render as [Your Name] in the editor and auto-fill during calls (Final Expense 13-step: intro, trust, WHY, beneficiary, process, health, income, options, trust, benefits, application, banking, close)."
+      />
       <div className="split u-gap-var-space-6 u-align-items-start">
         <form onSubmit={handleSubmit} className="card card--form u-flex-1-4 u-min-width-0">
           {error && <div className="error-banner"><p>{error}</p></div>}
@@ -209,9 +207,9 @@ export default function NewScriptPage() {
           </div>
         </form>
         <div className="u-flex-1 u-min-width-280px u-position-sticky u-top-var-space-6 u-align-self-start">
-          <div className="card" style={{ background: UI_COLORS.value_qu3c24, border: "1px solid var(--line)", padding: "var(--space-4)", minHeight: 320, maxHeight: "calc(100vh - 120px)", overflow: "auto" }}>
+          <div className="card script-preview-card">
             <p className="u-font-600-10px-var-mono u-letter-spacing-0-12em u-color-var-muted u-margin-0-0-12px u-display-flex u-align-items-center u-gap-6px">
-              <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--accent)", boxShadow: UI_COLORS.value_ieo3hx }} />LIVE PREVIEW — sample agent
+              <span className="script-preview-dot" aria-hidden />LIVE PREVIEW — sample agent
             </p>
             {content.trim() ? (
               <pre className="u-white-space-pre-wrap u-font-13px-1-65-var-mono u-margin-0 u-color-var-ink u-word-break-break-word">{preview}</pre>
