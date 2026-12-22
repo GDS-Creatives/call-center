@@ -99,7 +99,7 @@ export function MiniPie({
   const h = Math.max(140, Math.min(180, height));
   const filtered = useMemo(() => (data ?? []).filter((d) => d.value > 0), [data]);
   const total = useMemo(() => filtered.reduce((a, b) => a + b.value, 0), [filtered]);
-  if (!filtered.length || total === 0) return <EmptyChart height={h} label="No data yet" />;
+  if (!filtered.length || total === 0) return <EmptyChart height={h} label="Nothing charted yet" />;
 
   return (
     <div className="mini-chart-wrap" style={{ height: h }} role="img" aria-label={ariaLabel}>
@@ -161,7 +161,7 @@ export function MiniDonut({
   const h = Math.max(140, Math.min(180, height));
   const filtered = useMemo(() => (data ?? []).filter((d) => d.value > 0), [data]);
   const total = useMemo(() => filtered.reduce((a, b) => a + b.value, 0), [filtered]);
-  if (!filtered.length || total === 0) return <EmptyChart height={h} label="No data yet" />;
+  if (!filtered.length || total === 0) return <EmptyChart height={h} label="Nothing charted yet" />;
 
   return (
     <div className="mini-chart-wrap mini-chart-wrap--donut" style={{ height: h }} role="img" aria-label={ariaLabel}>
@@ -229,7 +229,7 @@ export function MiniLine({
   const reduced = useReducedMotion();
   const h = compact ? height : Math.max(140, Math.min(180, height));
   const hasData = useMemo(() => data?.some((d) => d.value > 0) ?? false, [data]);
-  if (!data || data.length < 2) return <EmptyChart height={h} label="Not enough data" />;
+  if (!data || data.length < 2) return <EmptyChart height={h} label="Not enough history yet" />;
   if (!hasData) return <EmptyChart height={h} label="No activity yet" />;
 
   return (
@@ -274,7 +274,7 @@ export function MiniBar({
   const reduced = useReducedMotion();
   const h = Math.max(140, Math.min(180, height));
   const hasData = useMemo(() => data?.some((d) => d.value > 0) ?? false, [data]);
-  if (!data || data.length === 0) return <EmptyChart height={h} label="No data yet" />;
+  if (!data || data.length === 0) return <EmptyChart height={h} label="Nothing charted yet" />;
   if (!hasData) return <EmptyChart height={h} label="No activity yet" />;
 
   const isHorizontal = layout === "horizontal";

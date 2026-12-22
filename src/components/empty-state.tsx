@@ -32,7 +32,7 @@ interface EmptyStateProps {
 export default function EmptyState({
   icon,
   title,
-  message = "No data found.",
+  message = "Nothing to show yet — new activity will appear here.",
   description,
   action,
   children,

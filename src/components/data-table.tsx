@@ -1,6 +1,7 @@
 "use client";
 
 import { ReactNode } from "react";
+import { Inbox } from "lucide-react";
 import EmptyState from "@/components/empty-state";
 import Skeleton from "@/components/skeleton";
 
@@ -70,9 +71,11 @@ export default function DataTable<T extends { id: string }>({
   columns,
   data,
   loading,
-  emptyMessage = "No data found.",
-  emptyTitle,
-  emptyIcon,
+  // F3 — the default empty state is the shared icon + title + copy surface,
+  // never a bare generic line.
+  emptyMessage = "Nothing to show yet — new activity will appear here.",
+  emptyTitle = "Nothing here yet",
+  emptyIcon = <Inbox size={22} aria-hidden />,
   emptyAction,
   page,
   totalPages,

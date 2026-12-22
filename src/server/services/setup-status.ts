@@ -35,6 +35,8 @@ export interface SetupStatus {
   funding_warning: boolean;
   onboarding_booked: boolean;
   training_done: boolean;
+  /** F2: whether the agency has at least one published tutorial. */
+  training_published: boolean;
   can_go_live: boolean;
   blockers: string[];
   products: string[];
@@ -114,6 +116,7 @@ export async function getSetupStatus(agent: AgentRow | null): Promise<SetupStatu
       funding_warning: false,
       onboarding_booked: false,
       training_done: false,
+      training_published: false,
       can_go_live: false,
       blockers: ["agent profile not found"],
       products: [],
@@ -150,9 +153,11 @@ export async function getSetupStatus(agent: AgentRow | null): Promise<SetupStatu
   const completedTutorialCount = aggregates
     ? Number(aggregates.completed_tutorial_count)
     : 0;
-  const trainingDone = aggregates
-    ? tutorialCount === 0 || completedTutorialCount >= tutorialCount
-    : false;
+  // F2 — an agency with no published tutorials has NOT started training. Zero
+  // tutorials used to count as "done", which ticked the setup step on its own.
+  const trainingPublished = aggregates ? tutorialCount > 0 : false;
+  const trainingDone =
+    trainingPublished && completedTutorialCount >= tutorialCount;
 
   return {
     agent_id: agent.id,
@@ -167,6 +172,7 @@ export async function getSetupStatus(agent: AgentRow | null): Promise<SetupStatu
     funding_warning: funding.fundingWarning,
     onboarding_booked: aggregates?.onboarding_booked === true,
     training_done: trainingDone,
+    training_published: trainingPublished,
     can_go_live: blockers.length === 0,
     blockers,
     products: agent.skills ?? [],

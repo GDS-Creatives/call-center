@@ -32,6 +32,8 @@ export interface SetupStatusData {
   funding_warning: boolean;
   onboarding_booked: boolean;
   training_done: boolean;
+  /** F2: false when the agency has not published any training yet. */
+  training_published: boolean;
   can_go_live: boolean;
   blockers: string[];
   products: string[];
@@ -78,6 +80,7 @@ export function isSetupStatusData(value: unknown): value is SetupStatusData {
     typeof data.funding_warning === "boolean" &&
     typeof data.onboarding_booked === "boolean" &&
     typeof data.training_done === "boolean" &&
+    typeof data.training_published === "boolean" &&
     typeof data.can_go_live === "boolean" &&
     isStringArray(data.blockers) &&
     isStringArray(data.products) &&
@@ -259,18 +262,32 @@ export function buildSetupSteps(data: SetupStatusData): SetupStep[] {
             },
           }),
     },
-    {
-      id: "training",
-      title: "Training",
-      detail: data.training_done
-        ? "Training complete."
-        : "Watch the required training before taking calls.",
-      status: data.training_done ? "done" : "action",
-      statusLabel: data.training_done ? "Done" : "Action needed",
-      ...(data.training_done
-        ? {}
-        : { cta: { href: "/dashboard/tutorials", label: "Watch training" } }),
-    },
+    data.training_done
+      ? {
+          id: "training",
+          title: "Training",
+          detail: "Training complete.",
+          status: "done",
+          statusLabel: "Done",
+        }
+      : !data.training_published
+        ? {
+            // F2 — nothing published yet is "not started", not "done".
+            id: "training",
+            title: "Training",
+            detail:
+              "Your agency has not published training yet. Published tutorials will appear here when available.",
+            status: "neutral",
+            statusLabel: "Not started",
+          }
+        : {
+            id: "training",
+            title: "Training",
+            detail: "Watch the required training before taking calls.",
+            status: "action",
+            statusLabel: "Action needed",
+            cta: { href: "/dashboard/tutorials", label: "Watch training" },
+          },
     {
       id: "go-live",
       title: "Go live",

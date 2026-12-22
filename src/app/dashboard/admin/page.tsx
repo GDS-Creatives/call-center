@@ -1,6 +1,5 @@
 "use client";
 
-import { UI_COLORS } from "@/lib/ui-colors";
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
@@ -10,6 +9,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import EmptyState from "@/components/empty-state";
+import TrainingSurface from "@/components/ui/training-surface";
 import { PhoneCall, Megaphone } from "lucide-react";
 
 interface Summary {
@@ -291,14 +291,15 @@ export default function AdminPage() {
                 // collapse to invisible in some browser/style combinations;
                 // px with a 6px floor always paints. Scale to ~110px.
                 const max=Math.max(...callActivity.map(x=>x.total), 1);
-                const px=(v:number)=>Math.max(6, Math.round(v/max*110));
+                // F5 — quantized height classes keep the bars inline-style free.
+                const step=(v:number)=>Math.max(1, Math.min(11, Math.round((v/max)*11)));
                 return (
                   <div key={`${g.label}-${idx}`} className="u-flex-1 u-display-flex u-flex-direction-column u-align-items-center u-gap-6px">
                     <div className="cc-bars__group">
-                      <i style={{height:px(g.total)}} title={`Total ${g.total}`}/>
-                      <i style={{height:px(g.connected)}} title={`Connected ${g.connected}`}/>
-                      <i style={{height:px(g.missed)}} title={`Missed ${g.missed}`}/>
-                      <i style={{height:px(g.failed)}} title={`Failed ${g.failed}`}/>
+                      <i className={`cc-bar-h${step(g.total)}`} title={`Total ${g.total}`}/>
+                      <i className={`cc-bar-h${step(g.connected)}`} title={`Connected ${g.connected}`}/>
+                      <i className={`cc-bar-h${step(g.missed)}`} title={`Missed ${g.missed}`}/>
+                      <i className={`cc-bar-h${step(g.failed)}`} title={`Failed ${g.failed}`}/>
                     </div>
                     <span className="cc-bars__label">{g.label}</span>
                   </div>
@@ -306,10 +307,10 @@ export default function AdminPage() {
               })}
             </div>
             <div className="cc-legend">
-              <span><i style={{background:UI_COLORS.acid}}/> Total Calls</span>
-              <span><i style={{background:UI_COLORS.cyan}}/> Connected</span>
-              <span><i style={{background:UI_COLORS.pink}}/> Missed</span>
-              <span><i style={{background:UI_COLORS.amber}}/> Failed</span>
+              <span><i/> Total Calls</span>
+              <span><i/> Connected</span>
+              <span><i/> Missed</span>
+              <span><i/> Failed</span>
             </div>
             </>
           ) : (
@@ -408,7 +409,7 @@ export default function AdminPage() {
                       <td className="text-mono-sm">{c.calls || "—"}</td>
                       <td className="text-mono-sm">{c.leads || "—"}</td>
                       <td className="text-mono-sm u-font-weight-700">{c.revenue ? `$${(c.revenue/100).toLocaleString()}` : "—"}</td>
-                      <td className="u-min-width-90px"><div className="u-display-flex u-align-items-center u-gap-var-space-2"><div className="cc-bar flex-1"><i style={{width:`${c.conv}%`}}/></div><span className="text-mono-sm u-font-size-var-text-xs">{c.conv}%</span></div></td>
+                      <td className="u-min-width-90px"><div className="u-display-flex u-align-items-center u-gap-var-space-2"><div className="cc-bar flex-1"><i className={`cc-bar-w${Math.max(0, Math.min(20, Math.round(c.conv / 5)))}`}/></div><span className="text-mono-sm u-font-size-var-text-xs">{c.conv}%</span></div></td>
                     </tr>
                   ))}
                 </tbody>
@@ -480,7 +481,7 @@ export default function AdminPage() {
             <div className="u-display-flex u-gap-var-space-2 u-flex-wrap-wrap u-justify-content-center u-margin-top-var-space-2">
               {callOutcomes.map((d,i)=>(
                 <span key={d.name} className="text-mono-sm u-font-size-var-text-xs u-display-inline-flex u-align-items-center u-gap-6px u-color-var-muted">
-                  <i style={{ width:8, height:8, borderRadius:2, background: ["var(--acid)",UI_COLORS.cyan,UI_COLORS.danger,UI_COLORS.amber,UI_COLORS.success][i%5] }}/>{d.name} {totalCalls ? Math.round(d.value/totalCalls*100) : Math.round(d.value/outcomeCalls.length*100)}%
+                  <i className={`cc-donut-dot cc-donut-dot--${i % 5}`}/>{d.name} {totalCalls ? Math.round(d.value/totalCalls*100) : Math.round(d.value/outcomeCalls.length*100)}%
                 </span>
               ))}
             </div>
@@ -495,6 +496,9 @@ export default function AdminPage() {
           )}
         </section>
       </div>
+
+      {/* F2 — Training video surface (zero published tutorials = not started) */}
+      <TrainingSurface />
 
       {/* RECENT CALLS full width */}
       <section className="cc-card cc-card--spacious" aria-label="Recent Calls">

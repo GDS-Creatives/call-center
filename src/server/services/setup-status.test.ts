@@ -108,6 +108,7 @@ describe("getSetupStatus", () => {
       funding_warning: false,
       onboarding_booked: false,
       training_done: false,
+      training_published: false,
       can_go_live: false,
       blockers: ["agent profile not found"],
       products: [],
@@ -210,6 +211,7 @@ describe("getSetupStatus", () => {
   });
 
   it("computes training_done from the published tutorial list and completion rows", async () => {
+    // F2 — zero published tutorials is NOT started, never "done".
     vi.mocked(queryOne)
       .mockResolvedValueOnce({
         onboarding_booked: false,
@@ -231,8 +233,11 @@ describe("getSetupStatus", () => {
     const partiallyComplete = await getSetupStatus(agentFixture());
     const fullyComplete = await getSetupStatus(agentFixture());
 
-    expect(noTutorials.training_done).toBe(true);
+    expect(noTutorials.training_published).toBe(false);
+    expect(noTutorials.training_done).toBe(false);
+    expect(partiallyComplete.training_published).toBe(true);
     expect(partiallyComplete.training_done).toBe(false);
+    expect(fullyComplete.training_published).toBe(true);
     expect(fullyComplete.training_done).toBe(true);
 
     const [sql, params] = vi.mocked(queryOne).mock.calls[0] as [string, unknown[]];

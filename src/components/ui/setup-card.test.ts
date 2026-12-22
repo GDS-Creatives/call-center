@@ -18,6 +18,7 @@ const completeSetup: SetupStatusData = {
   funding_warning: false,
   onboarding_booked: true,
   training_done: true,
+  training_published: true,
   can_go_live: true,
   blockers: [],
   products: ["Solar"],
@@ -83,6 +84,34 @@ describe("setup card view model", () => {
       "wallet not funded",
       "training not completed",
     ]);
+  });
+
+  it("shows training as not started (never done) when the agency has published no tutorials", () => {
+    // F2 — zero published tutorials used to report training complete.
+    const steps = buildSetupSteps({
+      ...completeSetup,
+      training_done: false,
+      training_published: false,
+    });
+    const training = steps[3];
+
+    expect(training.status).toBe("neutral");
+    expect(training.statusLabel).toBe("Not started");
+    expect(training.detail).toContain("has not published training yet");
+    expect(training.cta).toBeUndefined();
+  });
+
+  it("asks for training when tutorials are published but not completed", () => {
+    const steps = buildSetupSteps({
+      ...completeSetup,
+      training_done: false,
+      training_published: true,
+    });
+    const training = steps[3];
+
+    expect(training.status).toBe("action");
+    expect(training.statusLabel).toBe("Action needed");
+    expect(training.cta).toEqual({ href: "/dashboard/tutorials", label: "Watch training" });
   });
 
   it("provides the required actions for incomplete setup steps", () => {

@@ -8,8 +8,9 @@
 // 4. Nested <Card> inside <Card>
 // 5. Page budget exceeded (more than 4 top-level cards, more than 2 charts)
 
-import { readFileSync, readdirSync, statSync } from "fs";
-import { join, relative } from "path";
+import { readFileSync, readdirSync } from "fs";
+import { join } from "path";
+import { countInlineStyles, findInlineStyleRegressions } from "./lint-ui-lib.mjs";
 
 const BASELINE_FILE = "lint-ui-baseline.json";
 const DASHBOARD_DIR = "src/app/dashboard";
@@ -41,13 +42,8 @@ function findTsxFiles(dir, results = []) {
 
 const dashboardFiles = findTsxFiles(DASHBOARD_DIR);
 
-// ── 1. Inline style count check ──
-function countInlineStyles(tsxContent) {
-  const matches = tsxContent.match(/style=\{\{/g);
-  return matches ? matches.length : 0;
-}
-
-let baseline = { inlineStyleCount: 0 };
+// ── 1. Inline style count check (aggregate + per file, F5) ──
+let baseline = { inlineStyleCount: 0, files: {} };
 try {
   baseline = JSON.parse(readFileSync(BASELINE_FILE, "utf8"));
 } catch {
@@ -55,15 +51,29 @@ try {
 }
 
 let totalInline = 0;
+const inlineByFile = {};
 for (const file of dashboardFiles) {
   const content = readFileSync(file, "utf8");
-  totalInline += countInlineStyles(content);
+  const count = countInlineStyles(content);
+  totalInline += count;
+  if (count > 0) inlineByFile[file.replace(/\\/g, "/")] = count;
 }
 
 if (totalInline > baseline.inlineStyleCount) {
   fail(`Inline styles increased: ${totalInline} > baseline ${baseline.inlineStyleCount}`);
 } else {
   pass(`Inline styles: ${totalInline} (baseline: ${baseline.inlineStyleCount})`);
+}
+
+// F5 — per-file regression gate: a single file (existing or new) going over
+// its own baseline fails the build even when the aggregate is under budget.
+const inlineRegressions = findInlineStyleRegressions(inlineByFile, baseline.files);
+if (inlineRegressions.length > 0) {
+  for (const r of inlineRegressions) {
+    fail(`Inline styles regressed in ${r.file}: ${r.count} > allowed ${r.allowed}`);
+  }
+} else {
+  pass("No per-file inline style regressions");
 }
 
 // ── 2. Hardcoded hex/rgba check ──

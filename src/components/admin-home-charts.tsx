@@ -54,7 +54,7 @@ export default function AdminHomeCharts({ volume, revenue, conversion, duration 
         <div className="admin-chart-card">
           <span className="admin-chart-label">Call Volume · 7d</span>
           <span className="admin-chart-value">{volume.reduce((a, b) => a + b.count, 0)}</span>
-          <span className="text-mono-sm" style={{ fontSize: 13, color: "var(--muted)" }}>{hasVolume ? "trend last 7 days" : "no data yet"}</span>
+          <span className="text-mono-sm" style={{ fontSize: 13, color: "var(--muted)" }}>{hasVolume ? "trend last 7 days" : "awaiting calls"}</span>
           <ResponsiveContainer width="100%" height={72}>
             <AreaChart data={volTrend} margin={{ left: 0, right: 0, top: 6, bottom: 0 }}>
               <Tooltip contentStyle={tooltipStyle} labelStyle={{ color: "var(--chart-axis-text)" }} />
@@ -105,7 +105,7 @@ export default function AdminHomeCharts({ volume, revenue, conversion, duration 
               <span className="admin-chart-label">Revenue trend</span>
               <h3 style={{ margin: "2px 0 0", font: "600 14px var(--sans)", letterSpacing: "-0.02em" }}>Paid revenue · last 7 days</h3>
             </div>
-            <span className="badge badge-success" style={{ fontSize: 13 }}>{hasRevenue ? "live" : "no data"}</span>
+            <span className="badge badge-success" style={{ fontSize: 13 }}>{hasRevenue ? "live" : "awaiting invoices"}</span>
           </div>
           {revTrend.length === 0 || !hasRevenue ? (
             <div className="empty-state" style={{ padding: "28px 0", minHeight: 180, display: "grid", placeItems: "center" }}><p className="text-muted" style={{ fontSize: 13 }}>No revenue in last 7 days — chart will animate once invoices are paid.</p></div>

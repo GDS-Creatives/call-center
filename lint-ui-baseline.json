@@ -1,6 +1,19 @@
 {
-  "inlineStyleCount": 266,
+  "inlineStyleCount": 47,
+  "files": {
+    "src/app/dashboard/admin/cms/blog-manager.tsx": 2,
+    "src/app/dashboard/admin/page.tsx": 0,
+    "src/app/dashboard/admin/publishers/page.tsx": 1,
+    "src/app/dashboard/agent-home.tsx": 2,
+    "src/app/dashboard/agents/[id]/agent-profile-panel.tsx": 11,
+    "src/app/dashboard/campaigns/new/page.tsx": 1,
+    "src/app/dashboard/layout.tsx": 10,
+    "src/app/dashboard/publisher/page.tsx": 2,
+    "src/app/dashboard/reports/page.tsx": 0,
+    "src/app/dashboard/take-calls/page.tsx": 17,
+    "src/app/dashboard/tutorials/page.tsx": 1
+  },
   "created": "2026-12-05",
-  "updated": "2026-12-08",
-  "note": "Baseline measured with recursive Node.js walker (more accurate than PowerShell -Depth 2). Lowered from 1899 to 266 after the AST codemod (1,588 static style attributes converted to utility classes). Goal: drive to 0 over time. Hex/rgba and font-size checks are enforced for new code going forward."
+  "updated": "2026-12-22",
+  "note": "F5: per-file baseline. Each dashboard TSX may hold at most its committed inline style count; files absent from `files` (and any listed at 0) must stay at zero. Total lowered from 266 to 47 after the admin Command sweep (2026-12-22). Hex/rgba, sub-13px text, nested cards and page budget are enforced too."
 }
