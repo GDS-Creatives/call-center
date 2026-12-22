@@ -6,6 +6,7 @@ import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import { showToast } from "@/lib/use-toast";
 import { validateSignupTerms, writePendingSignupEmail } from "@/server/services/agent-onboarding";
+import PublicSocialProof from "@/components/public-social-proof";
 
 const RECAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ?? "";
 
@@ -327,6 +328,8 @@ function RegisterForm() {
       <div className="auth-footer">
         Already have an account? <Link href="/login">Sign in</Link>
       </div>
+
+      <PublicSocialProof />
     </>
   );
 }

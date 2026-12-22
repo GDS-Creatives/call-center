@@ -8,7 +8,7 @@ import {
   BarChart3, Bell, BookOpen, Building2, Calendar, CalendarPlus, Coins, CreditCard, Disc, FileCheck, FileText,
   GraduationCap, Landmark, Layers, LayoutDashboard, LayoutTemplate, LifeBuoy,
   Lightbulb, LogOut, Megaphone, Newspaper, Package, Percent, Phone, PhoneCall, PhoneOff, Radio, Receipt, Scale,
-  ScrollText, Settings, Shield, SlidersHorizontal, TrendingUp, UserCheck, UserPlus, Users, Wallet, Dot,
+  ScrollText, Settings, Shield, SlidersHorizontal, TrendingUp, Trophy, UserCheck, UserPlus, Users, Wallet, Dot,
   type LucideIcon,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
@@ -17,6 +17,7 @@ import { ensureAgentProfile } from "@/server/services/agent-onboarding";
 import { useSocket } from "@/lib/use-socket";
 import { PRESENCE_HEARTBEAT_MS } from "@/lib/presence";
 import Softphone from "@/components/softphone";
+import ClosedSaleSideNotice from "@/components/closed-sale-side-notice";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { Sidebar } from "@/components/ui/sidebar";
 import { NavItem } from "@/components/ui/nav-item";
@@ -42,7 +43,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   "07c": Landmark, "AA": Shield, "04b": Users, "05e": SlidersHorizontal,
   // S2 regroup icons
   "sub": CreditCard, "usercheck": UserCheck, "credit": Coins, "fee": Percent,
-  "recon": FileCheck, "log": ScrollText, "inv": Receipt, "box": Package,
+  "recon": FileCheck, "log": ScrollText, "inv": Receipt, "box": Package, "trophy": Trophy,
 };
 
 function NavIco({ code }: { code: string }) {
@@ -742,6 +743,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
       )}
       {!isAdmin && !isPublisher && <Softphone membershipId={membershipId} agentId={agentId} />}
+      {role && role !== "publisher" && <ClosedSaleSideNotice />}
       {toasts.length > 0 && (
         <div style={{ position: "fixed", bottom: "var(--space-6)", right: "var(--space-6)", display: "flex", flexDirection: "column", gap: 8, zIndex: 9999 }}>
           {toasts.map((t) => (

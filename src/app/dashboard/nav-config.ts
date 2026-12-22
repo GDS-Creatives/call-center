@@ -39,6 +39,7 @@ export const agentNavGroups: NavGroup[] = [
       { label: "Calls", href: "/dashboard/calls", icon: "06" },
       { label: "Campaigns", href: "/dashboard/agent-campaigns", icon: "03" },
       { label: "Reports", href: "/dashboard/reports", icon: "08" },
+      { label: "Closed Sales", href: "/dashboard/closed-sales", icon: "trophy" },
     ],
   },
   {
@@ -100,6 +101,7 @@ export const adminNavGroups: NavGroup[] = [
       { label: "Campaigns", href: "/dashboard/campaigns", icon: "03" },
       { label: "Publishers", href: "/dashboard/admin/publishers", icon: "03b" },
       { label: "Calls", href: "/dashboard/calls", icon: "06" },
+      { label: "Closed Sales", href: "/dashboard/admin/closed-sales", icon: "trophy" },
       { label: "Disputes", href: "/dashboard/admin/disputes", icon: "06c" },
       { label: "Compliance", href: "/dashboard/admin/compliance", icon: "AA" },
       { label: "Logs", href: "/dashboard/admin/logs", icon: "log" },

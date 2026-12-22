@@ -78,6 +78,8 @@ async function probeMarkers(pool) {
     ["0083", tables.has("identity_verifications") && policies.has("app.identity_verifications.agency_isolation") && indexes.has("identity_verifications_agent_created_idx") && indexes.has("identity_verifications_status_idx")],
     // Phase E5 — the log retention/purge functions.
     ["0098", funcs.has("purge_access_logs_before") && funcs.has("purge_webhook_events_before")],
+    // Phase F6/F7 — Closed Sale + marketing showcase.
+    ["0099", tables.has("closed_sales") && tables.has("showcase_sales") && tables.has("showcase_social_proof") && cols.has("app.agents.showcase_opt_in")],
   ];
 
   return Object.fromEntries(markers);

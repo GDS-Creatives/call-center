@@ -22,7 +22,7 @@ describe("sidebar nav grouping", () => {
       "Account",
     ]);
     expect(agentNavGroups.map((g) => g.items.map((i) => i.label))).toEqual([
-      ["Home", "Take Calls", "Calls", "Campaigns", "Reports"],
+      ["Home", "Take Calls", "Calls", "Campaigns", "Reports", "Closed Sales"],
       ["Wallet", "Subscriptions"],
       ["Scripts", "Training"],
       ["Notifications", "Support", "Settings", "Feature Requests"],
@@ -40,7 +40,7 @@ describe("sidebar nav grouping", () => {
     expect(adminNavGroups.map((g) => g.items.map((i) => i.label))).toEqual([
       ["Overview", "Reports"],
       ["Agencies", "Agents", "Users"],
-      ["Campaigns", "Publishers", "Calls", "Disputes", "Compliance", "Logs"],
+      ["Campaigns", "Publishers", "Calls", "Closed Sales", "Disputes", "Compliance", "Logs"],
       ["Payments", "Reconciliation", "Credits", "Fees", "Ledger", "Invoices", "Plans", "Revenue"],
       ["CMS", "Scripts", "Tutorials", "Settings", "Products", "System Settings", "Support"],
     ]);
@@ -64,6 +64,7 @@ describe("sidebar nav grouping", () => {
       "/dashboard/scripts",
       "/dashboard/tutorials",
       "/dashboard/reports",
+      "/dashboard/closed-sales",
       "/dashboard/support",
       "/dashboard/settings",
     ]) {
@@ -74,6 +75,7 @@ describe("sidebar nav grouping", () => {
     for (const href of [
       "/dashboard/admin",
       "/dashboard/calls",
+      "/dashboard/admin/closed-sales",
       "/dashboard/campaigns",
       "/dashboard/agents",
       "/dashboard/admin/agencies",
@@ -144,6 +146,7 @@ describe("sidebar nav grouping", () => {
     expect(resolveActiveNavHref("/dashboard/notifications", agentHrefs)).toBe("/dashboard/notifications");
     expect(resolveActiveNavHref("/dashboard/feature-requests", agentHrefs)).toBe("/dashboard/feature-requests");
     expect(resolveActiveNavHref("/dashboard/reports", agentHrefs)).toBe("/dashboard/reports");
+    expect(resolveActiveNavHref("/dashboard/closed-sales", agentHrefs)).toBe("/dashboard/closed-sales");
     expect(resolveActiveNavHref("/dashboard/take-calls", agentHrefs)).toBe("/dashboard/take-calls");
   });
 
@@ -153,6 +156,6 @@ describe("sidebar nav grouping", () => {
       href: "/dashboard",
       icon: "01",
     });
-    expect(flattenNavGroups(adminNavGroups).length).toBe(26);
+    expect(flattenNavGroups(adminNavGroups).length).toBe(27);
   });
 });

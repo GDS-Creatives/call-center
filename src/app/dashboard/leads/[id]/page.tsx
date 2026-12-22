@@ -9,6 +9,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import EmptyState from "@/components/empty-state";
 import { Phone, History } from "lucide-react";
+import { CARRIERS, POLICY_TYPES } from "@/domain/closed-sale";
 
 interface LeadDetail {
   id: string;
@@ -79,6 +80,9 @@ export default function LeadDetailPage() {
   const [newTag, setNewTag] = useState("");
   const [newNote, setNewNote] = useState("");
   const [status, setStatus] = useState("");
+  const [closedPolicy, setClosedPolicy] = useState<string>(POLICY_TYPES[0].code);
+  const [closedCarrier, setClosedCarrier] = useState<string>(CARRIERS[0].code);
+  const [recordingSale, setRecordingSale] = useState(false);
 
   const fetchData = () => {
     Promise.all([
@@ -173,6 +177,30 @@ export default function LeadDetailPage() {
     }
   }
 
+  async function recordClosedSale() {
+    if (recordingSale) return;
+    setRecordingSale(true);
+    try {
+      const res = await fetch(`/api/v1/leads/${id}/closed-sale`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ policy_type: closedPolicy, carrier: closedCarrier }),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        showToast(body?.message ?? "Failed to record closed sale", "error");
+        return;
+      }
+      setStatus("converted");
+      fetchData();
+      showToast(body?.data?.announcement ?? "Closed sale recorded", "success");
+    } catch {
+      showToast("Network error recording closed sale", "error");
+    } finally {
+      setRecordingSale(false);
+    }
+  }
+
   async function deleteLead() {
     if (!confirm("Delete this lead permanently?")) return;
     try {
@@ -245,6 +273,61 @@ export default function LeadDetailPage() {
               <dt>Created</dt><dd className="text-mono-sm">{new Date(lead.created_at).toLocaleString()}</dd>
               <dt>Updated</dt><dd className="text-mono-sm">{new Date(lead.updated_at).toLocaleString()}</dd>
             </dl>
+            {lead.status !== "converted" ? (
+              <div className="closed-sale-lead-form">
+                <SectionHeader
+                  as="h3"
+                  title="Record Closed Sale"
+                  description="Marks this lead converted and announces the win with agent first name, policy type and carrier only."
+                />
+                <div className="closed-sale-form">
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="lead-sale-policy">Policy type</label>
+                    <select
+                      id="lead-sale-policy"
+                      className="select"
+                      value={closedPolicy}
+                      onChange={(e) => setClosedPolicy(e.target.value)}
+                    >
+                      {POLICY_TYPES.map((p) => (
+                        <option key={p.code} value={p.code}>{p.code} — {p.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="lead-sale-carrier">Carrier</label>
+                    <select
+                      id="lead-sale-carrier"
+                      className="select"
+                      value={closedCarrier}
+                      onChange={(e) => setClosedCarrier(e.target.value)}
+                    >
+                      {CARRIERS.map((c) => (
+                        <option key={c.code} value={c.code}>{c.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="closed-sale-form__actions">
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={recordClosedSale}
+                      disabled={recordingSale || !lead.assigned_agent_id}
+                      aria-busy={recordingSale}
+                    >
+                      {recordingSale ? "Recording…" : "Record Closed Sale"}
+                    </button>
+                  </div>
+                </div>
+                {!lead.assigned_agent_id && (
+                  <p className="closed-sale-note">Assign this lead to an agent before recording a closed sale.</p>
+                )}
+              </div>
+            ) : (
+              <p className="closed-sale-note u-margin-top-var-space-3">
+                This lead is converted. Closed Sale announcements never include lead details.
+              </p>
+            )}
           </div>
 
           <div className="card detail-section">

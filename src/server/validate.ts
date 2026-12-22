@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ValidationError } from "./errors";
 import { DISPOSITION_OUTCOMES } from "./constants";
 import { callStates } from "@/domain/calls";
+import { CARRIER_CODES, POLICY_TYPE_CODES } from "@/domain/closed-sale";
 
 export const uuidSchema = z.string().uuid();
 export const emailSchema = z.string().email().max(255);
@@ -473,6 +474,39 @@ export const createDispositionSchema = z.object({
     ctx.addIssue({ code: "custom", path: ["annual_premium_cents"], message: "Annual premium only applies to sold dispositions" });
   }
 });
+
+/** F6 — record a real Closed Sale (admin entry / lead status change / agent own lead). */
+export const createClosedSaleSchema = z.object({
+  agent_id: z.string().uuid().optional(),
+  lead_id: z.string().uuid().optional(),
+  policy_type: z.enum(POLICY_TYPE_CODES),
+  carrier: z.enum(CARRIER_CODES),
+}).strict();
+
+/** F6 — the lead-status entry path (lead id comes from the URL). */
+export const recordLeadClosedSaleSchema = z.object({
+  policy_type: z.enum(POLICY_TYPE_CODES),
+  carrier: z.enum(CARRIER_CODES),
+}).strict();
+
+/** F7 — per-agent showcase opt-in. Agents may only change their own. */
+export const showcaseOptInSchema = z.object({
+  opt_in: z.boolean(),
+}).strict();
+
+/** F7 — admin-created showcase agent (structured name, no free text). */
+export const createShowcaseAgentSchema = z.object({
+  first_name: z.string().min(1).max(80),
+  last_name: z.string().max(80).optional(),
+}).strict();
+
+/** F7 — admin-added showcase sale: structured agent + policy type + carrier. */
+export const createShowcaseSaleSchema = z.object({
+  agent_id: z.string().uuid().optional(),
+  showcase_agent_id: z.string().uuid().optional(),
+  policy_type: z.enum(POLICY_TYPE_CODES),
+  carrier: z.enum(CARRIER_CODES),
+}).strict();
 
 export const updateDispositionPayoutSchema = z.object({
   outcome: z.enum(dispositionOutcomes),

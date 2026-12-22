@@ -168,7 +168,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             {children}
           </main>
           <p className="auth-meta">
-            © 2025 Coverage Calls{" "}
+            © 2026 Coverage Calls{" "}
             <span aria-hidden="true" style={{ opacity: 0.5 }}>
               ·
             </span>{" "}
