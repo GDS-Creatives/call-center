@@ -134,15 +134,8 @@ function RecruitInner() {
     }
   };
 
-  if (loading) return (
-    <div className="dashboard-page">
-      <div className="skeleton skeleton-text u-height-38px u-width-280px" />
-      <div className="stack u-gap-var-space-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
-    </div>
-  );
-
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
-
+  // Hooks must run on EVERY render — keep them above the loading early-return
+  // (a hook after `if (loading) return` throws React #310 when loading flips).
   const filteredInvites = useMemo(() => {
     if (!debouncedQ) return invites;
     const q = debouncedQ;
@@ -157,6 +150,15 @@ function RecruitInner() {
 
   const totalPages = Math.max(1, Math.ceil(filteredInvites.length / PAGE_SIZE));
   const paginatedInvites = useMemo(() => filteredInvites.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), [filteredInvites, page]);
+
+  if (loading) return (
+    <div className="dashboard-page">
+      <div className="skeleton skeleton-text u-height-38px u-width-280px" />
+      <div className="stack u-gap-var-space-3">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton skeleton-text" />)}</div>
+    </div>
+  );
+
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
 
   function inviteStatusVariant(status: string): BadgeVariant {
     if (status === "accepted") return "success";
