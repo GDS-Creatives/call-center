@@ -11,7 +11,16 @@ export interface FaqEntry {
   category: string;
 }
 
-export default function FAQSection({ items, moreHref }: { items: FaqEntry[]; moreHref?: string }) {
+export default function FAQSection({
+  items,
+  moreHref,
+  titleAs: Title = "h2",
+}: {
+  items: FaqEntry[];
+  moreHref?: string;
+  /** The /faq page owns the document's single h1; the homepage keeps h2. */
+  titleAs?: "h1" | "h2";
+}) {
   const [activeCategory, setActiveCategory] = useState("All");
   const [openIndex, setOpenIndex] = useState(0);
   const sectionRef = useRef<HTMLElement>(null);
@@ -71,10 +80,10 @@ export default function FAQSection({ items, moreHref }: { items: FaqEntry[]; mor
             <span>FREQUENTLY ASKED QUESTIONS</span>
           </div>
 
-          <h2 className={styles.title}>
+          <Title className={styles.title}>
             Everything you need to know about 
             <span className={styles.gradientText}>Coverage Calls.</span>
-          </h2>
+          </Title>
 
     
 

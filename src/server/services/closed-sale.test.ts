@@ -68,6 +68,12 @@ describe("Closed Sale contract", () => {
     expect(
       formatClosedSaleAnnouncement({ first_name: "John", policy_type: "FE", carrier: "AP" }),
     ).toBe("John closed an FE policy with AP");
+    expect(
+      formatClosedSaleAnnouncement({ first_name: "Abdul", policy_type: "TERM", carrier: "MOO" }),
+    ).toBe("Abdul closed a TERM policy with MOO");
+    expect(
+      formatClosedSaleAnnouncement({ first_name: "John", policy_type: "IUL", carrier: "ETHOS" }),
+    ).toBe("John closed an IUL policy with ETHOS");
   });
 
   it("uses first name only and rejects unknown policy types / carriers", () => {

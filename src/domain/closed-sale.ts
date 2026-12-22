@@ -64,9 +64,14 @@ export interface ClosedSaleAnnouncement extends AnnouncementFields {
   announcement: string;
 }
 
+/** "an FE policy", "a TERM policy" — the canonical FE wording stays "an FE". */
+export function policyArticle(policyType: PolicyType): "a" | "an" {
+  return policyType === "FE" || policyType === "IUL" || policyType === "ANNUITY" ? "an" : "a";
+}
+
 /** The canonical sentence: "John closed an FE policy with AP". */
 export function formatClosedSaleAnnouncement(fields: AnnouncementFields): string {
-  return `${fields.first_name} closed an ${fields.policy_type} policy with ${fields.carrier}`;
+  return `${fields.first_name} closed ${policyArticle(fields.policy_type)} ${fields.policy_type} policy with ${fields.carrier}`;
 }
 
 /**

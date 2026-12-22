@@ -62,6 +62,7 @@ describe("/why-choose-us heading and source", () => {
     findBySlugMock.mockResolvedValue(null);
     const html = await renderPage();
     expect(html).toContain("Why Choose Us");
-    expect(html).toContain("Content coming soon");
+    expect(html).toContain("finishing touches");
+    expect(html).not.toContain("Content coming soon");
   });
 });

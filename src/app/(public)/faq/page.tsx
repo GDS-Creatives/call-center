@@ -39,5 +39,5 @@ export default async function FaqPage() {
     );
   }
 
-  return <FAQSection items={items} />;
+  return <FAQSection items={items} titleAs="h1" />;
 }

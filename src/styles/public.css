@@ -318,6 +318,63 @@
 	color: var(--ink);
 }
 
+/* Public content pages (pricing / how-it-works / testimonials / why-choose-us). */
+.page-lede {
+	max-width: 720px;
+	color: var(--muted);
+	font-size: 16px;
+	line-height: 1.7;
+	margin: 0 0 8px;
+}
+
+.page-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin-top: 28px;
+}
+
+.page-note {
+	color: var(--muted);
+	font-size: 14px;
+	line-height: 1.6;
+	margin-top: 24px;
+}
+
+.pricing-tag {
+	display: inline-block;
+	margin: 0 auto 10px;
+	padding: 4px 10px;
+	border-radius: 999px;
+	border: 1px solid var(--acid);
+	color: var(--acid);
+	font: var(--text-xs) var(--mono);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.pricing-card .plan-blurb {
+	color: var(--muted);
+	font-size: 13px;
+	line-height: 1.55;
+	margin: 0 0 4px;
+}
+
+.testimonial-card blockquote {
+	margin: 0 0 16px;
+	font-size: 14px;
+	line-height: 1.65;
+	color: var(--ink);
+}
+
+.testimonial-card .testimonial-name {
+	display: block;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--ink);
+	margin-bottom: 4px;
+}
+
 @media (max-width: 850px) {
 	.steps-grid,
 	.feature-grid,

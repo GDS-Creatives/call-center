@@ -1,6 +1,6 @@
 # Workplan — Call Center Platform Cleanup (Phases 0 → F + G)
 
-**Date:** 2026-12-07 · last updated 2026-12-12  
+**Date:** 2026-12-07 · last updated 2026-12-23
 **Status:** Active  
 **Source of truth:** **this file** (the live queue) + `docs/plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md` (the master spec) + `docs/PROGRESS.md` (the append-only log)  
 **Rule:** No phase gate passes until `tsc --noEmit` = 0, `vitest` green, `next build` clean, `lint:ui` not worse, and visual check at 375/768/1280.
@@ -11,21 +11,21 @@
 
 ---
 
-## Test Baseline (verified 2026-12-20, after D6 slice 2 + E3 round 2 + G1 + E4 + E5 + F1 + the visual QA fixes)
+## Test Baseline (verified 2026-12-23, after F2–F7 + UI refresh + public content)
 
 | Check | Result |
 |---|---|
 | `npx tsc --noEmit` | **0 errors** ✅ |
-| `npx vitest run` | **2296 passed / 5 skipped / 0 failed / 237 files** ✅ |
-| `npm run build` | **clean** — 198 static pages ✅ |
-| `npm run lint:ui` | **PASS** — inline styles 249 (baseline 266), no hex/rgba, no sub-13px text in TSX/CSS/components, no nested cards ✅ |
-| `npm run audit:docs` | **PASS** — 33 markdown files, 0 broken refs ✅ |
-| `npm run check:migrations` | **PASS** — **95 files**, all recorded (**0083** applied out of order after 0097; **0098** applied; 0094–0096 reserved for G2/G4/G5) ✅ |
-| `npm run migrate:dry-run` | **PASS** — 0081 applied cleanly and rolled back, then applied to the live DB ✅ |
-| `npm run verify:money` | **PASS** — **40/40**, re-run against the post-D6-slice-2 build |
-| `npm run verify:money:replay` | **PASS** — **42/42**, re-run (the 0078 → 0079 → 0087 → 0088 → 0091 chain replayed on a fresh pool shape, rolled back) |
-| `npm run verify:credits` | **PASS** — **43/43**, re-run (the real D3 service against the live DB inside one rolled-back transaction) |
-| `npm run verify:reconciliation` | **PASS** — **29/29**, re-run (the real D7 service against the live DB inside one rolled-back transaction: 0 mismatches, 0 unverified, 19 explained) |
+| `npx vitest run` | **2367 passed / 5 skipped / 0 failed / 248 files** ✅ |
+| `npm run build` | **clean** — 206 static pages ✅ |
+| `npm run lint:ui` | **PASS** — inline styles **47** (baseline 47) with per-file gate pass, no hex/rgba, no sub-13px text in TSX/CSS/components, no nested cards ✅ |
+| `npm run audit:docs` | **PASS** — 38 markdown files, 0 broken refs ✅ |
+| `npm run check:migrations` | **PASS** — **96 files**, 0001→**0099** all recorded (0083 applied out of order after 0097; **0099** applied 2026-12-23; 0094–0096 reserved for G2/G4/G5) ✅ |
+| `npm run migrate:dry-run` | **PASS** — 0099 applied cleanly to the live DB ✅ |
+| `npm run verify:money` | **PASS — 40/40**, re-run 2026-12-23 after Phase F (rolled back) ✅ |
+| `npm run verify:money:replay` | **PASS — 42/42**, re-run 2026-12-23 ✅ |
+| `npm run verify:credits` | **PASS — 43/43**, re-run 2026-12-23 ✅ |
+| `npm run verify:reconciliation` | **PASS — 29/29**, re-run 2026-12-23 (0 mismatches) ✅ |
 | `npm run verify:consent-rls` | **PASS** — **53/53** (the live D6 consent boundary — the catalog, the policy evaluated as a REAL non-bypass role, the append-only guards, and the privilege state compared BEFORE vs AFTER the rollback) |
 | `npm run verify:access-log` | **PASS** — **33/33** (the live E1 evidence boundary — the catalog, the partition-level guards, the closed vocabulary, and the **pool isolation**) |
 | `npm run verify:webhook-log` | **PASS** — **64/64** (the live E2 evidence boundary — the catalog, the partition-level guards, the closed vocabularies, the **duplicate is NOT dropped**, the counter can never disagree with the delivery rows, and the **REAL writer** run twice inside the gate's own rolled-back transaction) |
@@ -54,13 +54,13 @@
 | C | Calls Hub | ✅ C1–C7 done & verified (6 review defects fixed 2026-12-11; C7 — the atomic buffer-crossing caller-ID charge — code-complete 2026-12-14) | 9 | `calls-filters.test.ts` (20), `calls-filters` repo (14), `url-state.test.ts` (34), `call-filters.test.ts` (7), `caller-reveal.test.ts` (7), `caller-reveal-privileged.test.ts` (4), `export/route.test.ts` (5), `caller-display.test.ts` (4), `buffer-charge.test.ts` (20), `agent-funding.test.ts` (21), `caller-reveal.test.ts` (15), `finalize-call.test.ts` (17), `setup-status.test.ts` (8) |
 | D | Money | 🟡 **D1, D2, D3, D4, D5, D7, D8 done & verified; D6 slice 1 done** (0078 + 0079 + 0086 + 0087 + 0088 + 0089 + 0090 + 0091 + **0092** + **0093** applied to the live DB); **D5's backend review PASS** (no MAJOR; 5 MINOR + 3 NIT, all fixed); **the Phase D review-fix round closed** (2 MAJOR + 9 MINOR + 1 NIT, all fixed with regression tests); **the D8/D6 re-review fix round closed** (3 MAJOR + 3 MINOR + 1 NIT, all fixed with regression tests, and migration 0093's RLS repaired on the live DB); **the D8/D6 SECOND re-review fix round closed** (2 MAJOR + 1 MINOR — the funding-ownership column and the missing live consent gate — both fixed, with a new 51-check live gate); **the D8/D6 RESIDUAL round closed and independently verified PASS** (4 residual MINOR — the canonical owner in setup-status/action-emails, the `effective_user_id` column the view never had, and the consent gate's before/after privilege comparison — the live gate is now 53 checks); **D6 slice 2 (the fee debit + the auto-charge sweep) waits on client answers B1 + B6** | 10 | `wallet-entries.test.ts` (9), `wallet-transfers.test.ts` (3), `payment-credit.test.ts` (6), `credit-csv.test.ts` (59), `admin-credits.test.ts` (33), the credits route suites (18), `credits-panel.test.ts` (14), `admin-finance.test.ts` (31), the finance route suite (11), `directory-options.test.ts` (6), `csv.test.ts` (11), `ledger-reconciliation.test.ts` (56), `agent-funding-lock.test.ts` (27), `agent-funding-lock.sweep.test.ts` (9), `route.funding.test.ts` (5), `fee-consent-rls.test.ts` (11), `fee-consent.test.ts` (13), the fee-consent route suite (12), the agent-wallet consent suite (7), the plans-page suite (5), `verify:money` live-DB suite (40 checks), `verify:money:replay` fresh-pool suite (42 checks), `verify:credits` (43 checks), `verify:reconciliation` (29 checks), `verify:consent-rls` live-DB suite (51 checks) |
 | E | Logs & Agent 360 | ✅ **E1–E5 done** (migrations 0081 + 0082 + **0097** + **0098** applied to the live DB); **the E1 review-fix round is closed** (2 MAJOR + 3 MINOR + 1 NIT, all fixed with regression tests and a new 33-check live gate); **the E2 review-fix round is closed** (4 MAJOR + 4 MINOR + 1 NIT, all fixed with regression tests; the live gate is now **64 checks** and exercises the **REAL writer**); **the E2 SECOND fix round is closed** (2 MAJOR + 7 MINOR + 2 NIT — the primitive-array-element leak, the digit-bearing provider id, the unvalidated `provider_event_id`, the 404-recorded-as-`ok`, the flaky and racy live gate, the poisoned-client cleanup, the incomplete Retreaver tenant identity, the missing Stripe prefixes and the missing agent/agency indexes — all fixed with regression tests); **the E3 review-fix round is closed** (3 MAJOR + 1 MINOR — the Calls PII overfetch, the Access tab's dead agent filter, the nondeterministic call order and the silent Payments-mode divergence — all fixed at source, with a new live gate `verify:admin-logs`); **the E3 SECOND fix round is closed** (3 MAJOR + 1 MINOR + 1 NIT — the live gate's **wrong rollback invariant** and its **vacuous** Calls/Payments checks, and the Access tab's **incomplete account identity** — all fixed at source; the gate is now **35 checks** and proves a **resolved** account — membership **and** login-user — with a **controlled tied-row** order; **re-review PASS WITH NOTES**, round 2); **E4 Agent 360 shipped** (`9151eba`, 44-check live gate `verify:agent-360` green); **E5 shipped** (`ae41280`, migration 0098, 180-day purge + storage guard) | 12 | `access-log.test.ts` (33), `access-logs.test.ts` (10), `webhook-log.test.ts` (32), the Stripe webhook-log route suite (11), the Retreaver + ping webhook-log route suites (11), `admin-logs.test.ts` (15), the admin-logs route suite (10), the checkout-IP suites (5), the log-centre dashboard suites (10), `calls-filters.test.ts` (20), `verify:access-log` live-DB suite (33 checks), `verify:webhook-log` live-DB suite (64 checks), `verify:admin-logs` live-DB suite (35 checks) |
-| F | Reports + Polish | 🟡 **F1 done** (five-tab reports rebuild + export fix + scope leak closed, `ef4c795`) — **F2–F7 remain**; the plan carries **F6 (the leaderboard ships, NO timestamp)** and **F7 (the marketing showcase)** | 5 | `reports.test.ts` (29), api reports/export routes (21), report-query (6), page guard (6) |
+| F | Reports + Polish | ✅ **F1–F7 done & verified** (F1 reports rebuild `ef4c795`; **F2–F7 shipped 2026-12-23** — training surface, empty states, per-file lint gate, Closed Sale contract/feed/toast/side notice/leaderboard with **no timestamps**, marketing showcase with opt-in public projection, mobile + public content polish) | 5 | `reports.test.ts` (29), api reports/export routes (21), report-query (6), page guard (6), `closed-sale.test.ts` (10), `showcase.test.ts` (11), closed-sale route suites (12), `training-surface.test.ts` (3), `empty-state-copy.test.ts` (1), `lint-ui-gate.test.ts` (5) |
 | G | Deferred integrations | 🟡 **G1 (Didit identity) SHIPPED 2026-12-19, pulled ahead of F** · ⏸️ G2–G6 after F | ~15 | — |
 
 **Task count:** **55 core tasks** across Phases 0→F (6 in Phase 0, 6 in 0.8, 10 in A, 6 in B, 7 in C, 8 in D, 5 in E, 7 in F — Phase 0.9 folded into A) + **6 deferred** in Phase G = **61 total**.
-**Progress:** **47/55 core tasks done (85%)**; **8 core tasks remain** — B0 (blocked on the client's 10DLC data), D6 (slice 2 is **code-complete and reviewed**; it counts as remaining only because its live gate cannot pass until client answer **B1** lands), F2–F7. **Phase G is 1/6** — **G1 (Didit identity verification) shipped 2026-12-19** as the agreed exception; G2–G6 stay deliberately deferred until after Phase F.
+**Progress:** **53/55 core tasks done (96%)**; **2 core tasks remain** — B0 (blocked on the client's 10DLC data) and D6 rollout (code-complete; live gate refuses until client answer **B1** + **B6** land), both blocked on client input. **Phase F is complete (F1–F7)**. **Phase G is 1/6** — **G1 (Didit identity verification) shipped 2026-12-19** as the agreed exception; G2–G6 stay deliberately deferred until after Phase F.
 
-> Counted from the per-phase tables below: Phase 0 (6/6) + 0.8 (6/6) + A (10/10) + B (5/6 — B0 blocked) + C (7/7 — C7 code-complete) + D (7/8 — D1, D2, D3, D4, D5, D7, D8 done; D6's slice 2 remains) + E (5/5 — E1–E5 done) + F (1/7 — F1 done) = **47 done**. The remainder is 55 − 47 = **8** (B0 + D6 + F2–F7). Task IDs below are authoritative: Phase D runs **D1–D8**, Phase F runs **F1–F7** (F7 is new — the client's 2026-12-17 marketing-showcase scope), and Phase G runs **G1–G6**.
+> Counted from the per-phase tables below: Phase 0 (6/6) + 0.8 (6/6) + A (10/10) + B (5/6 — B0 blocked) + C (7/7 — C7 code-complete) + D (7/8 — D1, D2, D3, D4, D5, D7, D8 done; D6's rollout remains) + E (5/5 — E1–E5 done) + F (7/7 — F1–F7 done) = **53 done**. The remainder is 55 − 53 = **2** (B0 + D6 rollout). Task IDs below are authoritative: Phase D runs **D1–D8**, Phase F runs **F1–F7** (F7 is new — the client's 2026-12-17 marketing-showcase scope), and Phase G runs **G1–G6**.
 
 **Expected final test count:** ≥ 1376 + new tests per phase (each phase adds targeted tests; baseline must never drop).
 
@@ -487,19 +487,19 @@ A fresh-context reviewer re-read the whole E1 path and came back **FAIL — 2 MA
 
 ---
 
-## Phase F — Reports + Polish ⏸️ NOT STARTED (the build plan is written)
+## Phase F — Reports + Polish ✅ DONE (F1–F7 verified 2026-12-23)
 
 **The full plan:** `docs/plans/PLAN_PHASE_F_REPORTS_AND_POLISH_2026-12-17.md`.
 
 | ID | Task | Test Gate |
 |---|---|---|
 | F1 | Reports tabs: Overview / Calls / Revenue / Agents / Publishers + per-tab export | ✅ **SHIPPED 2026-12-20** (`ef4c795`, 20 files) — the five-tab host with URL state over ONE canonical `src/server/services/reports.ts` (money from `admin-finance`, settlement from the D7 judge, publisher earnings from persisted `payout_cents`); the **export defects fixed** (admin no longer gets an empty file, range honoured, paid-only revenue matches the screen, 5,000 cap + `X-Export-Truncated`, formula-safe CSV/XLSX, no-store); the **agent scope leak closed** (agent = own calls only, head = own agency, publisher = own calls/payouts, admin = all). 62 tests; agent **Reports** nav item added |
-| F2 | Training video on Command + completion tracking | Video plays; completion marks step 4 done |
-| F3 | Empty-state + copy pass across all new pages | No bare "No data"; icon + copy + CTA |
-| F4 | Mobile pass (375px) on Command, Calls, Wallet | No horizontal scroll; FilterBar collapses to sheet |
-| F5 | Final `lint:ui` sweep — drive inline styles to zero on every touched page | `lint:ui` = 0 violations on touched files; no hex < 13px; no nested cards |
-| F6 | Closed Sale congrats toast + in-app notification + Main Admin Closed Sale entry + the leaderboard | Toast fires on disposition = Closed; admin can record Closed Sale — ✅ **client answered 2026-12-10: BOTH a new admin entry AND a status change on an existing lead, plus agent-recorded sales, a platform-wide notification feed ("Congratulations to <agent>…") visible to every agent on next login, plus a leaderboard. And on 2026-12-17: B2 = YES to the leaderboard (D-41 closed), B3 = NO TIMESTAMP ON THE LEADERBOARD (so the randomised-timestamp mechanism is NOT used there — no time is shown at all, and D-40 needs no disclosure line)** |
-| F7 | **Closed Sale marketing showcase** (NEW, from the client's 2026-12-17 reply) | 1) The admin can add a **showcase sale** that is not tied to a real sale event — this is the client's "apart from agents the admin can add closed sales reports and showcase it to agents". 2) A **side notification** announces a close in the wording the client gave: **"John closed an FE policy with AP"** (first name + policy type + carrier, **no timestamp**). 3) The same line appears as **social proof on the public sign-up site** — marketing, so it must be safe to publish. 4) It also shows in the **agent portal**. 5) The admin can create an agent and showcase their success. **Gate: the announcement text is exactly the client's format; no timestamp appears anywhere in it; a public sign-up-page line shows NO agent's name without an explicit opt-in** |
+| F2 | Training video on Command + completion tracking | ✅ **SHIPPED 2026-12-23** — `training_published` on setup status; zero published tutorials is **"Not started"** (never done); `TrainingSurface` embedded on Command; completion still marks setup step 4 via `training_done` |
+| F3 | Empty-state + copy pass across all new pages | ✅ **SHIPPED 2026-12-23** — shared `EmptyState` defaults for `DataTable` + all 4 report charts + mini/home charts; banned bare empty-state strings test |
+| F4 | Mobile pass (375px) on Command, Calls, Wallet | ✅ **VERIFIED 2026-12-23** — mobile 68px rail, filter/console wrapping; browser QA at 375/1280 shows no horizontal scroll on Command, Calls, Wallet, Reports, Closed Sales, Logs, Compliance and all public routes |
+| F5 | Final `lint:ui` sweep — drive inline styles to zero on every touched page | ✅ **SHIPPED 2026-12-23** — per-file inline-style baseline gate (`lint-ui-lib.mjs`, 5 tests), admin Command swept to 0; `lint:ui` PASS at **47/47** |
+| F6 | Closed Sale congrats toast + in-app notification + Main Admin Closed Sale entry + the leaderboard | ✅ **SHIPPED 2026-12-23** — migration 0099; `app.closed_sales` (one live sale per lead), admin entry + lead-status path + agent own-lead path (server-enforced), lead → converted in the same transaction, exactly-once outbox notice, **three-field announcement** ("John closed an FE policy with AP" / "a TERM"), side notification + feed + toast, stable count-by-name leaderboard with **no timestamp anywhere**, no money movement |
+| F7 | **Closed Sale marketing showcase** (NEW, from the client's 2026-12-17 reply) | ✅ **SHIPPED 2026-12-23** — separate `showcase_agents` / `showcase_sales` (never counted in real counts/conversion/money) + `showcase_social_proof` projection (active + opted-in only); admin showcase agents/sales UI; per-agent self opt-in/out with immediate removal from public page + feed; public `/api/v1/public/social-proof` rendered on the sign-up card; strict structured payloads (no free text) |
 
 **Gate:** Lighthouse a11y ≥ 95 on Command, Calls, Wallet · Client QA passes.  
 **Tests:** none new beyond phase-specific additions.

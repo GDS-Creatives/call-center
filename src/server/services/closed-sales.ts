@@ -236,7 +236,7 @@ export async function listClosedSaleLeaderboard(agencyId?: string | null): Promi
       WHERE a.deleted_at IS NULL
         AND a.approval_status <> 'rejected'
         ${agencyClause}
-      GROUP BY a.id, name
+      GROUP BY a.id, u.name, u2.name
      HAVING COUNT(cs.id) > 0`,
     params,
   );
@@ -468,7 +468,7 @@ export async function getShowcaseOverview() {
        LEFT JOIN "user" u ON u.id = m.user_id
        LEFT JOIN "user" u2 ON u2.id = a.user_id
       WHERE a.deleted_at IS NULL
-      ORDER BY name ASC`,
+      ORDER BY 2 ASC`,
   );
   const showcaseAgents = await query<{ id: string; first_name: string; last_name: string | null }>(
     `SELECT id, first_name, last_name

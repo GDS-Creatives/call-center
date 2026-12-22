@@ -10,7 +10,7 @@ export const WHY_CHOOSE_US_HEADING = "Why Choose Us";
 export const WHY_CHOOSE_US_EYEBROW = "WHY CHOOSE US / 01";
 
 export const WHY_CHOOSE_US_PLACEHOLDER =
-  "Content coming soon. This page is reserved — check back shortly or explore the homepage.";
+  "We are putting the finishing touches on this page. In the meantime, explore how Coverage Calls works or create your account.";
 
 export interface WhyChooseUsItem {
   title: string;

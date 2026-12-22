@@ -2477,6 +2477,11 @@ html {
 .closed-sale-table th {
 	vertical-align: middle;
 }
+/* Compact 3-column tables must fit inside their half-width card (the
+   generic table min-width of 680px is for wide data tables only). */
+.closed-sale-card .data-table {
+	min-width: 0;
+}
 .closed-sale-feed {
 	list-style: none;
 	margin: 0;
@@ -2557,6 +2562,9 @@ html {
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
+	max-height: 340px;
+	overflow-y: auto;
+	padding-right: 4px;
 }
 .closed-sale-optin-list__row {
 	display: flex;
