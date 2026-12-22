@@ -197,10 +197,10 @@ export default function AgentCallSection() {
         <div className={styles.leftColumn}>
           <div className={`${styles.eyebrow} anim-left-target`}>BUILT FOR AGENTS</div>
 
-          <h1 className={`${styles.headline} anim-left-target`}>
+          <h2 className={`${styles.headline} anim-left-target`}>
             Calls land right<br />
             in <span className={styles.gradientText}>your browser</span>
-          </h1>
+          </h2>
 
           <p className={`${styles.subheadline} anim-left-target`}>
             No downloads. No desk phones. Just open<br />

@@ -347,89 +347,103 @@ export default function LedgerPanel() {
           }
         >
           <div className="filter-bar__primary">
-            <label className="form-label u-margin-0" htmlFor="ledger-agency">Agency pot</label>
-            <select
-              id="ledger-agency"
-              className="input u-max-width-180px"
-              value={filters.agency_id}
-              onChange={(event) => {
-                const agencyId = event.target.value;
-                setFilters((current) => ({
-                  ...current,
-                  agency_id: agencyId,
-                  agent_id: agencyId ? "" : current.agent_id,
-                }));
-                setPage(1);
-              }}
-            >
-              <option value="">All pots</option>
-              {agencies.map((agency) => (
-                <option key={agency.id} value={agency.id}>{agencyLabel(agency)}</option>
-              ))}
-            </select>
-            <label className="form-label u-margin-0" htmlFor="ledger-agent">Agent pot</label>
-            <select
-              id="ledger-agent"
-              className="input u-max-width-180px"
-              value={filters.agent_id}
-              onChange={(event) => {
-                const agentId = event.target.value;
-                setFilters((current) => ({
-                  ...current,
-                  agent_id: agentId,
-                  agency_id: agentId ? "" : current.agency_id,
-                }));
-                setPage(1);
-              }}
-            >
-              <option value="">All agents</option>
-              {agents.map((agent) => (
-                <option key={agent.id} value={agent.id}>{agentLabel(agent)}</option>
-              ))}
-            </select>
-            <select
-              className="input u-max-width-180px"
-              aria-label="Ledger type"
-              value={filters.type}
-              onChange={(event) => updateFilter("type", event.target.value)}
-            >
-              <option value="">All types</option>
-              {LEDGER_TYPES.map((type) => (
-                <option key={type} value={type}>{TYPE_LABELS[type]}</option>
-              ))}
-            </select>
-            <select
-              className="input u-max-width-180px"
-              aria-label="Ledger direction"
-              value={filters.direction}
-              onChange={(event) => updateFilter("direction", event.target.value)}
-            >
-              <option value="">In and out</option>
-              <option value="in">Money in</option>
-              <option value="out">Money out</option>
-            </select>
-            <input
-              className="input u-max-width-180px"
-              type="date"
-              aria-label="Ledger from"
-              value={filters.from}
-              onChange={(event) => updateFilter("from", event.target.value)}
-            />
-            <input
-              className="input u-max-width-180px"
-              type="date"
-              aria-label="Ledger to"
-              value={filters.to}
-              onChange={(event) => updateFilter("to", event.target.value)}
-            />
-            <input
-              className="input u-min-width-220px"
-              type="search"
-              aria-label="Search ledger"
-              placeholder="Search reference, agent, call…"
-              value={filters.q}
-              onChange={(event) => updateFilter("q", event.target.value)}
-            />
+            <label className="filter-field" htmlFor="ledger-agency">
+              <span className="form-label u-margin-0">Agency pot</span>
+              <select
+                id="ledger-agency"
+                className="select"
+                value={filters.agency_id}
+                onChange={(event) => {
+                  const agencyId = event.target.value;
+                  setFilters((current) => ({
+                    ...current,
+                    agency_id: agencyId,
+                    agent_id: agencyId ? "" : current.agent_id,
+                  }));
+                  setPage(1);
+                }}
+              >
+                <option value="">All pots</option>
+                {agencies.map((agency) => (
+                  <option key={agency.id} value={agency.id}>{agencyLabel(agency)}</option>
+                ))}
+              </select>
+            </label>
+            <label className="filter-field" htmlFor="ledger-agent">
+              <span className="form-label u-margin-0">Agent pot</span>
+              <select
+                id="ledger-agent"
+                className="select"
+                value={filters.agent_id}
+                onChange={(event) => {
+                  const agentId = event.target.value;
+                  setFilters((current) => ({
+                    ...current,
+                    agent_id: agentId,
+                    agency_id: agentId ? "" : current.agency_id,
+                  }));
+                  setPage(1);
+                }}
+              >
+                <option value="">All agents</option>
+                {agents.map((agent) => (
+                  <option key={agent.id} value={agent.id}>{agentLabel(agent)}</option>
+                ))}
+              </select>
+            </label>
+            <div className="filter-field">
+              <select
+                className="select"
+                aria-label="Ledger type"
+                value={filters.type}
+                onChange={(event) => updateFilter("type", event.target.value)}
+              >
+                <option value="">All types</option>
+                {LEDGER_TYPES.map((type) => (
+                  <option key={type} value={type}>{TYPE_LABELS[type]}</option>
+                ))}
+              </select>
+            </div>
+            <div className="filter-field">
+              <select
+                className="select"
+                aria-label="Ledger direction"
+                value={filters.direction}
+                onChange={(event) => updateFilter("direction", event.target.value)}
+              >
+                <option value="">In and out</option>
+                <option value="in">Money in</option>
+                <option value="out">Money out</option>
+              </select>
+            </div>
+            <div className="filter-field">
+              <input
+                className="input"
+                type="date"
+                aria-label="Ledger from"
+                value={filters.from}
+                onChange={(event) => updateFilter("from", event.target.value)}
+              />
+            </div>
+            <div className="filter-field">
+              <input
+                className="input"
+                type="date"
+                aria-label="Ledger to"
+                value={filters.to}
+                onChange={(event) => updateFilter("to", event.target.value)}
+              />
+            </div>
+            <div className="filter-field filter-field--wide">
+              <input
+                className="input"
+                type="search"
+                aria-label="Search ledger"
+                placeholder="Search reference, agent, call…"
+                value={filters.q}
+                onChange={(event) => updateFilter("q", event.target.value)}
+              />
+            </div>
           </div>
         </FilterBar>
       </div>

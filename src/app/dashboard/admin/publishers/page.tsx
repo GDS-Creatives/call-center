@@ -528,7 +528,7 @@ export default function AdminPublishersPage() {
         }
       >
         <input className="input u-max-width-320px" type="search" aria-label="Search publishers" placeholder="Search name, email, afid…" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <select className="input u-max-width-180px" aria-label="Filter by status" value={activeFilter} onChange={(e) => setActiveFilter(e.target.value as any)}>
+        <select className="select" aria-label="Filter by status" value={activeFilter} onChange={(e) => setActiveFilter(e.target.value as any)}>
           <option value="">All statuses</option>
           <option value="active">Active</option>
           <option value="disabled">Disabled</option>

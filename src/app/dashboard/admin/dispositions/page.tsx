@@ -297,7 +297,7 @@ function AdminDispositionsInner() {
           </FilterButton>
         </div>
         <select
-          className="input u-max-width-180px"
+          className="select"
           aria-label="Filter by outcome"
           value={outcomeFilter}
           onChange={(e) => handleOutcomeChange(e.target.value)}

@@ -83,8 +83,16 @@
   position: relative;
   z-index: 2;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 16px;
+}
+
+/* Both CTAs share one height so their edges line up (the play badge made the
+   secondary button 7px taller than the primary). */
+.btnPrimary,
+.btnSecondary {
+  min-height: 60px;
+  box-sizing: border-box;
 }
 
 /* CTA Buttons */

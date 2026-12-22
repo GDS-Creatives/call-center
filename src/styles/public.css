@@ -32,6 +32,37 @@
 	padding-top: 80px;
 }
 
+/* Public site footer columns (moved out of an inline grid template that
+   could not collapse — the last two columns were clipped at 375px). */
+.footer-grid {
+	display: grid;
+	grid-template-columns: 1.4fr 0.8fr 0.8fr 0.8fr 0.8fr 1.2fr;
+	gap: 32px;
+	align-items: start;
+}
+
+@media (max-width: 1024px) {
+	.footer-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+	.footer-grid > :first-child {
+		grid-column: 1 / -1;
+	}
+	.footer-grid > :last-child {
+		grid-column: span 2;
+	}
+}
+
+@media (max-width: 640px) {
+	.footer-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 28px;
+	}
+	.footer-grid > :last-child {
+		grid-column: 1 / -1;
+	}
+}
+
 .page-section {
 	padding: 10vh 9vw;
 	max-width: 1180px;

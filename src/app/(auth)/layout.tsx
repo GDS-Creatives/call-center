@@ -113,7 +113,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             {ed.eyebrow}
           </div>
 
-          <h1 className="auth-editorial__headline">{ed.headline}</h1>
+          {/* Not an <h1>: the card's page title ("Sign in" / "Create account")
+              is the single h1 on /login and /register. */}
+          <p className="auth-editorial__headline">{ed.headline}</p>
           <p className="auth-editorial__lede">{ed.lede}</p>
 
           <ul className="auth-editorial__rules" role="list" aria-label="How it works">

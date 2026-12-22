@@ -293,63 +293,75 @@ export default function InvoicesPanel() {
           }
         >
           <div className="filter-bar__primary">
-            <label className="form-label u-margin-0" htmlFor="invoices-agency">Agency</label>
-            <select
-              id="invoices-agency"
-              className="input u-max-width-180px"
-              value={filters.agency_id}
-              onChange={(event) => updateFilter("agency_id", event.target.value)}
-            >
-              <option value="">All agencies</option>
-              {agencies.map((agency) => (
-                <option key={agency.id} value={agency.id}>{agencyLabel(agency)}</option>
-              ))}
-            </select>
-            <label className="form-label u-margin-0" htmlFor="invoices-agent">Agent</label>
-            <select
-              id="invoices-agent"
-              className="input u-max-width-180px"
-              value={filters.agent_id}
-              onChange={(event) => updateFilter("agent_id", event.target.value)}
-            >
-              <option value="">All agents</option>
-              {agents.map((agent) => (
-                <option key={agent.id} value={agent.id}>{agentLabel(agent)}</option>
-              ))}
-            </select>
-            <select
-              className="input u-max-width-180px"
-              aria-label="Invoice status"
-              value={filters.status}
-              onChange={(event) => updateFilter("status", event.target.value)}
-            >
-              <option value="">All statuses</option>
-              {INVOICE_STATUSES.map((status) => (
-                <option key={status} value={status}>{status}</option>
-              ))}
-            </select>
-            <input
-              className="input u-max-width-180px"
-              type="date"
-              aria-label="Invoices from"
-              value={filters.from}
-              onChange={(event) => updateFilter("from", event.target.value)}
-            />
-            <input
-              className="input u-max-width-180px"
-              type="date"
-              aria-label="Invoices to"
-              value={filters.to}
-              onChange={(event) => updateFilter("to", event.target.value)}
-            />
-            <input
-              className="input u-min-width-220px"
-              type="search"
-              aria-label="Search invoices"
-              placeholder="Search invoice, call, agent…"
-              value={filters.q}
-              onChange={(event) => updateFilter("q", event.target.value)}
-            />
+            <label className="filter-field" htmlFor="invoices-agency">
+              <span className="form-label u-margin-0">Agency</span>
+              <select
+                id="invoices-agency"
+                className="select"
+                value={filters.agency_id}
+                onChange={(event) => updateFilter("agency_id", event.target.value)}
+              >
+                <option value="">All agencies</option>
+                {agencies.map((agency) => (
+                  <option key={agency.id} value={agency.id}>{agencyLabel(agency)}</option>
+                ))}
+              </select>
+            </label>
+            <label className="filter-field" htmlFor="invoices-agent">
+              <span className="form-label u-margin-0">Agent</span>
+              <select
+                id="invoices-agent"
+                className="select"
+                value={filters.agent_id}
+                onChange={(event) => updateFilter("agent_id", event.target.value)}
+              >
+                <option value="">All agents</option>
+                {agents.map((agent) => (
+                  <option key={agent.id} value={agent.id}>{agentLabel(agent)}</option>
+                ))}
+              </select>
+            </label>
+            <div className="filter-field">
+              <select
+                className="select"
+                aria-label="Invoice status"
+                value={filters.status}
+                onChange={(event) => updateFilter("status", event.target.value)}
+              >
+                <option value="">All statuses</option>
+                {INVOICE_STATUSES.map((status) => (
+                  <option key={status} value={status}>{status}</option>
+                ))}
+              </select>
+            </div>
+            <div className="filter-field">
+              <input
+                className="input"
+                type="date"
+                aria-label="Invoices from"
+                value={filters.from}
+                onChange={(event) => updateFilter("from", event.target.value)}
+              />
+            </div>
+            <div className="filter-field">
+              <input
+                className="input"
+                type="date"
+                aria-label="Invoices to"
+                value={filters.to}
+                onChange={(event) => updateFilter("to", event.target.value)}
+              />
+            </div>
+            <div className="filter-field filter-field--wide">
+              <input
+                className="input"
+                type="search"
+                aria-label="Search invoices"
+                placeholder="Search invoice, call, agent…"
+                value={filters.q}
+                onChange={(event) => updateFilter("q", event.target.value)}
+              />
+            </div>
           </div>
         </FilterBar>
       </div>

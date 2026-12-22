@@ -270,3 +270,33 @@
   border: 1px solid rgba(168, 85, 247, 0.22);
   box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.85), inset 0 1px 1px rgba(255, 255, 255, 0.15);
 }
+
+/* Hero V5 CTA row — owned here because the dashboard's components.css
+   re-declares `.flex-col` AFTER Tailwind's utilities: `flex-col sm:flex-row`
+   never switched to a row on desktop, so the two CTAs stacked centre-aligned
+   and differed in height (44px icon-less vs 50px with the play badge).
+   Both buttons are a fixed 48px, stretch full-width on phones, and sit on one
+   row from 640px up. */
+.hero-cta-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+}
+
+.hero-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+  .hero-cta-row {
+    flex-direction: row;
+    align-items: center;
+    width: auto;
+  }
+}

@@ -81,10 +81,45 @@
 .filter-bar__primary {
 	display: flex;
 	gap: var(--space-3);
-	align-items: center;
+	/* controls sit on the bottom edge so a labelled field and a bare control
+	   (date, search) share one baseline inside the bar */
+	align-items: flex-end;
 	flex-wrap: wrap;
 	flex: 1 1 auto;
 	min-width: 220px;
+}
+/* One filter = label above its own control. Grouping the pair in a single
+   field stops a wrap from orphaning a label from its select (the old flat row
+   left "ACCOUNT" on line 1 and its select on line 2 at 768px). */
+.filter-field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+	flex: 1 1 140px;
+	max-width: 220px;
+}
+.filter-field--wide {
+	flex: 2 1 200px;
+	max-width: 320px;
+}
+.filter-field > .form-label {
+	line-height: 1.2;
+	white-space: nowrap;
+}
+.filter-field > .input,
+.filter-field > .select {
+	width: 100%;
+	min-width: 0;
+	max-width: none;
+	flex: 0 0 auto;
+}
+/* The FilterBar search rule is written for a ROW child (`flex: 1 1 220px`).
+   Inside a column field that basis becomes a 220px height, so reset it. */
+.filter-bar__primary .filter-field > .input[type="search"] {
+	flex: 0 0 auto;
+	min-width: 0;
+	max-width: none;
 }
 .filter-bar__group {
 	display: flex;
@@ -1866,6 +1901,71 @@ html {
 
 	.console:has(:is(.cc-payments-page, .cc-reconciliation)) .console-main {
 		padding: 64px var(--space-4) var(--space-6);
+	}
+}
+
+/* Narrow consoles: the rail becomes the 68px icon rail on EVERY dashboard
+   page, not just payments/reconciliation. components.css (imported after
+   globals.css) re-declares `.sidebar` at 244px, which beat globals' <=850px
+   rule and left a phone with a 244px rail + a 131px content column. */
+@media (max-width: 850px) {
+	.console .sidebar {
+		width: 68px;
+		min-width: 68px;
+		overflow: visible;
+	}
+
+	.console .sidebar-top {
+		justify-content: center;
+		padding-left: 0;
+		padding-right: 0;
+	}
+
+	.console .sidebar-brand::after {
+		display: none;
+	}
+
+	/* The rail is forced narrow here, so the expand toggle would only lie
+	   about the state. Nav items keep their title tooltip. */
+	.console .sidebar-collapse-btn {
+		display: none;
+	}
+
+	.console .sidebar .nav-item {
+		justify-content: center;
+		padding-left: 0;
+		padding-right: 0;
+	}
+
+	.console .sidebar .nav-item-label,
+	.console .sidebar .nav-section-label,
+	.console .sidebar .sidebar-agency {
+		display: none;
+	}
+
+	.console .sidebar .operator-trigger {
+		justify-content: center;
+	}
+
+	.console .sidebar .operator-trigger div,
+	.console .sidebar .operator-trigger .chevron {
+		display: none;
+	}
+
+	.console .console-main {
+		padding: 64px var(--space-4) var(--space-6);
+	}
+
+	.console .page-header-row {
+		align-items: flex-start;
+	}
+
+	.console .filter-bar {
+		padding: 12px;
+	}
+
+	.console .filter-field {
+		max-width: none;
 	}
 }
 

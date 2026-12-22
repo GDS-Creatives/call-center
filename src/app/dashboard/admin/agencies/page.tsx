@@ -205,7 +205,7 @@ function AdminAgenciesInner() {
 
       <FilterBar meta={`${filtered.length} total`}>
         <select
-          className="input u-max-width-180px"
+          className="select"
           aria-label="Filter by status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}

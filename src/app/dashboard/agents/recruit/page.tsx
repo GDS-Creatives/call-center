@@ -135,7 +135,7 @@ function RecruitInner() {
   };
 
   // Hooks must run on EVERY render — keep them above the loading early-return
-  // (a hook after `if (loading) return` throws React #310 when loading flips).
+  // (a hook after `if (loading) return` throws React error 310 when loading flips).
   const filteredInvites = useMemo(() => {
     if (!debouncedQ) return invites;
     const q = debouncedQ;

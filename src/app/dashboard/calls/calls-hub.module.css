@@ -70,6 +70,18 @@
 	grid-column: span 3;
 }
 
+/* The shared FilterBar rule `.filter-bar .input[type="search"]` sets
+   `flex: 1 1 220px` for its ROW layout. Inside this filterGroup the input is a
+   child of a COLUMN flex container, so that 220px flex-basis applies to the
+   HEIGHT and the Caller ID field rendered as a 220px-tall square that pushed
+   the whole grid apart. Reset it to a normal one-line 40px input. */
+.filterGrid .callerGroup :global(.input[type="search"]) {
+	flex: 0 0 auto;
+	width: 100%;
+	min-width: 0;
+	max-width: none;
+}
+
 .savedViewsGroup {
 	grid-column: span 4;
 }

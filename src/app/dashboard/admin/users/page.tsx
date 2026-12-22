@@ -461,7 +461,7 @@ export default function AdminUsersPage() {
           onChange={(e) => setSearch(e.target.value)}
         />
         <select
-          className="input u-max-width-180px"
+          className="select"
           aria-label="Filter by role"
           value={roleFilter}
           onChange={(e) => setRoleFilter(e.target.value)}
@@ -470,7 +470,7 @@ export default function AdminUsersPage() {
           {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{r}</option>)}
         </select>
         <select
-          className="input u-max-width-180px"
+          className="select"
           aria-label="Filter by status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}

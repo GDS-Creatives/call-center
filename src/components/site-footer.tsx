@@ -27,7 +27,7 @@ export function SiteFooter() {
   return (
     <footer className="site-footer public-footer" style={{ background: "#0a0614", borderTop: "1px solid rgba(255,255,255,0.06)", padding: "56px 0 24px" }}>
       <div style={{ maxWidth: 1300, margin: "0 auto", padding: "0 24px" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "1.4fr 0.8fr 0.8fr 0.8fr 0.8fr 1.2fr", gap: 32, alignItems: "start" }} className="footer-grid">
+        <div className="footer-grid">
           <div>
             <Link href="/" aria-label="Coverage Calls home" style={{ display: "inline-flex", marginBottom: 12 }}>
               <img src="/images/coveragecallsfinal.png" alt="Coverage Calls" style={{ height: 28, width: "auto", objectFit: "contain" }} />

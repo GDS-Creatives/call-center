@@ -39,11 +39,18 @@ describe("sidebar nav grouping", () => {
     ]);
     expect(adminNavGroups.map((g) => g.items.map((i) => i.label))).toEqual([
       ["Overview", "Reports"],
-      ["Agencies", "Agents", "Users", "Leads"],
-      ["Campaigns", "Publishers", "Calls", "Disputes", "Recordings", "Compliance", "Logs"],
+      ["Agencies", "Agents", "Users"],
+      ["Campaigns", "Publishers", "Calls", "Disputes", "Compliance", "Logs"],
       ["Payments", "Reconciliation", "Credits", "Fees", "Ledger", "Invoices", "Plans", "Revenue"],
       ["CMS", "Scripts", "Tutorials", "Settings", "Products", "System Settings", "Support"],
     ]);
+  });
+
+  it("does not duplicate the Calls tabs (Leads / Recordings) as rail items", () => {
+    const adminHrefs = navHrefs(adminNavGroups);
+    expect(adminHrefs).not.toContain("/dashboard/calls?tab=leads");
+    expect(adminHrefs).not.toContain("/dashboard/calls?tab=recordings");
+    expect(adminHrefs.filter((h) => h.startsWith("/dashboard/calls"))).toEqual(["/dashboard/calls"]);
   });
 
   it("keeps every link that existed before the regroup (agent + admin)", () => {
@@ -146,6 +153,6 @@ describe("sidebar nav grouping", () => {
       href: "/dashboard",
       icon: "01",
     });
-    expect(flattenNavGroups(adminNavGroups).length).toBe(28);
+    expect(flattenNavGroups(adminNavGroups).length).toBe(26);
   });
 });

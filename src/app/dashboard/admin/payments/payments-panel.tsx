@@ -406,64 +406,76 @@ export default function PaymentsPanel() {
           }
         >
           <div className="filter-bar__primary">
-            <label className="form-label u-margin-0" htmlFor="payments-agency">Agency</label>
-            <select
-              id="payments-agency"
-              className="input u-max-width-180px"
-              value={filters.agency_id}
-              onChange={(event) => updateFilter("agency_id", event.target.value)}
-            >
-              <option value="">All agencies</option>
-              {agencies.map((agency) => (
-                <option key={agency.id} value={agency.id}>{agencyLabel(agency)}</option>
-              ))}
-            </select>
-            <label className="form-label u-margin-0" htmlFor="payments-agent">Agent</label>
-            <select
-              id="payments-agent"
-              className="input u-max-width-180px"
-              value={filters.agent_id}
-              onChange={(event) => updateFilter("agent_id", event.target.value)}
-            >
-              <option value="">All agents</option>
-              {agents.map((agent) => (
-                <option key={agent.id} value={agent.id}>{agentLabel(agent)}</option>
-              ))}
-            </select>
-            <select
-              className="input u-max-width-180px"
-              aria-label="Payment status"
-              value={filters.status}
-              onChange={(event) => updateFilter("status", event.target.value)}
-            >
-              <option value="">All statuses</option>
-              <option value="pending">Pending</option>
-              <option value="completed">Completed</option>
-              <option value="failed">Failed</option>
-              <option value="refunded">Refunded</option>
-            </select>
-            <input
-              className="input u-max-width-180px"
-              type="date"
-              aria-label="Payments from"
-              value={filters.from}
-              onChange={(event) => updateFilter("from", event.target.value)}
-            />
-            <input
-              className="input u-max-width-180px"
-              type="date"
-              aria-label="Payments to"
-              value={filters.to}
-              onChange={(event) => updateFilter("to", event.target.value)}
-            />
-            <input
-              className="input u-min-width-220px"
-              type="search"
-              aria-label="Search payments"
-              placeholder="Search payments…"
-              value={filters.q}
-              onChange={(event) => updateFilter("q", event.target.value)}
-            />
+            <label className="filter-field" htmlFor="payments-agency">
+              <span className="form-label u-margin-0">Agency</span>
+              <select
+                id="payments-agency"
+                className="select"
+                value={filters.agency_id}
+                onChange={(event) => updateFilter("agency_id", event.target.value)}
+              >
+                <option value="">All agencies</option>
+                {agencies.map((agency) => (
+                  <option key={agency.id} value={agency.id}>{agencyLabel(agency)}</option>
+                ))}
+              </select>
+            </label>
+            <label className="filter-field" htmlFor="payments-agent">
+              <span className="form-label u-margin-0">Agent</span>
+              <select
+                id="payments-agent"
+                className="select"
+                value={filters.agent_id}
+                onChange={(event) => updateFilter("agent_id", event.target.value)}
+              >
+                <option value="">All agents</option>
+                {agents.map((agent) => (
+                  <option key={agent.id} value={agent.id}>{agentLabel(agent)}</option>
+                ))}
+              </select>
+            </label>
+            <div className="filter-field">
+              <select
+                className="select"
+                aria-label="Payment status"
+                value={filters.status}
+                onChange={(event) => updateFilter("status", event.target.value)}
+              >
+                <option value="">All statuses</option>
+                <option value="pending">Pending</option>
+                <option value="completed">Completed</option>
+                <option value="failed">Failed</option>
+                <option value="refunded">Refunded</option>
+              </select>
+            </div>
+            <div className="filter-field">
+              <input
+                className="input"
+                type="date"
+                aria-label="Payments from"
+                value={filters.from}
+                onChange={(event) => updateFilter("from", event.target.value)}
+              />
+            </div>
+            <div className="filter-field">
+              <input
+                className="input"
+                type="date"
+                aria-label="Payments to"
+                value={filters.to}
+                onChange={(event) => updateFilter("to", event.target.value)}
+              />
+            </div>
+            <div className="filter-field filter-field--wide">
+              <input
+                className="input"
+                type="search"
+                aria-label="Search payments"
+                placeholder="Search payments…"
+                value={filters.q}
+                onChange={(event) => updateFilter("q", event.target.value)}
+              />
+            </div>
           </div>
         </FilterBar>
       </div>

@@ -44,58 +44,64 @@ export default function Agent360FilterBar({
         }
       >
         <div className="filter-bar__primary">
-          <label className="form-label u-margin-0" htmlFor="agent-360-from">Date from</label>
-        <input
-          id="agent-360-from"
-          className="input u-max-width-180px"
-          type="date"
-          value={filters.from}
-          onChange={(event) => onChange("from", event.target.value)}
-        />
-
-        <label className="form-label u-margin-0" htmlFor="agent-360-to">Date to</label>
-        <input
-          id="agent-360-to"
-          className="input u-max-width-180px"
-          type="date"
-          value={filters.to}
-          onChange={(event) => onChange("to", event.target.value)}
-        />
-
-        <label className="form-label u-margin-0" htmlFor="agent-360-type">Type</label>
-        <select
-          id="agent-360-type"
-          className="input u-max-width-180px"
-          value={filters.type}
-          onChange={(event) => onChange("type", event.target.value)}
-        >
-          <option value="">All types</option>
-          {typeOptions.map((option) => (
-            <option key={option.value} value={option.value}>{option.label}</option>
-          ))}
-        </select>
-
-        {supportsIp ? (
-          <>
-            <label className="form-label u-margin-0" htmlFor="agent-360-ip">IP</label>
+          <label className="filter-field" htmlFor="agent-360-from">
+            <span className="form-label u-margin-0">Date from</span>
             <input
-              id="agent-360-ip"
-              className="input u-max-width-180px"
-              type="text"
-              inputMode="numeric"
-              placeholder="IP address"
-              value={filters.ip}
-              onChange={(event) => onChange("ip", event.target.value)}
+              id="agent-360-from"
+              className="input"
+              type="date"
+              value={filters.from}
+              onChange={(event) => onChange("from", event.target.value)}
             />
-          </>
-        ) : null}
+          </label>
+
+          <label className="filter-field" htmlFor="agent-360-to">
+            <span className="form-label u-margin-0">Date to</span>
+            <input
+              id="agent-360-to"
+              className="input"
+              type="date"
+              value={filters.to}
+              onChange={(event) => onChange("to", event.target.value)}
+            />
+          </label>
+
+          <label className="filter-field" htmlFor="agent-360-type">
+            <span className="form-label u-margin-0">Type</span>
+            <select
+              id="agent-360-type"
+              className="select"
+              value={filters.type}
+              onChange={(event) => onChange("type", event.target.value)}
+            >
+              <option value="">All types</option>
+              {typeOptions.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+          </label>
+
+          {supportsIp ? (
+            <label className="filter-field" htmlFor="agent-360-ip">
+              <span className="form-label u-margin-0">IP</span>
+              <input
+                id="agent-360-ip"
+                className="input"
+                type="text"
+                inputMode="numeric"
+                placeholder="IP address"
+                value={filters.ip}
+                onChange={(event) => onChange("ip", event.target.value)}
+              />
+            </label>
+          ) : null}
 
           {tab === "payments" ? (
-            <>
-              <label className="form-label u-margin-0" htmlFor="agent-360-direction">Direction</label>
+            <label className="filter-field" htmlFor="agent-360-direction">
+              <span className="form-label u-margin-0">Direction</span>
               <select
                 id="agent-360-direction"
-                className="input u-max-width-140px"
+                className="select"
                 value={filters.direction}
                 onChange={(event) => onChange("direction", event.target.value)}
               >
@@ -103,7 +109,7 @@ export default function Agent360FilterBar({
                 <option value="in">Money in</option>
                 <option value="out">Money out</option>
               </select>
-            </>
+            </label>
           ) : null}
         </div>
       </FilterBar>

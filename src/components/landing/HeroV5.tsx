@@ -97,7 +97,7 @@ export default function HeroV5() {
   return (
     <div
       ref={heroRef}
-      className="h-screen w-screen bg-[#030008] text-white overflow-hidden flex flex-col justify-between relative selection:bg-purple-500 selection:text-white"
+      className="min-h-screen w-full bg-[#030008] text-white overflow-hidden flex flex-col justify-between relative selection:bg-purple-500 selection:text-white"
     >
       <div className="planet-glow-v5 pointer-events-none" />
       <div ref={planetRef} className="cosmic-planet-v5 pointer-events-none" />
@@ -160,17 +160,17 @@ export default function HeroV5() {
         <div className="mountain-mist-v5" />
       </div>
 
-      <header className="fixed top-0 left-0 right-0 z-50 max-w-[1300px] w-full mx-auto px-6 pt-5">
-        <nav className="glass-pill rounded-full px-6 pt-[0.55rem] pb-[0.55rem] flex items-center justify-between border border-white/10 shadow-2xl">
-          <a href="/" className="flex items-center gap-2.5 nav-item-v5 cursor-pointer" aria-label="Coverage Calls home">
+      <header className="fixed top-0 left-0 right-0 z-50 max-w-[1300px] w-full mx-auto px-3 sm:px-6 pt-3 sm:pt-5">
+        <nav className="glass-pill rounded-full px-3 sm:px-6 pt-[0.55rem] pb-[0.55rem] flex items-center justify-between gap-2 border border-white/10 shadow-2xl">
+          <a href="/" className="flex items-center gap-2.5 nav-item-v5 cursor-pointer shrink-0" aria-label="Coverage Calls home">
             <img
               src="/images/coveragecallsfinal.png"
               alt="Coverage Calls"
-              className="h-[2.2rem] w-auto object-contain"
+              className="h-7 sm:h-[2.2rem] w-auto object-contain"
             />
           </a>
 
-          <div className="hidden md:flex items-center gap-7 text-[0.9rem] text-gray-300 font-medium">
+          <div className="hidden lg:flex items-center gap-7 text-[0.9rem] text-gray-300 font-medium">
             <a href="/#how-it-works" className="nav-item-v5 hover:text-white transition">How it Works</a>
             <a href="/#features" className="nav-item-v5 hover:text-white transition">Features</a>
             <a href="/#pricing" className="nav-item-v5 hover:text-white transition">Pricing</a>
@@ -178,12 +178,12 @@ export default function HeroV5() {
             <a href="/about" className="nav-item-v5 hover:text-white transition">About</a>
           </div>
 
-          <div className="flex items-center gap-4">
-            <a href="/login" className="hidden sm:block text-xs font-medium text-gray-300 hover:text-white nav-item-v5 transition">
+          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+            <a href="/login" className="hidden sm:block text-xs font-medium text-gray-300 hover:text-white nav-item-v5 transition whitespace-nowrap">
               Log in
             </a>
-            <a href="/register" className="nav-item-v5 relative group px-4 py-2 rounded-full border-0 bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-600 bg-[length:200%_auto] text-xs font-semibold shadow-lg glow-purple hover:bg-[position:right_center] transition-all duration-500 no-underline text-white inline-flex items-center">
-              <span className="flex items-center gap-1.5">
+            <a href="/register" className="nav-item-v5 relative group px-3 sm:px-4 py-2 rounded-full border-0 bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-600 bg-[length:200%_auto] text-[0.7rem] sm:text-xs font-semibold shadow-lg glow-purple hover:bg-[position:right_center] transition-all duration-500 no-underline text-white inline-flex items-center whitespace-nowrap">
+              <span className="flex items-center gap-1.5 whitespace-nowrap">
                 Start free trial
                 <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </span>
@@ -192,14 +192,14 @@ export default function HeroV5() {
         </nav>
       </header>
 
-      <main className="relative z-20 max-w-[1300px] w-full mx-auto px-0 pt-[70px] my-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pb-8">
-        <div className="hero-content-v5 lg:col-span-6 flex flex-col items-start">
+      <main className="relative z-20 max-w-[1300px] w-full mx-auto px-4 sm:px-8 pt-[84px] sm:pt-[70px] my-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pb-8">
+        <div className="hero-content-v5 lg:col-span-6 flex flex-col items-start min-w-0">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full glass-pill border border-purple-500/30 text-[11px] font-semibold tracking-wider text-purple-300 uppercase mb-5 shadow-inner">
             <span className="w-2 h-2 rounded-full bg-purple-400 animate-pulse" />
             INBOUND CALLS. REAL PEOPLE. REAL RESULTS.
           </div>
 
-          <h1 className="text-[4rem] font-extrabold tracking-tight leading-[1.05] mb-4">
+          <h1 className="text-[2.5rem] sm:text-[3.25rem] lg:text-[4rem] font-extrabold tracking-tight leading-[1.05] mb-4">
             Every qualified call. <br />
             <span className="text-gradient">Exactly where</span> <br />
             it belongs.
@@ -210,12 +210,12 @@ export default function HeroV5() {
             Scale with confidence.
           </p>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto mb-7">
-            <a href="/register" className="px-6 py-3 rounded-xl border-0 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 font-semibold text-sm shadow-xl glow-purple flex items-center justify-center gap-2.5 group transition-all no-underline text-white">
+          <div className="hero-cta-row mb-7">
+            <a href="/register" className="hero-cta-btn px-6 rounded-xl border-0 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 font-semibold text-sm shadow-xl glow-purple gap-2.5 group transition-all no-underline text-white">
               <span>Start 7-day free trial</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </a>
-            <a href="/how-it-works" className="px-6 py-3 rounded-xl glass-pill hover:bg-white/10 font-semibold text-sm flex items-center justify-center gap-2.5 border border-white/10 transition-all group no-underline text-white">
+            <a href="/how-it-works" className="hero-cta-btn px-6 rounded-xl glass-pill hover:bg-white/10 font-semibold text-sm gap-2.5 border border-white/10 transition-all group no-underline text-white">
               <div className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center group-hover:scale-110 transition-transform">
                 <Play className="w-3 h-3 fill-white text-white ml-0.5" />
               </div>

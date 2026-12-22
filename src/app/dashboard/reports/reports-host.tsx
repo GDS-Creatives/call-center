@@ -396,45 +396,51 @@ export default function ReportsHost({ viewerRole, isHead }: ReportsHostProps) {
           }
         >
           <div className="filter-bar__primary">
-            <label className="form-label u-margin-0" htmlFor="reports-range">Range</label>
-            <select
-              id="reports-range"
-              className="select u-max-width-180px"
-              value={filters.days}
-              onChange={(event) => updateFilter("days", event.target.value)}
-            >
-              {rangeOptions.map((days) => (
-                <option key={days} value={days}>{days} days</option>
-              ))}
-            </select>
+            <label className="filter-field" htmlFor="reports-range">
+              <span className="form-label u-margin-0">Range</span>
+              <select
+                id="reports-range"
+                className="select"
+                value={filters.days}
+                onChange={(event) => updateFilter("days", event.target.value)}
+              >
+                {rangeOptions.map((days) => (
+                  <option key={days} value={days}>{days} days</option>
+                ))}
+              </select>
+            </label>
 
             {isAdmin ? (
               <>
-                <label className="form-label u-margin-0" htmlFor="reports-agency">Account</label>
-                <select
-                  id="reports-agency"
-                  className="select u-max-width-180px"
-                  value={filters.agency_id ?? ""}
-                  onChange={(event) => updateFilter("agency_id", event.target.value)}
-                >
-                  <option value="">All accounts</option>
-                  {agencies.map((agency) => (
-                    <option key={agency.id} value={agency.id}>{agencyLabel(agency)}</option>
-                  ))}
-                </select>
+                <label className="filter-field" htmlFor="reports-agency">
+                  <span className="form-label u-margin-0">Account</span>
+                  <select
+                    id="reports-agency"
+                    className="select"
+                    value={filters.agency_id ?? ""}
+                    onChange={(event) => updateFilter("agency_id", event.target.value)}
+                  >
+                    <option value="">All accounts</option>
+                    {agencies.map((agency) => (
+                      <option key={agency.id} value={agency.id}>{agencyLabel(agency)}</option>
+                    ))}
+                  </select>
+                </label>
 
-                <label className="form-label u-margin-0" htmlFor="reports-agent">Agent</label>
-                <select
-                  id="reports-agent"
-                  className="select u-max-width-180px"
-                  value={filters.agent_id ?? ""}
-                  onChange={(event) => updateFilter("agent_id", event.target.value)}
-                >
-                  <option value="">All agents</option>
-                  {agents.map((agent) => (
-                    <option key={agent.id} value={agent.id}>{agentOptionLabel(agent)}</option>
-                  ))}
-                </select>
+                <label className="filter-field" htmlFor="reports-agent">
+                  <span className="form-label u-margin-0">Agent</span>
+                  <select
+                    id="reports-agent"
+                    className="select"
+                    value={filters.agent_id ?? ""}
+                    onChange={(event) => updateFilter("agent_id", event.target.value)}
+                  >
+                    <option value="">All agents</option>
+                    {agents.map((agent) => (
+                      <option key={agent.id} value={agent.id}>{agentOptionLabel(agent)}</option>
+                    ))}
+                  </select>
+                </label>
               </>
             ) : null}
           </div>

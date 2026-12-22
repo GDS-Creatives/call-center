@@ -396,74 +396,88 @@ export default function FeesPanel() {
           }
         >
           <div className="filter-bar__primary">
-            <label className="form-label u-margin-0" htmlFor="fees-agency">Agency</label>
-            <select
-              id="fees-agency"
-              className="input u-max-width-180px"
-              value={filters.agency_id}
-              onChange={(event) => updateFilter("agency_id", event.target.value)}
-            >
-              <option value="">All agencies</option>
-              {agencies.map((agency) => (
-                <option key={agency.id} value={agency.id}>{agencyLabel(agency)}</option>
-              ))}
-            </select>
-            <label className="form-label u-margin-0" htmlFor="fees-agent">Agent</label>
-            <select
-              id="fees-agent"
-              className="input u-max-width-180px"
-              value={filters.agent_id}
-              onChange={(event) => updateFilter("agent_id", event.target.value)}
-            >
-              <option value="">All agents</option>
-              {agents.map((agent) => (
-                <option key={agent.id} value={agent.id}>{agentLabel(agent)}</option>
-              ))}
-            </select>
-            <select
-              className="input u-max-width-180px"
-              aria-label="Fee status"
-              value={filters.status}
-              onChange={(event) => updateFilter("status", event.target.value)}
-            >
-              <option value="">All statuses</option>
-              <option value="pending">Pending</option>
-              <option value="charged">Charged</option>
-              <option value="waived">Waived</option>
-              <option value="failed">Failed</option>
-            </select>
-            <select
-              className="input u-max-width-180px"
-              aria-label="Fee type"
-              value={filters.kind}
-              onChange={(event) => updateFilter("kind", event.target.value)}
-            >
-              <option value="">All types</option>
-              <option value="dialer">Dialer Fee</option>
-              <option value="software">Software Access</option>
-            </select>
-            <input
-              className="input u-max-width-180px"
-              type="date"
-              aria-label="Fees from"
-              value={filters.from}
-              onChange={(event) => updateFilter("from", event.target.value)}
-            />
-            <input
-              className="input u-max-width-180px"
-              type="date"
-              aria-label="Fees to"
-              value={filters.to}
-              onChange={(event) => updateFilter("to", event.target.value)}
-            />
-            <input
-              className="input u-min-width-220px"
-              type="search"
-              aria-label="Search fees"
-              placeholder="Search agent, invoice…"
-              value={filters.q}
-              onChange={(event) => updateFilter("q", event.target.value)}
-            />
+            <label className="filter-field" htmlFor="fees-agency">
+              <span className="form-label u-margin-0">Agency</span>
+              <select
+                id="fees-agency"
+                className="select"
+                value={filters.agency_id}
+                onChange={(event) => updateFilter("agency_id", event.target.value)}
+              >
+                <option value="">All agencies</option>
+                {agencies.map((agency) => (
+                  <option key={agency.id} value={agency.id}>{agencyLabel(agency)}</option>
+                ))}
+              </select>
+            </label>
+            <label className="filter-field" htmlFor="fees-agent">
+              <span className="form-label u-margin-0">Agent</span>
+              <select
+                id="fees-agent"
+                className="select"
+                value={filters.agent_id}
+                onChange={(event) => updateFilter("agent_id", event.target.value)}
+              >
+                <option value="">All agents</option>
+                {agents.map((agent) => (
+                  <option key={agent.id} value={agent.id}>{agentLabel(agent)}</option>
+                ))}
+              </select>
+            </label>
+            <div className="filter-field">
+              <select
+                className="select"
+                aria-label="Fee status"
+                value={filters.status}
+                onChange={(event) => updateFilter("status", event.target.value)}
+              >
+                <option value="">All statuses</option>
+                <option value="pending">Pending</option>
+                <option value="charged">Charged</option>
+                <option value="waived">Waived</option>
+                <option value="failed">Failed</option>
+              </select>
+            </div>
+            <div className="filter-field">
+              <select
+                className="select"
+                aria-label="Fee type"
+                value={filters.kind}
+                onChange={(event) => updateFilter("kind", event.target.value)}
+              >
+                <option value="">All types</option>
+                <option value="dialer">Dialer Fee</option>
+                <option value="software">Software Access</option>
+              </select>
+            </div>
+            <div className="filter-field">
+              <input
+                className="input"
+                type="date"
+                aria-label="Fees from"
+                value={filters.from}
+                onChange={(event) => updateFilter("from", event.target.value)}
+              />
+            </div>
+            <div className="filter-field">
+              <input
+                className="input"
+                type="date"
+                aria-label="Fees to"
+                value={filters.to}
+                onChange={(event) => updateFilter("to", event.target.value)}
+              />
+            </div>
+            <div className="filter-field filter-field--wide">
+              <input
+                className="input"
+                type="search"
+                aria-label="Search fees"
+                placeholder="Search agent, invoice…"
+                value={filters.q}
+                onChange={(event) => updateFilter("q", event.target.value)}
+              />
+            </div>
           </div>
         </FilterBar>
       </div>

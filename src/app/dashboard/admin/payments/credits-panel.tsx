@@ -1785,40 +1785,44 @@ export default function CreditsPanel() {
             }
           >
             <div className="filter-bar__primary">
-              <label className="form-label u-margin-0" htmlFor="credits-trail-agency">Agency</label>
-              <select
-                id="credits-trail-agency"
-                className="input u-max-width-180px"
-                value={trailAgencyId}
-                onChange={(event) => {
-                  setTrailAgencyId(event.target.value);
-                  setTrailPage(1);
-                }}
-              >
-                <option value="">All agencies</option>
-                {agencies.map((agency) => (
-                  <option key={agency.id} value={agency.id}>
-                    {agency.name || agency.slug || agency.display_code || agency.id.slice(0, 8)}
-                  </option>
-                ))}
-              </select>
-              <label className="form-label u-margin-0" htmlFor="credits-trail-agent">Agent</label>
-              <select
-                id="credits-trail-agent"
-                className="input u-max-width-180px"
-                value={trailAgentId}
-                onChange={(event) => {
-                  setTrailAgentId(event.target.value);
-                  setTrailPage(1);
-                }}
-              >
-                <option value="">All agents</option>
-                {agents.map((agent) => (
-                  <option key={agent.id} value={agent.id}>
-                    {agent.user_name || agent.user_email || agent.display_code || agent.id.slice(0, 8)}
-                  </option>
-                ))}
-              </select>
+              <label className="filter-field" htmlFor="credits-trail-agency">
+                <span className="form-label u-margin-0">Agency</span>
+                <select
+                  id="credits-trail-agency"
+                  className="select"
+                  value={trailAgencyId}
+                  onChange={(event) => {
+                    setTrailAgencyId(event.target.value);
+                    setTrailPage(1);
+                  }}
+                >
+                  <option value="">All agencies</option>
+                  {agencies.map((agency) => (
+                    <option key={agency.id} value={agency.id}>
+                      {agency.name || agency.slug || agency.display_code || agency.id.slice(0, 8)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="filter-field" htmlFor="credits-trail-agent">
+                <span className="form-label u-margin-0">Agent</span>
+                <select
+                  id="credits-trail-agent"
+                  className="select"
+                  value={trailAgentId}
+                  onChange={(event) => {
+                    setTrailAgentId(event.target.value);
+                    setTrailPage(1);
+                  }}
+                >
+                  <option value="">All agents</option>
+                  {agents.map((agent) => (
+                    <option key={agent.id} value={agent.id}>
+                      {agent.user_name || agent.user_email || agent.display_code || agent.id.slice(0, 8)}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
           </FilterBar>
         </div>

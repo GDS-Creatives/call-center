@@ -68,11 +68,15 @@ export const agentNavGroups: NavGroup[] = [
 
 /**
  * Admin console — Command · People · Operations · Money · System.
- * Every link from the previous 14-group nav is preserved; Leads/Recordings
- * deep-link to their Calls tabs (no standalone pages exist), Revenue is a
- * live page that was missing from the rail, and retired pages that redirect
- * away (Admin Calendar → Overview, Admin Fees → Payments tab, Admin Skills →
+ * Every link from the previous 14-group nav is preserved; Revenue is a live
+ * page that was missing from the rail, and retired pages that redirect away
+ * (Admin Calendar → Overview, Admin Fees → Payments tab, Admin Skills →
  * Products) are represented by their live destination only.
+ *
+ * Leads and Recordings are deliberately NOT separate rail items: both are
+ * tabs of the Calls page (`/dashboard/calls?tab=leads|recordings`) and were
+ * duplicated next to Calls. The Calls entry owns them; `resolveActiveNavHref`
+ * keeps Calls highlighted on a tab deep link.
  */
 export const adminNavGroups: NavGroup[] = [
   {
@@ -88,7 +92,6 @@ export const adminNavGroups: NavGroup[] = [
       { label: "Agencies", href: "/dashboard/admin/agencies", icon: "04" },
       { label: "Agents", href: "/dashboard/agents", icon: "usercheck" },
       { label: "Users", href: "/dashboard/admin/users", icon: "04b" },
-      { label: "Leads", href: "/dashboard/calls?tab=leads", icon: "02" },
     ],
   },
   {
@@ -98,7 +101,6 @@ export const adminNavGroups: NavGroup[] = [
       { label: "Publishers", href: "/dashboard/admin/publishers", icon: "03b" },
       { label: "Calls", href: "/dashboard/calls", icon: "06" },
       { label: "Disputes", href: "/dashboard/admin/disputes", icon: "06c" },
-      { label: "Recordings", href: "/dashboard/calls?tab=recordings", icon: "06b" },
       { label: "Compliance", href: "/dashboard/admin/compliance", icon: "AA" },
       { label: "Logs", href: "/dashboard/admin/logs", icon: "log" },
     ],
