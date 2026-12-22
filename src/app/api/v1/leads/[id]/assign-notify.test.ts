@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const findLeadMock = vi.hoisted(() => vi.fn(async (): Promise<{ id: string; assigned_agent_id: string | null }> => ({ id: "lead-1", assigned_agent_id: null })));
-const updateLeadMock = vi.hoisted(() => vi.fn(async (_id: string, body: unknown) => ({ id: "lead-1", ...(body as object) })));
+const findLeadMock = vi.hoisted(() => vi.fn(async (): Promise<{ id: string; agency_id: string; assigned_agent_id: string | null }> => ({ id: "lead-1", agency_id: "agency-1", assigned_agent_id: null })));
+const updateLeadMock = vi.hoisted(() => vi.fn(async (_id: string, body: unknown) => ({ id: "lead-1", agency_id: "agency-1", ...(body as object) })));
 const findAgentUserMock = vi.hoisted(() => vi.fn(async () => ({ id: "agent-9", user_email: "agent9@example.com" })));
 const notifyMock = vi.hoisted(() => vi.fn(async () => undefined));
 
@@ -57,7 +57,9 @@ describe("PATCH lead assignment -> inbox notification", () => {
   it("notifies lead.assigned exactly on assignee change", async () => {
     const res = await patch({ assigned_agent_id: "agent-9" });
     expect(res.status).toBe(200);
-    expect(findLeadMock).toHaveBeenCalledWith("lead-1", "agency-1");
+    // Platform admins are unscoped on lead detail routes (same as the list
+    // endpoint) even when they also hold an agency membership.
+    expect(findLeadMock).toHaveBeenCalledWith("lead-1", undefined);
     expect(notifyMock).toHaveBeenCalledTimes(1);
     expect(notifyMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -77,7 +79,7 @@ describe("PATCH lead assignment -> inbox notification", () => {
   });
 
   it("stays silent when the assignee is unchanged", async () => {
-    findLeadMock.mockResolvedValueOnce({ id: "lead-1", assigned_agent_id: "agent-9" });
+    findLeadMock.mockResolvedValueOnce({ id: "lead-1", agency_id: "agency-1", assigned_agent_id: "agent-9" });
     const res = await patch({ assigned_agent_id: "agent-9" });
     expect(res.status).toBe(200);
     expect(updateLeadMock).toHaveBeenCalled();

@@ -2,9 +2,12 @@ import { apiHandler, ok, fail } from "@/server/api-utils";
 import { query, queryOne } from "@/server/db";
 import { leads } from "@/server/repositories";
 
-export const GET = apiHandler(async (_req, { params, agencyId }) => {
+export const GET = apiHandler(async (_req, { params, agencyId, user }) => {
   const { id } = await params;
-  const lead = await leads.findById(id, agencyId ?? undefined).catch(() => null);
+  const isAdmin = user?.role === "admin";
+  const scope = isAdmin ? undefined : (agencyId ?? undefined);
+  if (!isAdmin && !scope) return fail("Agency scope required", 403);
+  const lead = await leads.findById(id, scope).catch(() => null);
   if (!lead) return fail("Lead not found", 404);
 
   const rows = await query(
@@ -15,7 +18,7 @@ export const GET = apiHandler(async (_req, { params, agencyId }) => {
      LEFT JOIN app.dispositions d ON d.call_id = c.id
      WHERE c.agency_id = $1 AND c.from_hash = $2
      ORDER BY c.started_at DESC NULLS LAST`,
-    [agencyId, lead.phone_hash],
+    [lead.agency_id, lead.phone_hash],
   );
 
   return ok(rows);

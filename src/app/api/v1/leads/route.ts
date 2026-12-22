@@ -32,6 +32,11 @@ export const GET = apiHandler(async (req, context) => {
 
 export const POST = apiHandler(async (req, context) => {
   const body = validate(createLeadSchema, await req.json());
-  const lead = await leads.create({ ...body, agency_id: context.agencyId ?? body.agency_id });
+  // Platform admins may create for a named agency; members are confined to
+  // their own membership agency (never let a body override it).
+  const isAdmin = context.user?.role === "admin";
+  const agencyId = isAdmin ? body.agency_id : (context.agencyId ?? body.agency_id);
+  if (!agencyId) return fail("Agency scope required", 403);
+  const lead = await leads.create({ ...body, agency_id: agencyId });
   return created(lead);
 }, { resource: "leads", action: "create" });

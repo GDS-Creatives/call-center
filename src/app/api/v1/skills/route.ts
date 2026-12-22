@@ -1,4 +1,4 @@
-import { apiHandler, ok, created } from "@/server/api-utils";
+import { apiHandler, ok, created, fail } from "@/server/api-utils";
 import { skills } from "@/server/repositories";
 import { validate, createSkillSchema, slugify } from "@/server/validate";
 
@@ -17,12 +17,19 @@ export const GET = apiHandler(async (req, context) => {
 
 export const POST = apiHandler(async (req) => {
   const body = validate(createSkillSchema, await req.json());
-  const row = await skills.create({
-    name: body.name,
-    slug: body.slug ?? slugify(body.name),
-    active: body.active ?? true,
-    sort: body.sort ?? 0,
-    ...(body.visibility ? { visibility: body.visibility } : {}),
-  });
-  return created(row, "Skill created");
+  try {
+    const row = await skills.create({
+      name: body.name,
+      slug: body.slug ?? slugify(body.name),
+      active: body.active ?? true,
+      sort: body.sort ?? 0,
+      ...(body.visibility ? { visibility: body.visibility } : {}),
+    });
+    return created(row, "Skill created");
+  } catch (e) {
+    if ((e as { code?: string }).code === "23505") {
+      return fail("A product with this name or slug already exists", 409);
+    }
+    throw e;
+  }
 }, { resource: "skills", action: "manage" });

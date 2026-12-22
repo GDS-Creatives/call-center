@@ -20,19 +20,19 @@ export const GET = apiHandler(async (req, context) => {
   const startDate = url.searchParams.get("startDate");
   const endDate = url.searchParams.get("endDate");
 
-  // Agency scoped — privileged admin without agencyId export
-  // across agencies (mirrors calls/export; previously agency_id=NULL matched
-  // zero rows, i.e. silently empty files).
+  // Platform admin sees every agency; everyone else is confined to their own
+  // agency (a member's context.agencyId must NOT narrow an admin to one agency).
   const role = context.user?.role ?? "agent";
   const isPrivileged = role === "admin";
-  if (!context.agencyId && !isPrivileged) {
+  const scopeAgency = isPrivileged ? undefined : (context.agencyId ?? undefined);
+  if (!scopeAgency && !isPrivileged) {
     return fail("Agency scope required", 403) as unknown as NextResponse;
   }
 
   const params: unknown[] = [];
   const clauses: string[] = [];
-  if (context.agencyId) {
-    params.push(context.agencyId);
+  if (scopeAgency) {
+    params.push(scopeAgency);
     clauses.push(`l.agency_id = $${params.length}`);
   }
   if (search) { params.push(`%${search}%`); clauses.push(`(l.email_hash LIKE $${params.length} OR l.phone_hash LIKE $${params.length})`); }

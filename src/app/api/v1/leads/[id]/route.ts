@@ -7,8 +7,12 @@ import { validate, updateLeadSchema } from "@/server/validate";
 const PLATFORM_ROLES = ["admin"];
 
 function scopeFor(context: { agencyId?: string | null; user?: { role?: string } }): string | undefined {
+  // Platform admins see every agency's leads (the list endpoint already does;
+  // detail/PATCH/DELETE must match or an admin clicking a lead from another
+  // agency gets a false 404).
+  if (PLATFORM_ROLES.includes(context.user?.role ?? "")) return undefined;
   const scope = context.agencyId ?? undefined;
-  if (!scope && !PLATFORM_ROLES.includes(context.user?.role ?? "")) {
+  if (!scope) {
     throw new ForbiddenError("Agency scope required");
   }
   return scope;
@@ -35,7 +39,9 @@ export const PATCH = apiHandler(async (req, { params, agencyId, user }) => {
     // copy to the assigned agent's login.
     const assignee = await agents.findByIdWithUser(body.assigned_agent_id, scope).catch(() => null);
     await notify({
-      agencyId: scope ?? null,
+      // Scope the notice to the lead's agency (not the admin's own membership
+      // agency, and never a global row for a platform admin).
+      agencyId: lead.agency_id ?? prev?.agency_id ?? scope ?? null,
       topic: "lead.assigned",
       payload: {
         message: `Lead assigned to an agent`,

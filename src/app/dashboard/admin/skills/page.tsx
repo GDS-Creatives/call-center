@@ -4,6 +4,9 @@ import { useState, useEffect, useCallback } from "react";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
 import { showToast } from "@/lib/use-toast";
+import {
+  missingDefaultProducts,
+} from "./products-seed";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Badge } from "@/components/ui/badge";
@@ -19,12 +22,6 @@ interface Product {
   created_at: string;
 }
 
-const DEFAULT_PRODUCTS: Array<{ name: string; slug: string; sort: number }> = [
-  { name: "Final Expense", slug: "final_expense", sort: 1 },
-  { name: "Medicare", slug: "medicare", sort: 2 },
-  { name: "ACA", slug: "aca", sort: 3 },
-];
-
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -34,9 +31,9 @@ export default function AdminProductsPage() {
     if (res.ok) {
       const body = await res.json();
       const rows: Product[] = body.data ?? [];
-      // Ensure the 3 default products exist
-      const existing = new Set(rows.map((p) => p.slug));
-      const missing = DEFAULT_PRODUCTS.filter((p) => !existing.has(p.slug));
+      // Ensure the 3 default products exist (normalised slugs: the live
+      // table stores `final-expense`, never `final_expense`).
+      const missing = missingDefaultProducts(rows.map((p) => p.slug));
       if (missing.length > 0) {
         // Create missing defaults
         for (const p of missing) {
