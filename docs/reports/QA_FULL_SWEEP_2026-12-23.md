@@ -56,6 +56,17 @@ review of the 375px mobile layouts. **No money was moved** (ledger 16 rows / 316
 - Agent showcase opt-in UI: Include me → shown, badge "Opted in"; Remove me → reverted; API reflects false.
 - Agent home renders (`Good morning, QA.`), identity page shows the disabled/unconfigured notice.
 
+### Phone OTP / SMS verification (live gates)
+- `/verify-phone` page renders at 1280 and 375 (single h1 “Verify your phone”, phone input, no overflow, 0 5xx).
+- API gates: unauth `status`/`send`/`verify` all 401; invalid phone / international phone → 400 with clear copy;
+  invalid code format → 400; status returns `{verified:false, phoneE164:null, sendsRemaining:3}`.
+- Valid E.164 `+15551234567` with `TELNYX_MESSAGING_FROM` unset → fails closed **503** (“SMS phone verification is
+  not yet configured”), creates the verification row as `send_failed`, wrong code → 400 with
+  `Attempts remaining: 4`, status reflects `sendsRemaining: 2`. Temp row cleaned.
+- **Not executed:** real SMS delivery / inbound Telnyx webhook — blocked by B0 (10DLC registration/client EIN data)
+  and no `TELNYX_MESSAGING_FROM` sender; `PHONE_VERIFICATION_REQUIRED` is unset (gate OFF). Unit suite covers
+  issuance, hashing, expiry, attempts, rate limits and webhook handling.
+
 ### Didit (live provider + app gates)
 - `.env.local` restored with `DIDIT_API_KEY` + `DIDIT_WORKFLOW_ID` (uncommitted, local only).
 - Direct provider test (tsx): 5 workflows returned, **Basic KYC** workflow found; session creation succeeded
@@ -93,6 +104,11 @@ review of the 375px mobile layouts. **No money was moved** (ledger 16 rows / 316
    Fixed all leads routes + child routes; regression tests `leads/[id]/route.test.ts` (2) and updated
    `assign-notify.test.ts`; live admin cross-agency lead test passes (create, get, notes, tags, PATCH, agent
    read, own-lead closed sale, cleanup).
+3. **Compact `+1` E.164 phone rejected by OTP.** `normalizeUsPhoneE164` rejected `+15551234567` (“Only US and
+   Canada mobile numbers”) because of an overly strict `+1` lookahead; only spaced `+1 555 …` worked. Fixed and
+   added compact/11-digit cases to `phone-otp.test.ts`; live OTP send/verify flow re-verified.
+- **Legal docs confirmed live:** `/privacy` (21,642 chars) and `/terms` (24,972 chars) render with **Leads MKTG LLC**
+  and the **2026-12-22** effective date.
 
 ## Test data cleanup
 - Deleted temp QA users (4), sessions (14), accounts (4), agent/membership/publisher rows; restored counts:
@@ -101,7 +117,7 @@ review of the 375px mobile layouts. **No money was moved** (ledger 16 rows / 316
 
 ## Final gate
 - `tsc --noEmit` 0 errors
-- `npx vitest run` — **251 files, 2374 passed, 5 skipped, 0 failed**
+- `npx vitest run` — **251 files, 2376 passed, 5 skipped, 0 failed**
 - `npm run build` — clean (206 pages)
 - `npm run lint:ui` — PASS (47/47, per-file gate)
 - `npm run audit:docs` — PASS (39 markdown files, 0 broken refs)

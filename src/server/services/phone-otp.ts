@@ -135,7 +135,10 @@ export function normalizeUsPhoneE164(input: string): string {
       userMessage: "Enter a valid US or Canada mobile number.",
     });
   }
-  if (/^\+/.test(value) && !/^\+1(?:\D|$)/.test(value)) {
+  // `+1` followed directly by the national digits (e.g. the canonical E.164
+  // form `+15551234567`) is a valid US/Canada number; only other country
+  // codes are rejected here.
+  if (/^\+/.test(value) && !value.startsWith("+1")) {
     throw new PhoneOtpError({
       code: "PHONE_INTERNATIONAL_UNSUPPORTED",
       status: 400,

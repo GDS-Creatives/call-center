@@ -256,6 +256,8 @@ describe("US and Canada phone normalization", () => {
     ["(555) 123-4567", "+15551234567"],
     ["555.123.4567", "+15551234567"],
     ["+1 555 123 4567", "+15551234567"],
+    ["+15551234567", "+15551234567"],
+    ["1-555-123-4567", "+15551234567"],
   ])("normalizes %s", (input, expected) => {
     expect(normalizeUsPhoneE164(input)).toBe(expected);
   });

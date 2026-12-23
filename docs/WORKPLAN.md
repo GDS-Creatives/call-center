@@ -16,7 +16,7 @@
 | Check | Result |
 |---|---|
 | `npx tsc --noEmit` | **0 errors** ✅ |
-| `npx vitest run` | **2374 passed / 5 skipped / 0 failed / 251 files** ✅ |
+| `npx vitest run` | **2376 passed / 5 skipped / 0 failed / 251 files** ✅ |
 | `npm run build` | **clean** — 206 static pages ✅ |
 | `npm run lint:ui` | **PASS** — inline styles **47** (baseline 47) with per-file gate pass, no hex/rgba, no sub-13px text in TSX/CSS/components, no nested cards ✅ |
 | `npm run audit:docs` | **PASS** — 39 markdown files, 0 broken refs ✅ |
@@ -504,7 +504,7 @@ A fresh-context reviewer re-read the whole E1 path and came back **FAIL — 2 MA
 **Gate:** Lighthouse a11y ≥ 95 on Command, Calls, Wallet · Client QA passes.  
 **Tests:** none new beyond phase-specific additions.
 
-> **Full QA sweep (2026-12-23):** every page (89 page files, public/auth/admin/agent/publisher + mobile 375) and every API route (124 GET × 4 auth modes, 109 unauth mutating gates, reports/logs/calls/leads/closed-sale use cases + Didit provider) tested live. **0 × 5xx**; two findings fixed at source with regression tests (products seeding 500; admin cross-agency lead scoping/export/notice). Report: `docs/reports/QA_FULL_SWEEP_2026-12-23.md`.
+> **Full QA sweep (2026-12-23):** every page (89 page files, public/auth/admin/agent/publisher + mobile 375) and every API route (124 GET × 4 auth modes, 109 unauth mutating gates, reports/logs/calls/leads/closed-sale use cases, phone OTP gates, + Didit provider) tested live. **0 × 5xx**; three findings fixed at source with regression tests (products seeding 500; admin cross-agency lead scoping/export/notice; compact `+1` E.164 phone rejected in OTP). Report: `docs/reports/QA_FULL_SWEEP_2026-12-23.md`.
 
 > **Four things the plan settled that the spec left open.**
 > 1. **The Admin Reports export is broken today and the plan fixes it first.** `src/app/api/v1/reports/export/calls/route.ts` filters `WHERE c.agency_id = $1` with an admin's `agencyId = null` — and `c.agency_id = NULL` matches no row, so **a platform admin downloads an empty file**. It also **hard-codes 30 days** (ignoring the range the user picked) and **sums every invoice status** while the screen counts only *paid* ones — so **the download can disagree with the screen**. The plan routes every tab's export through the **same service call the table uses**, so the two cannot diverge, and reuses D5's 5,000-row cap + `X-Export-Truncated`.
