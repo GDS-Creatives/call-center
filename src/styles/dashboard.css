@@ -2637,6 +2637,22 @@ html {
 	background: var(--surface-hover);
 	color: var(--ink);
 }
+
+/* Agents table — compact stacked funding state so the warning badge never
+   wraps into a tall pill and the Actions column keeps its width. */
+.funding-cell {
+	display: inline-flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 3px;
+	line-height: 1.2;
+}
+
+.funding-cell__note {
+	font: var(--text-xs) var(--mono);
+	color: var(--muted);
+	white-space: nowrap;
+}
 @keyframes closed-sale-slide-in {
 	from {
 		opacity: 0;

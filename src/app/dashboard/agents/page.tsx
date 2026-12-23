@@ -201,28 +201,39 @@ function AgentsInner() {
         if (a.funding_locked) {
           if (!a.funding_lock_enforced) {
             return (
-              <Badge
-                variant="warning"
+              <span
+                className="funding-cell"
                 title={`No funding for ${days ?? "?"} days — the funding lock is pending and not enforced; routing is not blocked`}
               >
-                Lock pending — not enforced
-              </Badge>
+                <Badge variant="warning" className="u-white-space-nowrap">
+                  Lock pending
+                </Badge>
+                <span className="funding-cell__note">not enforced</span>
+              </span>
             );
           }
           return (
-            <Badge variant="danger" title="No funding for 14 days — locked out of routing until funds arrive">
+            <Badge
+              variant="danger"
+              className="u-white-space-nowrap"
+              title="No funding for 14 days — locked out of routing until funds arrive"
+            >
               Locked
             </Badge>
           );
         }
         if (a.funding_warning) {
           return (
-            <Badge variant="warning" title={`No funding for ${days ?? "?"} days — the agent locks out on day 14`}>
+            <Badge
+              variant="warning"
+              className="u-white-space-nowrap"
+              title={`No funding for ${days ?? "?"} days — the agent locks out on day 14`}
+            >
               Warning · {days ?? "?"}d
             </Badge>
           );
         }
-        return <span className="text-mono-sm">{balance}</span>;
+        return <span className="text-mono-sm u-white-space-nowrap">{balance}</span>;
       },
     },
     {
