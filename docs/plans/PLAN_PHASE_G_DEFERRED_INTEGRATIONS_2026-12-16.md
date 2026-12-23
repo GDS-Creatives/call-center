@@ -1,7 +1,8 @@
 # PLAN — Phase G: Deferred Integrations
 
-**Date:** 16 December 2026 · **amended 18 December 2026**
-**Status:** ⏸️ **Deferred to the very end** — runs after Phase F is closed and verified — **with one agreed exception: G1 is pulled ahead of Phase F (2026-12-18).**
+**Date:** 16 December 2026 · **amended 18 December 2026 · updated 23 December 2026**
+**Status:** 🟡 **Phase F is now closed (2026-12-23); G1 is shipped and sandbox-flow tested; G2–G6 remain deferred until their credentials/decisions arrive.** No longer blocked by Phase F.
+**G1 live note (2026-12-23):** real Didit sandbox flow verified (settings save → session → hosted `verify.didit.me` sandbox → signed `status.updated` webhook → redacted `approved` verdict → agent identity page + admin settings). Production go-live still needs `IDENTITY_VERIFICATION_ENABLED=true`, the Settings toggle ON, Didit console webhook URL `https://coveragecalls.com/api/webhooks/didit`, and `DIDIT_WEBHOOK_SECRET` / encrypted Settings secret.
 **Client instruction (2026-12-07):** *"keep didit, esign, metapixel, ghl and publisher new changes at end bcz we will do first what was agreed in plan first."*
 **Live queue:** `docs/WORKPLAN.md` → "Phase G" (the task table, the order, the gate).
 **Master spec:** `docs/plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md` §F6 (identity), §F5 (logs + Agent 360).

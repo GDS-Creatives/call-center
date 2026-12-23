@@ -1,7 +1,7 @@
 # PLAN — Phase F: Reports + Polish
 
 **Date:** 17 December 2026
-**Status:** ⏸️ Not started — the build plan is written and ready.
+**Status:** ✅ **COMPLETE** — F1–F7 shipped and verified 2026-12-23 (F1 `ef4c795`; F2/F3/F5 `a5e788b`; F6/F7 `0c58a55`; fixes/public content/QA `633ed21`; QA fixes `f47a833`, `62a29d7`). See `docs/reports/STATUS_REPORT_2026-12-23.md` and `docs/reports/QA_FULL_SWEEP_2026-12-23.md`.
 **Live queue:** `docs/WORKPLAN.md` → "Phase F" (F1–F7).
 **Master spec:** `docs/plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md` §F (F1–F6) + `docs/client/CLIENT_DECISIONS_2026-12-10.md` (the F6 decisions) + `docs/client/CLIENT_REPLIES_REPORT_2026-12-17.md` (the 2026-12-17 answers that closed D-40/D-41 and created F7).
 **Effort:** ~5 dev-days.

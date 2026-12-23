@@ -2,6 +2,8 @@
 
 **Welcome!** This guide explains how to use and test every part of the Coverage Calls platform, in plain language. No technical knowledge needed.
 
+> **Latest (23 December 2026):** for testing the newest changes use **`CLIENT_TESTING_GUIDE_2026-12-23.md`** (simple step-by-step checklist). For today's status of what is done and what is left see **`docs/reports/STATUS_REPORT_2026-12-23.md`**, and for how the full flow + three dashboards work see **`docs/reports/PLATFORM_FLOW_AND_DASHBOARDS_2026-12-23.md`**.
+>
 > **Read this first (new, 15 December 2026):** `CLIENT_GUIDE_2026-12-15.md` is the **diagram guide** — how the app functions now, end to end, across all three dashboards, with ASCII diagrams for the call journey, the reveal-and-charge event and the money model.
 >
 > **This guide is the page-by-page click-through.** It is the older document and some of it is now out of date — the **Pool Wallet is gone** (it became the single-wallet model in Phase D2), and the **money rules in §7 below have been superseded by the 10 December client decision and the Phase C7 build**. Where the two disagree, the 15 December guide and the reconciliation screen are the truth.

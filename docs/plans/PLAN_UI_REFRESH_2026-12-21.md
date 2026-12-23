@@ -1,5 +1,7 @@
 # Plan — UI refresh: dashboard + about + contact (2026-12-21)
 
+**Status (updated 2026-12-23):** ✅ **Implemented and browser-verified** — shared UI primitives, regrouped sidebars, mobile 68px rail, layout/CTA fixes (`c5ad9a3`), and Phase F follow-ups (`633ed21`). Browser QA at 1280/375 is recorded in `docs/reports/QA_FULL_SWEEP_2026-12-23.md`.
+
 **The ask (owner, 2026-12-21):** the dashboard looks "not that good" — it needs a fresh look so it is **easy to use and organised**. The **font is good — keep it**. The **about** and **contact** pages get the same fresh look.
 
 **Scope:** every dashboard surface (agent console, admin console, publisher portal) and the public `/about` + `/contact` pages. The visual-QA fixes from 2026-12-20 (`5548b83`) already removed the overlap/collision bugs — this plan is the **next step**: hierarchy, consistency, information architecture, usability.

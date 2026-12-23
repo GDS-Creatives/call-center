@@ -137,7 +137,7 @@ review of the 375px mobile layouts. **No money was moved** (ledger 16 rows / 316
 - `npx vitest run` — **251 files, 2376 passed, 5 skipped, 0 failed**
 - `npm run build` — clean (206 pages)
 - `npm run lint:ui` — PASS (47/47, per-file gate)
-- `npm run audit:docs` — PASS (39 markdown files, 0 broken refs)
+- `npm run audit:docs` — PASS (42 markdown files, 0 broken refs)
 - `npm run check:migrations` — PASS (96 files, 0001→0099)
 - Live gates (run during this QA pass, rolled back): `verify:money` 40/40, `verify:money:replay` 42/42,
   `verify:credits` 43/43, `verify:reconciliation` 29/29 — money untouched (16 rows / 316,360 cents).

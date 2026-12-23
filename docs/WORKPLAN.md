@@ -6,6 +6,8 @@
 **Rule:** No phase gate passes until `tsc --noEmit` = 0, `vitest` green, `next build` clean, `lint:ui` not worse, and visual check at 375/768/1280.
 
 > **📋 What we need from the client** → see **[Client-side asks](#client-side-asks--what-we-need-from-the-client-and-what-each-item-blocks)** below. Two items block live work (the 10DLC business paperwork + Telnyx access — **B0**); five one-line answers each block one task; one deployment setting; and four Phase G items that are deliberately deferred.
+>
+> **📌 Current snapshot (23 Dec 2026):** **53/55 core tasks done (96%)**. Phase F (F1–F7) is complete; full QA sweep + Didit sandbox flow are verified. Remaining: **B0** (client 10DLC/EIN/Telnyx data), **D6 rollout** (client B1/B6), the **VPS deploy**, Didit production switches, and **G2–G6** (deferred integrations needing credentials/decisions). Full report: `docs/reports/STATUS_REPORT_2026-12-23.md` · Client test guide: `docs/client/CLIENT_TESTING_GUIDE_2026-12-23.md` · Flow diagrams: `docs/reports/PLATFORM_FLOW_AND_DASHBOARDS_2026-12-23.md`.
 
 > The repo-root `ROADMAP.md` is the **older lifecycle roadmap** (Phases 0–7, Aug–Sep 2026). Phases 6 and 7 are deferred behind this cleanup. It is kept for history and is **not** the active queue.
 
@@ -19,7 +21,7 @@
 | `npx vitest run` | **2376 passed / 5 skipped / 0 failed / 251 files** ✅ |
 | `npm run build` | **clean** — 206 static pages ✅ |
 | `npm run lint:ui` | **PASS** — inline styles **47** (baseline 47) with per-file gate pass, no hex/rgba, no sub-13px text in TSX/CSS/components, no nested cards ✅ |
-| `npm run audit:docs` | **PASS** — 39 markdown files, 0 broken refs ✅ |
+| `npm run audit:docs` | **PASS** — 42 markdown files, 0 broken refs ✅ |
 | `npm run check:migrations` | **PASS** — **96 files**, 0001→**0099** all recorded (0083 applied out of order after 0097; **0099** applied 2026-12-23; 0094–0096 reserved for G2/G4/G5) ✅ |
 | `npm run migrate:dry-run` | **PASS** — 0099 applied cleanly to the live DB ✅ |
 | `npm run verify:money` | **PASS — 40/40**, re-run 2026-12-23 after Phase F (rolled back) ✅ |
@@ -58,7 +60,7 @@
 | G | Deferred integrations | 🟡 **G1 (Didit identity) SHIPPED 2026-12-19, pulled ahead of F** · ⏸️ G2–G6 after F | ~15 | — |
 
 **Task count:** **55 core tasks** across Phases 0→F (6 in Phase 0, 6 in 0.8, 10 in A, 6 in B, 7 in C, 8 in D, 5 in E, 7 in F — Phase 0.9 folded into A) + **6 deferred** in Phase G = **61 total**.
-**Progress:** **53/55 core tasks done (96%)**; **2 core tasks remain** — B0 (blocked on the client's 10DLC data) and D6 rollout (code-complete; live gate refuses until client answer **B1** + **B6** land), both blocked on client input. **Phase F is complete (F1–F7)**. **Phase G is 1/6** — **G1 (Didit identity verification) shipped 2026-12-19** as the agreed exception; G2–G6 stay deliberately deferred until after Phase F.
+**Progress:** **53/55 core tasks done (96%)**; **2 core tasks remain** — B0 (blocked on the client's 10DLC data) and D6 rollout (code-complete; live gate refuses until client answer **B1** + **B6** land), both blocked on client input. **Phase F is complete (F1–F7)**. **Phase G is 1/6** — **G1 (Didit identity verification) shipped 2026-12-19 and sandbox-flow tested 2026-12-23**; **G2–G6 are now eligible to start once credentials/decisions arrive** (Phase F is closed).
 
 > Counted from the per-phase tables below: Phase 0 (6/6) + 0.8 (6/6) + A (10/10) + B (5/6 — B0 blocked) + C (7/7 — C7 code-complete) + D (7/8 — D1, D2, D3, D4, D5, D7, D8 done; D6's rollout remains) + E (5/5 — E1–E5 done) + F (7/7 — F1–F7 done) = **53 done**. The remainder is 55 − 53 = **2** (B0 + D6 rollout). Task IDs below are authoritative: Phase D runs **D1–D8**, Phase F runs **F1–F7** (F7 is new — the client's 2026-12-17 marketing-showcase scope), and Phase G runs **G1–G6**.
 
@@ -516,7 +518,7 @@ A fresh-context reviewer re-read the whole E1 path and came back **FAIL — 2 MA
 
 ---
 
-## Phase G — Deferred Integrations ⏸️ DEFERRED TO THE VERY END — **except G1, which is pulled ahead of Phase F (2026-12-18)**
+## Phase G — Deferred Integrations 🟡 **Phase F closed 2026-12-23 — G1 shipped & sandbox-tested; G2–G6 remain deferred pending credentials/decisions**
 
 **The client's instruction (2026-12-07):** *"keep didit, esign, metapixel, ghl and publisher new changes at end bcz we will do first what was agreed in plan first."* Phase G is therefore the **last** phase, and it is worked **only after Phase F is closed and verified** — **with one agreed exception, recorded 2026-12-18.**
 
@@ -544,7 +546,7 @@ A fresh-context reviewer re-read the whole E1 path and came back **FAIL — 2 MA
 
 | ID | Task | Depends on | What the client must supply | Flag | Effort | Status |
 |---|---|---|---|---|---|---|
-| **G1** | **Didit identity verification** + the Compliance queue + the Settings toggle | **E2** (the `webhook_events` table — a Didit delivery is a webhook event, including a declined one) | Nothing external to **build** — but a Didit account + workflow ID must be created before it can be tested live | `IDENTITY_VERIFICATION_ENABLED` | ~3 dev-days | ✅ **SHIPPED 2026-12-19** (`1100d29`, 40 files) — migration **0083** applied **out of order** after 0097 and recorded (`check:migrations`: 94 files, 0001→0097, all recorded); the Didit adapter + signature-verified webhook (also a `webhook_events` row), the session endpoint, the go-live gate (ON+require blocks until approved; a provider error **fails open**), `/dashboard/admin/compliance` (override requires a reason, audited), the Settings block (secrets encrypted at rest, masked only), the agent Verify-identity step, and the **E4 seam** `readIdentityVerificationForAgent()`. **Independent review PASS** (no MAJOR; 4 MINOR + 5 NIT **all closed** in `3bb2e88`: UUID event-id replay counter, `status.updated`-only verdict dispatch, `created_at` out-of-order guard, Didit `-Previous` rotation headers, and the three NITs). **Ships dark** — the flag defaults OFF and effective ON requires BOTH the env flag and the stored toggle. **No money moved** |
+| **G1** | **Didit identity verification** + the Compliance queue + the Settings toggle | **E2** (the `webhook_events` table — a Didit delivery is a webhook event, including a declined one) | Nothing external to **build** — but a Didit account + workflow ID must be created before it can be tested live | `IDENTITY_VERIFICATION_ENABLED` | ~3 dev-days | ✅ **SHIPPED 2026-12-19** (`1100d29`, 40 files) — migration **0083** applied **out of order** after 0097 and recorded (`check:migrations`: 94 files, 0001→0097, all recorded); the Didit adapter + signature-verified webhook (also a `webhook_events` row), the session endpoint, the go-live gate (ON+require blocks until approved; a provider error **fails open**), `/dashboard/admin/compliance` (override requires a reason, audited), the Settings block (secrets encrypted at rest, masked only), the agent Verify-identity step, and the **E4 seam** `readIdentityVerificationForAgent()`. **Independent review PASS** (no MAJOR; 4 MINOR + 5 NIT **all closed** in `3bb2e88`: UUID event-id replay counter, `status.updated`-only verdict dispatch, `created_at` out-of-order guard, Didit `-Previous` rotation headers, and the three NITs). **Ships dark** — the flag defaults OFF and effective ON requires BOTH the env flag and the stored toggle. **No money moved**. **2026-12-23:** real sandbox flow verified end-to-end (settings → session → hosted `verify.didit.me` sandbox ID step → signed `status.updated` webhook → redacted approved verdict → agent identity page + admin Compliance/Settings) — production go-live needs deploy, flag ON, toggle ON, webhook URL + secret; see `docs/reports/STATUS_REPORT_2026-12-23.md`. |
 | **G2** | **PandaDoc e-sign gate before card entry** + the signature record | The Stripe card-entry point (Phase B funding flow) | 🔴 **PandaDoc API key, template ID, the agreement document, and a decision on whether agency admins also sign** (ask **D2**) | `esign_required_for_card` | ~3 dev-days | ⏸️ Deferred — ⚠️ **elevated 2026-12-10: the client confirmed this is a HARD gate, not a nice-to-have** — a first-time signer must sign before adding a card, and the signature evidence (agreement version, signer, timestamp, IP/device, document ref) links to the funding record for chargeback defence (D-43) |
 | **G3** | **Meta Pixel / Conversion API** (`Lead`, `CompleteRegistration`, `Purchase`) | Nothing | 🔴 Pixel ID, CAPI token, test event code (ask **D3**) | `meta_pixel_enabled` | ~1.5 dev-days | ⏸️ Deferred — client parked it |
 | **G4** | **GoHighLevel sign-up workflow** (`agent.created` + licensed states) | The Phase B sign-up event | 🔴 GHL API key + location ID (ask **D4**) | `ghl_sync_enabled` | ~2 dev-days | ⏸️ Deferred — client parked it |

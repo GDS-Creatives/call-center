@@ -1,6 +1,8 @@
 # Plan — what is left (2026-12-21)
 
-**State now:** **47/55 core tasks done (85%)**. 8 core tasks remain — **F2–F7** (build), **B0** and **D6 rollout** (client-blocked). Phase G is 1/6 (G1 shipped); G2–G6 are deferred until after Phase F.
+> **Update 2026-12-23:** Phase F (F2–F7), public content, the UI/mobile refresh, the full QA sweep and Didit sandbox flow testing are **complete**. What is left is **deploy**, **B0 (SMS/10DLC)**, **D6 rollout**, **Didit production go-live settings**, and **Phase G (G2–G6)**. Current status: `docs/reports/STATUS_REPORT_2026-12-23.md`. The original plan below is kept as the historical 2026-12-21 record.
+
+**State now (at 2026-12-21):** **47/55 core tasks done (85%)**. 8 core tasks remain — **F2–F7** (build), **B0** and **D6 rollout** (client-blocked). Phase G is 1/6 (G1 shipped); G2–G6 are deferred until after Phase F.
 **Also left, outside the task count:** five public pages still show "Content coming soon", the live deployment is behind the repo, and the second plan (`PLAN_UI_REFRESH_2026-12-21.md`) covers the dashboard + about/contact fresh look.
 
 ---
