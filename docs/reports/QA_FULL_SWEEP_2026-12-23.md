@@ -67,20 +67,35 @@ review of the 375px mobile layouts. **No money was moved** (ledger 16 rows / 316
   and no `TELNYX_MESSAGING_FROM` sender; `PHONE_VERIFICATION_REQUIRED` is unset (gate OFF). Unit suite covers
   issuance, hashing, expiry, attempts, rate limits and webhook handling.
 
-### Didit (live provider + app gates)
-- `.env.local` restored with `DIDIT_API_KEY` + `DIDIT_WORKFLOW_ID` (uncommitted, local only).
-- Direct provider test (tsx): 5 workflows returned, **Basic KYC** workflow found; session creation succeeded
-  (URL host `verify.didit.me`, status `Not Started`); env flag `IDENTITY_VERIFICATION_ENABLED` is OFF and stored
-  toggle is OFF, so effective = OFF.
-- Runtime admin view: `api_key_configured: true`, masked tail only (`••••••••3Nio`), **no secret leak**; workflow id
-  visible; `webhook_secret_configured: false`; `env_flag_enabled: false`; `effective_enabled: false`.
-- Live API gates: `POST /api/v1/me/identity/session` → 404 when disabled; `GET /api/v1/me/identity` as agent →
-  200 `{state: not_configured, reason: verification_disabled, decided_at: null}`; `POST /api/webhooks/didit` →
-  404 when disabled; `PUT /api/v1/settings/identity-verification` invalid workflow → 422; admin settings view
-  contains no secret values.
-- Not executed: live webhook acceptance (needs `DIDIT_WEBHOOK_SECRET` + explicit enable), full Didit redirect
-  completion, because the feature flag is deliberately OFF and no webhook secret is configured. Unit suite
-  covers signature verification, redaction and status mapping (37 tests in the G1 suites).
+### Didit (real sandbox flow + app gates)
+- `.env.local` holds the client-provided sandbox key + workflow ID (local only, uncommitted).
+- **Provider direct:** `GET /v3/workflows/` → 200, 5 workflows, **Basic KYC** found; direct session create → `verify.didit.me`, `Not Started`.
+- **Full in-app flow on a local prod server (`:30002`) with `IDENTITY_VERIFICATION_ENABLED=true`:**
+  - Admin `PUT /api/v1/settings/identity-verification` (enabled true, workflow id, temp webhook secret) → `effective_enabled: true`, key masked
+    (`••••••••3Nio`), no secret leak; `GET` mirrors the view.
+  - Agent `GET /api/v1/me/identity` before → `not_configured / verification_disabled`; **`POST /api/v1/me/identity/session` → 200**
+    with real Didit URL; identity row created `pending`; agent read → `pending / provider_pending`; **Admin Compliance queue showed the
+    pending verification** with agent + agency; unauth → 401; admin (no agent profile) → 403.
+  - **Hosted Didit page opened in Chromium** (`verify.didit.me`, 6× HTTP 200): “Sandbox. No real checks run.” → chose test result
+    **Approved (Happy path)** → “Continue on this computer” → sample **Spain National ID card** front/back → ID processed → Step 2
+    selfie camera screen reached. Liveness selfie was **not completed** in headless Chromium (no real face/camera), which is the
+    only UI-only remainder in a real user flow.
+  - **Signed `status.updated` webhook** (HMAC-SHA256 canonical JSON `X-Signature-V2` + `X-Timestamp`, temp secret) to
+    `POST /api/webhooks/didit` → **200**; verdict row became **approved** with **redacted decision only** (feature names,
+    environment, workflow version, warnings count — tested payload contained `document_number: SHOULD_NOT_BE_STORED` and
+    `first_name/last_name` and **none were stored**); an older `Declined` event was accepted 200 but **ignored** (ordering guard);
+    no-signature → **401**, bad signature → **401**, stale timestamp → **400**; admin session → **403**; agent `/api/v1/me/setup`
+    `identity_status: approved`; compliance queue emptied.
+  - **Agent `/dashboard/identity`** (30002, real browser): “Identity verified **approved** — You can go live once your other setup
+    steps are complete”, 1280 + 375, no overflow, 0 × 5xx; **Admin `/dashboard/admin/compliance`** shows “Nothing waiting for
+    review”; **Admin `/dashboard/admin/settings`** shows “Compliance — Identity verification (didit.me) … Active, Deployment flag
+    IDENTITY_VERIFICATION_ENABLED is ON”.
+- **Not executed:** an actual callback *from Didit's servers* to the app — localhost is not a public webhook destination and the client's
+  Didit workflow webhook URL/secret is not configured yet; the signed callback was replayed exactly as Didit signs it. Also
+  `DIDIT_WEBHOOK_SECRET` is still unset in `.env.local`; the production go-live must set it + the Didit console webhook URL.
+- **Test cleanup:** temp agent/user/membership/session/settings/identity row deleted (users 25, agents 20, identity_verifications 0,
+  identity settings 0); the 12 Didit `webhook_events` rows remain because that table is **append-only by design** (they are legitimate
+  signed/unsigned delivery evidence).
 
 ### Known non-bugs / notes
 - `/dashboard/admin/calendar` intentionally redirects to `/dashboard/admin` (retired).
@@ -114,6 +129,8 @@ review of the 375px mobile layouts. **No money was moved** (ledger 16 rows / 316
 - Deleted temp QA users (4), sessions (14), accounts (4), agent/membership/publisher rows; restored counts:
   users 25, agents 20, publishers 5, leads 1, closed_sales 0, showcase_sales 0, showcase_agents 0,
   showcase_social_proof 0, closed-sale feed notices 0; ledger 16 rows / 316,360 cents unchanged.
+- Didit flow temp agent/user/membership/identity row and temp settings row removed; 12 append-only `webhook_events`
+  rows remain as delivery evidence (delete blocked by the table's append-only trigger by design).
 
 ## Final gate
 - `tsc --noEmit` 0 errors
