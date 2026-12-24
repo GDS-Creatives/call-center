@@ -26,6 +26,14 @@ export async function GET() {
 export async function POST(request: Request, context: { params: Promise<{ provider: string }> }) {
   const startedAt = Date.now();
   const { provider: providerName } = await context.params;
+  // The mock provider accepts EVERY signature by design (it is the local
+  // test/simulator transport). Exposing that through the public webhook
+  // route lets anyone inject calls with no credentials, so the mock
+  // transport is NOT reachable over HTTP unless explicitly opted in for a
+  // local integration test. Real traffic uses telnyx (signed) only.
+  if (providerName === "mock" && process.env.ALLOW_MOCK_TELEPHONY_WEBHOOK !== "1") {
+    return NextResponse.json({ error: "Unknown provider" }, { status: 404 });
+  }
   let provider;
   try { provider = getTelephonyProvider(providerName); } catch { return NextResponse.json({ error: "Unknown provider" }, { status: 404 }); }
   const headerMap = PROVIDER_SIG_HEADERS[providerName] ?? { sig: "x-telephony-signature", ts: "x-telephony-timestamp" };

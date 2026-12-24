@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { drivePreviewUrl, normalizeMediaUrl } from "@/lib/format";
+import { drivePreviewUrl, driveThumbnailUrl, normalizeMediaUrl } from "@/lib/format";
 
 interface Creative {
   id: string;
@@ -15,10 +15,72 @@ interface Creative {
 }
 
 function CreativeMedia({ creative, height }: { creative: Creative; height: number }) {
-  // Render-time normalization covers rows saved before write-time
-  // canonicalization (old Drive share links).
+  const [failed, setFailed] = useState(false);
+  // Drive share/download links are attachment/HTML responses, so putting
+  // them in <img>/<video> renders a broken icon or a black player. Show the
+  // Drive thumbnail as the card preview and keep the explicit Preview /
+  // Download / Open actions for the real file. Non-Drive URLs still use the
+  // media element directly.
+  const driveThumb = driveThumbnailUrl(creative.media_url);
   const src = normalizeMediaUrl(creative.media_url);
   const poster = creative.thumbnail_url ? normalizeMediaUrl(creative.thumbnail_url) : undefined;
+  if (driveThumb) {
+    if (failed) {
+      return (
+        <div
+          style={{
+            width: "100%",
+            height,
+            borderRadius: 10,
+            border: "1px dashed var(--line)",
+            display: "grid",
+            placeItems: "center",
+            textAlign: "center",
+            padding: "0 16px",
+          }}
+        >
+          <span style={{ fontSize: 13, color: "var(--muted)" }}>
+            {creative.type === "video" ? "Video — open in Drive to preview" : "Open in Drive to preview"}
+          </span>
+        </div>
+      );
+    }
+    return (
+      <a
+        href={creative.media_url}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={`Open ${creative.title}`}
+        style={{ position: "relative", display: "block" }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={driveThumb}
+          alt={creative.title}
+          loading="lazy"
+          onError={() => setFailed(true)}
+          style={{ width: "100%", height, objectFit: "cover", borderRadius: 10 }}
+        />
+        {creative.type === "video" && (
+          <span
+            style={{
+              position: "absolute",
+              right: 10,
+              bottom: 10,
+              fontSize: 13,
+              fontWeight: 700,
+              padding: "4px 10px",
+              borderRadius: 999,
+              background: "rgba(0, 0, 0, 0.65)",
+              color: "#fff",
+            }}
+          >
+            Video
+          </span>
+        )}
+      </a>
+    );
+  }
   if (creative.type === "video") {
     return (
       <video

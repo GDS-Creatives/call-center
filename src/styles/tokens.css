@@ -280,3 +280,19 @@
 	--chart-axis-text: #6B6580;
 	--chart-axis-text-strong: #3F3A55;
 }
+
+/* Role accents in light mode: the base [data-role] blocks above use dark-theme
+   active backgrounds, and because they sit on a descendant of <html> they
+   would otherwise override the light theme and leave dark text on a dark
+   blue/amber active pill. Keep the active pill pale here. */
+[data-theme="light"] [data-role="agent"] {
+	--accent-active-bg: #E3EEFF;
+	--accent-glow: rgba(37, 99, 235, 0.18);
+	--accent-rgb: 37, 99, 235;
+}
+
+[data-theme="light"] [data-role="publisher"] {
+	--accent-active-bg: #FDF2D8;
+	--accent-glow: rgba(217, 119, 6, 0.18);
+	--accent-rgb: 217, 119, 6;
+}

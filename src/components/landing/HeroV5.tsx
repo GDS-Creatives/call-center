@@ -38,8 +38,7 @@ export default function HeroV5() {
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
 
-      tl.fromTo(".nav-item-v5", { y: -15, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.04, duration: 0.7 })
-        .fromTo(".hero-content-v5 > *", { y: 30, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.1, duration: 0.8 }, "-=0.4")
+      tl.fromTo(".hero-content-v5 > *", { y: 30, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.1, duration: 0.8 })
         .fromTo(
           ".hero-card-v5",
           { scale: 0.96, opacity: 0, y: 20 },
@@ -160,52 +159,21 @@ export default function HeroV5() {
         <div className="mountain-mist-v5" />
       </div>
 
-      <header className="fixed top-0 left-0 right-0 z-50 max-w-[1300px] w-full mx-auto px-3 sm:px-6 pt-3 sm:pt-5">
-        <nav className="glass-pill rounded-full px-3 sm:px-6 pt-[0.55rem] pb-[0.55rem] flex items-center justify-between gap-2 border border-white/10 shadow-2xl">
-          <a href="/" className="flex items-center gap-2.5 nav-item-v5 cursor-pointer shrink-0" aria-label="Coverage Calls home">
-            <img
-              src="/images/coveragecallsfinal.png"
-              alt="Coverage Calls"
-              className="h-7 sm:h-[2.2rem] w-auto object-contain"
-            />
-          </a>
-
-          <div className="hidden lg:flex items-center gap-7 text-[0.9rem] text-gray-300 font-medium">
-            <a href="/#how-it-works" className="nav-item-v5 hover:text-white transition">How it Works</a>
-            <a href="/#features" className="nav-item-v5 hover:text-white transition">Features</a>
-            <a href="/#pricing" className="nav-item-v5 hover:text-white transition">Pricing</a>
-            <a href="/#testimonials" className="nav-item-v5 hover:text-white transition">Testimonials</a>
-            <a href="/about" className="nav-item-v5 hover:text-white transition">About</a>
-          </div>
-
-          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-            <a href="/login" className="hidden sm:block text-xs font-medium text-gray-300 hover:text-white nav-item-v5 transition whitespace-nowrap">
-              Log in
-            </a>
-            <a href="/register" className="nav-item-v5 relative group px-3 sm:px-4 py-2 rounded-full border-0 bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-600 bg-[length:200%_auto] text-[0.7rem] sm:text-xs font-semibold shadow-lg glow-purple hover:bg-[position:right_center] transition-all duration-500 no-underline text-white inline-flex items-center whitespace-nowrap">
-              <span className="flex items-center gap-1.5 whitespace-nowrap">
-                Start free trial
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-              </span>
-            </a>
-          </div>
-        </nav>
-      </header>
-
-      <main className="relative z-20 max-w-[1300px] w-full mx-auto px-4 sm:px-8 pt-[84px] sm:pt-[70px] my-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pb-8">
+      <main className="relative z-20 max-w-[1300px] w-full mx-auto px-4 sm:px-8 pt-[92px] sm:pt-[96px] lg:pt-[104px] my-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pb-8">
         <div className="hero-content-v5 lg:col-span-6 flex flex-col items-start min-w-0">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full glass-pill border border-purple-500/30 text-[11px] font-semibold tracking-wider text-purple-300 uppercase mb-5 shadow-inner">
             <span className="w-2 h-2 rounded-full bg-purple-400 animate-pulse" />
             INBOUND CALLS. REAL PEOPLE. REAL RESULTS.
           </div>
 
-          <h1 className="text-[2.5rem] sm:text-[3.25rem] lg:text-[4rem] font-extrabold tracking-tight leading-[1.05] mb-4">
-            Every qualified call. <br />
-            <span className="text-gradient">Exactly where</span> <br />
-            it belongs.
+          <h1 className="hero-title-v5">
+            <span className="hero-title-line">Every qualified call.</span>
+            <span className="hero-title-line hero-title-gradient">Exactly where</span>
+            <span className="hero-title-line hero-title-tail">it belongs.</span>
+            <span className="hero-title-accent" aria-hidden="true" />
           </h1>
 
-          <p className="text-gray-400 text-sm sm:text-base font-normal leading-relaxed max-w-lg mb-7">
+          <p className="hero-subtitle-v5">
             Coverage Calls delivers verified inbound calls to your team in real time. Answer in your browser. Close more deals.
             Scale with confidence.
           </p>

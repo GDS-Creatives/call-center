@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { driveFileId, drivePreviewUrl, formatCents, formatDuration, formatTimer, normalizeMediaUrl } from "./format";
+import { driveFileId, drivePreviewUrl, driveThumbnailUrl, formatCents, formatDuration, formatTimer, normalizeMediaUrl } from "./format";
 
 describe("formatCents", () => {
   it("formats zero", () => expect(formatCents(0)).toBe("$0.00"));
@@ -67,4 +67,17 @@ describe("drivePreviewUrl", () => {
     ));
   it("returns null for non-Drive urls", () =>
     expect(drivePreviewUrl("https://cdn.example.com/a.png")).toBeNull());
+});
+
+describe("driveThumbnailUrl", () => {
+  it("builds a JPEG thumbnail url for any Drive link shape", () => {
+    expect(driveThumbnailUrl("https://drive.google.com/file/d/ABC123xyz/view?usp=sharing")).toBe(
+      "https://drive.google.com/thumbnail?id=ABC123xyz&sz=w1000",
+    );
+    expect(driveThumbnailUrl("https://drive.google.com/open?id=ABC123xyz", 640)).toBe(
+      "https://drive.google.com/thumbnail?id=ABC123xyz&sz=w640",
+    );
+  });
+  it("returns null for non-Drive urls", () =>
+    expect(driveThumbnailUrl("https://cdn.example.com/a.png")).toBeNull());
 });

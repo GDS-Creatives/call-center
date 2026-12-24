@@ -117,6 +117,8 @@ describe("getPortalOverview", () => {
       payout_cents: 24500,
     });
     expect(overview.publisher.fixed_price_cents).toBe(3500);
+    // The public /t/[afid] tracking link is keyed by afid, not the UUID.
+    expect(overview.publisher.afid).toBe("0001");
   });
 
   it("handles an empty account", async () => {
@@ -300,6 +302,11 @@ describe("acceptPortalInvite", () => {
     const result = await acceptPortalInvite("token-1", "user-1", { switchFromAgency: true });
 
     expect(repos.memberships.updateStatus).toHaveBeenCalledWith("membership-1", "suspended");
+    // The old agent row must leave the routing pool too.
+    expect(db.query).toHaveBeenCalledWith(
+      expect.stringContaining("UPDATE app.agents SET availability = 'offline'"),
+      ["membership-1"],
+    );
     expect(repos.publishers.linkUser).toHaveBeenCalledWith("pub-1", "user-1");
     expect(result.switchedAgency).toBe(true);
   });

@@ -13,17 +13,19 @@ const bidSchema = z.object({
  * agent billing (price_cents) and publisher payouts (payout_cents). No
  * schedule — admin edits the bid whenever call volume is low.
  */
-export const GET = apiHandler(async (req, { params, agencyId }) => {
+export const GET = apiHandler(async (req, { params, agencyId, user }) => {
   const { id } = await params;
-  const campaign = await campaigns.findById(id, agencyId ?? undefined).catch(() => null);
+  const scope = user?.role === "admin" ? undefined : agencyId ?? undefined;
+  const campaign = await campaigns.findById(id, scope).catch(() => null);
   if (!campaign) return fail("Campaign not found", 404);
   const override = await bidOverrides.findLatest(id);
   return ok({ campaign_id: id, override });
 }, { resource: "settings", action: "view" });
 
-export const PUT = apiHandler(async (req, { params, agencyId, membership }) => {
+export const PUT = apiHandler(async (req, { params, agencyId, membership, user }) => {
   const { id } = await params;
-  const campaign = await campaigns.findById(id, agencyId ?? undefined).catch(() => null);
+  const scope = user?.role === "admin" ? undefined : agencyId ?? undefined;
+  const campaign = await campaigns.findById(id, scope).catch(() => null);
   if (!campaign) return fail("Campaign not found", 404);
   const body = bidSchema.parse(await req.json());
   const override = await bidOverrides.upsert(id, {
@@ -35,9 +37,10 @@ export const PUT = apiHandler(async (req, { params, agencyId, membership }) => {
   return ok(override, "Bid updated");
 }, { resource: "settings", action: "manage" });
 
-export const DELETE = apiHandler(async (req, { params, agencyId }) => {
+export const DELETE = apiHandler(async (req, { params, agencyId, user }) => {
   const { id } = await params;
-  const campaign = await campaigns.findById(id, agencyId ?? undefined).catch(() => null);
+  const scope = user?.role === "admin" ? undefined : agencyId ?? undefined;
+  const campaign = await campaigns.findById(id, scope).catch(() => null);
   if (!campaign) return fail("Campaign not found", 404);
   await bidOverrides.clear(id);
   return noContent();

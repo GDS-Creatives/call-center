@@ -65,7 +65,7 @@ export default function AgentProfilePanel({ embedded = false, agentId }: AgentPr
         if (!body.data) {
           setNotFound(true);
         } else {
-          setAgent(body.data);
+          applyAgentUpdate(body.data);
           setNpn(body.data.npn ?? "");
           setSoftwareFee(body.data.software_fee_cents != null ? String(body.data.software_fee_cents / 100) : "");
           setStatesDraft(body.data.states ?? []);
@@ -85,6 +85,18 @@ export default function AgentProfilePanel({ embedded = false, agentId }: AgentPr
     });
   }, [id]);
 
+  // PATCH /agents/[id] returns the raw agent row (no joined user_name /
+  // user_email), so replacing state outright blanks the Profile card's Name
+  // and Email until a reload. Keep the joined identity fields from the
+  // current state.
+  function applyAgentUpdate(updated: AgentDetail) {
+    setAgent((prev) =>
+      prev
+        ? { ...prev, ...updated, user_name: prev.user_name, user_email: prev.user_email }
+        : updated,
+    );
+  }
+
   async function updateApproval(status: string) {
     try {
       const res = await fetch(`/api/v1/agents/${id}`, {
@@ -94,7 +106,7 @@ export default function AgentProfilePanel({ embedded = false, agentId }: AgentPr
       });
       const body = await res.json();
       if (res.ok) {
-        setAgent(body.data);
+        applyAgentUpdate(body.data);
         showToast(`Agent ${status}`, "success");
       } else {
         showToast(body.message ?? "Failed", "error");
@@ -117,7 +129,7 @@ export default function AgentProfilePanel({ embedded = false, agentId }: AgentPr
       });
       const body = await res.json();
       if (res.ok) {
-        setAgent(body.data);
+        applyAgentUpdate(body.data);
         setEditingSkills(false);
         showToast("Skills updated", "success");
       } else {
@@ -137,7 +149,7 @@ export default function AgentProfilePanel({ embedded = false, agentId }: AgentPr
       });
       const body = await res.json();
       if (res.ok) {
-        setAgent(body.data);
+        applyAgentUpdate(body.data);
         showToast("NPN updated", "success");
       } else {
         showToast(body.message ?? "Failed", "error");
@@ -156,7 +168,7 @@ export default function AgentProfilePanel({ embedded = false, agentId }: AgentPr
       });
       const body = await res.json();
       if (res.ok) {
-        setAgent(body.data);
+        applyAgentUpdate(body.data);
         showToast("Software Access fee updated", "success");
       } else {
         showToast(body.message ?? "Failed", "error");
@@ -191,7 +203,7 @@ export default function AgentProfilePanel({ embedded = false, agentId }: AgentPr
       });
       const body = await res.json();
       if (res.ok) {
-        setAgent(body.data);
+        applyAgentUpdate(body.data);
         setEndpointDraft(body.data.endpoint_types ?? endpointDraft);
         setForwardingDraft(body.data.forwarding_number ?? "");
         setEditingEndpoint(false);
@@ -220,7 +232,7 @@ export default function AgentProfilePanel({ embedded = false, agentId }: AgentPr
       });
       const body = await res.json();
       if (res.ok) {
-        setAgent(body.data);
+        applyAgentUpdate(body.data);
         setStatesDraft(body.data.states ?? statesDraft);
         setEditingStates(false);
         showToast("States updated", "success");

@@ -15,6 +15,20 @@ describe("ledger summary state", () => {
     expect(summary).toEqual({ inCents: 26000, outCents: 3700, total: 42, fetched: 4 });
   });
 
+  it("sums numeric strings returned by the API without concatenating them", () => {
+    const rows = [
+      { amount_cents: "200" },
+      { amount_cents: "123" },
+      { amount_cents: "1000" },
+      { amount_cents: "-50" },
+    ] as unknown as { amount_cents: number }[];
+    const summary = summarizeLedgerEntries(rows, 4);
+    expect(summary).toEqual({ inCents: 1323, outCents: 50, total: 4, fetched: 4 });
+    const view = ledgerSummaryView({ status: "ready", summary });
+    expect(view.moneyIn).toBe("+$13.23");
+    expect(view.net).toBe("$12.73");
+  });
+
   it("treats zero-amount rows as out (never negative money in)", () => {
     const summary = summarizeLedgerEntries([{ amount_cents: 0 }, { amount_cents: 500 }], 2);
     expect(summary.inCents).toBe(500);

@@ -70,7 +70,11 @@ export const POST = apiHandler(async (req, context) => {
   body.required_skills = await assertValidSkills(body.required_skills, { includeExclusive: true });
   // Normalize publisher_ids (client sends publisher_ids for multi-select; fallback to single publisher_id)
   const publisherIds: string[] | undefined = (body as any).publisher_ids ?? (body.publisher_id ? [body.publisher_id] : undefined);
-  const payload: Record<string, unknown> = { ...body, agency_id: context.agencyId ?? body.agency_id };
+  // Platform admin may create a campaign for any agency (honor the explicit
+  // agency_id); everyone else is always pinned to their own agency.
+  const isAdmin = ADMIN_ROLES.has(context.user?.role ?? "");
+  const targetAgencyId = isAdmin ? (body.agency_id || context.agencyId) : (context.agencyId ?? body.agency_id);
+  const payload: Record<string, unknown> = { ...body, agency_id: targetAgencyId };
   if (publisherIds !== undefined) {
     payload.publisher_ids = publisherIds;
     delete (payload as any).publisher_id;

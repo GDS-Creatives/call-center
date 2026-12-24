@@ -14,7 +14,11 @@ export const POST = apiHandler(async (req, context) => {
   }
   const membership = await memberships.create({
     ...body,
-    agency_id: context.agencyId ?? body.agency_id,
+    // Platform admin may add a member to any agency (honor the explicit
+    // agency_id); everyone else is always pinned to their own agency.
+    agency_id: context.user?.role === "admin"
+      ? (context.agencyId ? (body.agency_id || context.agencyId) : body.agency_id)
+      : (context.agencyId ?? body.agency_id),
   });
   // Best-effort welcome email + inbox row (never blocks the invite).
   void sendMemberAdded({ agencyId: membership.agency_id, userId: body.user_id });

@@ -44,8 +44,17 @@ describe("legal page markdown", () => {
 
   it("still renders bold, headings, lists and paragraphs", () => {
     const html = mdToHtml("## Data we collect\n\n- **Account details**\n- Call records\n\nWe never sell data.");
+    expect(html).toContain('class="legal-body"');
     expect(html).toContain("<strong>Account details</strong>");
-    expect(html).toContain("<li style='margin-left:18px;list-style:disc'>");
-    expect(html).toContain("We never sell data.");
+    expect(html).toContain("<li><strong>Account details</strong></li><li>Call records</li>");
+    expect(html).toContain("<p>We never sell data.</p>");
+  });
+
+  it("emits no hardcoded dark text or link colours (dark-theme readability)", () => {
+    const html = mdToHtml("## Intro\n\nRead the [policy](https://example.com/p) and use `cc_device_id`.");
+    expect(html).not.toContain("#6B7280");
+    expect(html).not.toContain("#7C3AED");
+    expect(html).toContain("<a href='https://example.com/p' target='_blank' rel='noreferrer'>policy</a>");
+    expect(html).toContain("<code>cc_device_id</code>");
   });
 });

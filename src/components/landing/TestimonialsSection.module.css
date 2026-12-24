@@ -120,6 +120,11 @@
   cursor: grabbing;
 }
 
+/* Mobile/tablet snap rail — hidden on desktop where the marquee runs. */
+.mobileGrid {
+  display: none;
+}
+
 /* ==========================================================================
    Card Component (Glassmorphism + Dark Violet Theme)
    ========================================================================== */
@@ -333,9 +338,50 @@
   }
 }
 
+@media (max-width: 900px) {
+  .sliderContainer {
+    display: none;
+  }
+
+  .mobileGrid {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    gap: 14px;
+    width: 100%;
+    padding: 4px 16px 14px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 16px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .mobileGrid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mobileGrid .card {
+    width: min(84vw, 332px);
+    flex-shrink: 0;
+    scroll-snap-align: start;
+    padding: 20px;
+  }
+}
+
 @media (max-width: 600px) {
   .testimonialsWrapper {
-    padding: 70px 0 50px 0;
+    padding: 60px 0 46px 0;
+  }
+
+  .header {
+    margin-bottom: 30px;
+  }
+
+  .subtitle {
+    font-size: 0.92rem;
+    color: #9d97b3;
   }
 
   .title {
@@ -343,6 +389,23 @@
   }
 
   .card {
-    width: 290px;
+    width: min(84vw, 330px);
+    padding: 18px;
+  }
+
+  .proofBar {
+    width: calc(100% - 32px);
+    max-width: 440px;
+    gap: 16px;
+    padding: 18px 14px;
+    margin-top: 34px;
+  }
+
+  .proofValue {
+    font-size: 1.1rem;
+  }
+
+  .proofLabel {
+    font-size: 0.7rem;
   }
 }

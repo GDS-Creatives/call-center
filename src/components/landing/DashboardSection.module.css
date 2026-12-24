@@ -495,8 +495,32 @@
 }
 
 @media (max-width: 768px) {
+  .section {
+    min-height: auto;
+    padding: 56px 16px;
+  }
+
+  .container {
+    gap: 28px;
+  }
+
+  .title {
+    font-size: 2rem;
+    margin-bottom: 12px;
+  }
+
+  .description {
+    margin-bottom: 22px;
+  }
+
+  .featureList {
+    margin-bottom: 26px;
+    gap: 12px;
+  }
+
   .metricsGrid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .bottomGrid {
@@ -506,10 +530,15 @@
 
 @media (max-width: 480px) {
   .metricsGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .statCard {
+    padding: 13px 12px;
   }
 
   .title {
-    font-size: 32px;
+    font-size: 1.9rem;
   }
 }

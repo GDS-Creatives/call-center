@@ -14,6 +14,7 @@ vi.mock("@/lib/auth-client", () => ({
 import {
   FeeConsentCard,
   consentRequestBody,
+  groupDailyEarnings,
   readConsentState,
   splitConsentText,
   type FeeConsentPolicyView,
@@ -77,6 +78,17 @@ describe("the agent auto-charge consent card", () => {
     const { before, after } = splitConsentText(policy.text);
 
     expect(`${before}Privacy Policy${after}`).toBe(policy.text);
+  });
+});
+
+describe("agent wallet earnings grouping", () => {
+  it("adds string amounts as numbers instead of concatenating them", () => {
+    const days = groupDailyEarnings([
+      { id: "1", type: "manual_adjustment", amount_cents: "200" as unknown as number, created_at: "2026-12-24T05:53:15.000Z", call_id: null },
+      { id: "2", type: "manual_adjustment", amount_cents: "123" as unknown as number, created_at: "2026-12-24T05:53:15.000Z", call_id: null },
+      { id: "3", type: "top_up", amount_cents: "1000" as unknown as number, created_at: "2026-12-24T05:53:02.000Z", call_id: null },
+    ]);
+    expect(days).toEqual([{ date: "2026-12-24", earnings_cents: 1323 }]);
   });
 });
 

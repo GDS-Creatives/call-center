@@ -6,7 +6,7 @@ import { decryptSecret } from "@/server/crypto";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/server/errors";
 
 export interface PortalOverview {
-  publisher: { id: string; name: string; fixed_price_cents: number | null; retreaver_status: string };
+  publisher: { id: string; name: string; afid: string | null; fixed_price_cents: number | null; retreaver_status: string };
   stats: { total_calls: number; qualified_calls: number; payout_cents: number };
   campaigns: {
     campaign_id: string | null;
@@ -76,6 +76,7 @@ export async function getPortalOverview(publisherId: string): Promise<PortalOver
     publisher: {
       id: publisher.id,
       name: publisher.name,
+      afid: publisher.afid,
       fixed_price_cents: publisher.fixed_price_cents,
       retreaver_status: publisher.retreaver_status,
     },
@@ -260,6 +261,15 @@ export async function acceptPortalInvite(
     // 'suspended' is the deactivated state (resolveAuth + routing only honor
     // 'active'), so a switched user is fully cut off from the old agency.
     await memberships.updateStatus(membership.id, "suspended");
+    // Switching to publisher must also take any linked agent row out of the
+    // routing pool. The membership suspension blocks API access, but the
+    // router selects from app.agents by approval_status + availability alone —
+    // leaving the row "available" kept routing calls to an account that is no
+    // longer an agent.
+    await query(
+      `UPDATE app.agents SET availability = 'offline' WHERE membership_id = $1 AND deleted_at IS NULL`,
+      [membership.id],
+    );
     switchedAgency = true;
   }
 

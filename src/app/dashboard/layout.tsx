@@ -22,6 +22,7 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { Sidebar } from "@/components/ui/sidebar";
 import { NavItem } from "@/components/ui/nav-item";
 import { resolveActiveNavHref } from "./nav-active";
+import { notificationSummary } from "@/lib/notification-text";
 import {
   adminNavGroups,
   agentNavGroups,
@@ -135,10 +136,7 @@ function NotificationBell({ membershipId }: { membershipId: string | null }) {
   }
 
   function summary(n: BellNotification): string {
-    const p = n.payload ?? {};
-    const text = (p.message ?? p.subject ?? p.title ?? "") as string;
-    if (typeof text === "string" && text) return text.length > 80 ? `${text.slice(0, 80)}…` : text;
-    return n.topic;
+    return notificationSummary(n, 80);
   }
 
   return (
@@ -425,8 +423,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         publisherId?: string | null;
         publisher?: { id?: string } | null;
       } | null = null;
+      let sessionRejected = false;
       try {
         const res = await fetch("/api/v1/me");
+        if (res.status === 401) sessionRejected = true;
         if (res.ok) {
           const body = await res.json();
           data = body.data ?? null;
@@ -435,6 +435,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         /* role stays unresolved → the sidebar keeps its skeleton, never a guess */
       }
       if (cancelled) return;
+
+      if (sessionRejected) {
+        // The proxy only checks that a session cookie EXISTS. If the session
+        // behind it was revoked/expired, every API answers 401 and the
+        // console would sit on a dead "Operator" shell forever — and /login
+        // would bounce back here while the stale cookie is present. Clear
+        // the cookie through the sign-out endpoint, then go to /login.
+        try { await authClient.signOut(); } catch { /* hard redirect below still retries login */ }
+        window.location.replace("/login");
+        return;
+      }
 
       let resolvedRole: string | null = null;
       let resolvedAgentId: string | null = null;

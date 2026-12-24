@@ -8,8 +8,12 @@ import { encryptSecret } from "@/server/crypto";
 const PLATFORM_ROLES = ["admin"];
 
 function scopeFor(context: { agencyId?: string | null; user?: { role?: string } }): string | undefined {
+  // Platform admins see and manage every agency's campaigns (the list endpoint
+  // already does; detail/PATCH/DELETE must match or an admin opening a
+  // campaign from another agency gets a false 404).
+  if (PLATFORM_ROLES.includes(context.user?.role ?? "")) return undefined;
   const scope = context.agencyId ?? undefined;
-  if (!scope && !PLATFORM_ROLES.includes(context.user?.role ?? "")) {
+  if (!scope) {
     throw new ForbiddenError("Agency scope required");
   }
   return scope;

@@ -6,6 +6,7 @@ import { Bell } from "lucide-react";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
 import { showToast } from "@/lib/use-toast";
+import { notificationMessage } from "@/lib/notification-text";
 import { useSocket } from "@/lib/use-socket";
 import EmptyState from "@/components/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
@@ -124,7 +125,7 @@ function NotificationsInner() {
   // message); search still matches payload internals invisibly.
   const columns: Column<Notification>[] = useMemo(() => [
     { key: "topic", header: "Topic", render: (n) => <Badge variant={TOPIC_COLORS[n.topic] ?? TOPIC_COLORS.default}>{n.topic}</Badge> },
-    { key: "message", header: "Message", render: (n) => <span className="u-font-size-var-text-xs u-max-width-420px u-overflow-hidden u-text-overflow-ellipsis u-display-inline-block u-white-space-nowrap" title={typeof n.payload?.message === "string" ? n.payload.message as string : n.topic}>{typeof n.payload?.message === "string" && (n.payload.message as string) ? n.payload.message as string : n.topic}</span> },
+    { key: "message", header: "Message", render: (n) => { const message = notificationMessage(n); return <span className="u-font-size-var-text-xs u-max-width-420px u-overflow-hidden u-text-overflow-ellipsis u-display-inline-block u-white-space-nowrap" title={message}>{message}</span>; } },
     { key: "occurred_at", header: "When", nowrap: true, render: (n) => <time className="text-mono-sm u-font-size-var-text-xs u-color-var-muted u-white-space-nowrap">{new Date(n.occurred_at).toLocaleString()}</time> },
     { key: "dispatched_at", header: "Status", render: (n) => !n.dispatched_at ? <Badge variant="info" dot>Unread</Badge> : <Badge variant="neutral">read</Badge> },
     { key: "actions", header: "", className: "actions-cell", render: (n) => !n.dispatched_at ? <button className="btn btn-sm btn-secondary u-white-space-nowrap" onClick={() => markRead(n.id)}>Mark read</button> : null },

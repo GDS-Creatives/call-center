@@ -30,11 +30,16 @@ export function summarizeLedgerEntries(
   entries: readonly { amount_cents: number }[],
   total: number,
 ): LedgerSummary {
+  // pg returns BIGINT columns as strings in JSON; `+=` on a string
+  // concatenates ("200" + "123" + "1000" -> 2001231000) and blows the
+  // totals up by millions. Coerce every row to cents before summing.
   let inCents = 0;
   let outCents = 0;
   for (const e of entries) {
-    if (e.amount_cents > 0) inCents += e.amount_cents;
-    else outCents += Math.abs(e.amount_cents);
+    const cents = Number(e.amount_cents);
+    if (!Number.isFinite(cents)) continue;
+    if (cents > 0) inCents += cents;
+    else outCents += Math.abs(cents);
   }
   return { inCents, outCents, total, fetched: entries.length };
 }

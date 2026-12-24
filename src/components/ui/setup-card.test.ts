@@ -50,8 +50,9 @@ describe("setup card view model", () => {
 
     expect(identity.status).toBe("neutral");
     expect(identity.statusLabel).toBe("Not required");
-    expect(identity.detail).toContain("not part of go-live yet");
-    expect(identity.detail).toContain("later phase");
+    expect(identity.detail).toContain("not required right now");
+    expect(identity.detail).toContain("no action needed");
+    expect(identity.detail).not.toContain("later phase");
     expect(identity.cta).toBeUndefined();
   });
 

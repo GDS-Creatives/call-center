@@ -1,4 +1,9 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ArrowRight, ChevronRight, Menu, X } from "lucide-react";
+import styles from "./site-header.module.css";
 
 const navLinks = [
   { label: "How it Works", href: "/#how-it-works" },
@@ -10,50 +15,108 @@ const navLinks = [
 ];
 
 /**
- * Public (marketing) header. The fixed glass pill floats over the page, so
- * the layout is built to never collide:
- *  - logo and the action cluster are `shrink-0` (they never get squeezed
- *    into the nav links);
- *  - the primary nav is a centred `flex-1` strip that only appears at `lg`
- *    (>= 1024px). Below that the six links cannot fit beside the logo and
- *    actions — at 768-1024px the logo used to butt against "How it Works",
- *    "How it Works" wrapped onto two lines and "About"/"Log in" ran together;
- *  - every link is `whitespace-nowrap`, and gaps step down between lg and xl.
+ * Shared public header used on the homepage and all marketing pages.
+ *
+ * - Transparent at the top; switches to an opaque, elevated pill once the
+ *   page is scrolled (>24px).
+ * - Desktop shows the full link strip; below 1024px a menu button opens a
+ *   full navigation sheet with all primary links + Log in / Start trial.
  */
 export function SiteHeader() {
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    const onResize = () => {
+      if (window.innerWidth >= 1024) setOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("resize", onResize);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [open]);
+
+  const close = () => setOpen(false);
+
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 max-w-[1300px] w-full mx-auto px-6 pt-5 pointer-events-none">
-      <nav className="glass-pill rounded-full px-6 pt-[0.55rem] pb-[0.55rem] flex items-center justify-between gap-4 border border-white/10 shadow-2xl pointer-events-auto backdrop-blur-xl bg-[rgba(20,10,38,0.55)]">
-        <Link href="/" aria-label="Coverage Calls home" className="flex shrink-0 items-center gap-2.5">
-          <img src="/images/coveragecallsfinal.png" alt="Coverage Calls" className="h-[1.7rem] w-auto object-contain" />
+    <header className={styles.header} data-scrolled={scrolled ? "true" : "false"}>
+      <div className={styles.bar}>
+        <Link href="/" aria-label="Coverage Calls home" className={styles.brand} onClick={close}>
+          <img
+            src="/images/coveragecallsfinal.png"
+            alt="Coverage Calls"
+            className={styles.logo}
+          />
         </Link>
-        <nav
-          className="hidden lg:flex flex-1 min-w-0 items-center justify-center gap-5 xl:gap-8 text-[0.9rem] text-gray-300 font-medium"
-          aria-label="Primary"
-        >
-          {navLinks.map((l) => (
-            <Link key={l.label} className="hover:text-white transition whitespace-nowrap" href={l.href}>
-              {l.label}
+
+        <nav className={styles.desktopNav} aria-label="Primary">
+          {navLinks.map((link) => (
+            <Link key={link.label} href={link.href} className={styles.navLink}>
+              {link.label}
             </Link>
           ))}
         </nav>
-        <div className="flex shrink-0 items-center gap-3 sm:gap-4">
-          <Link
-            className="hidden sm:block text-xs font-medium text-gray-300 hover:text-white transition whitespace-nowrap"
-            href="/login"
-          >
+
+        <div className={styles.actions}>
+          <Link href="/login" className={styles.login}>
             Log in
           </Link>
-          <Link
-            className="relative group px-4 py-2 rounded-full border-0 bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-600 bg-[length:200%_auto] text-xs font-semibold shadow-lg hover:bg-[position:right_center] transition-all duration-500 no-underline text-white inline-flex items-center whitespace-nowrap"
-            href="/register"
-          >
-            <span className="flex items-center gap-1.5 whitespace-nowrap">
-              Start free trial <span aria-hidden="true">→</span>
-            </span>
+          <Link href="/register" className={styles.cta}>
+            <span>Start free trial</span>
+            <ArrowRight size={14} aria-hidden="true" />
           </Link>
+          <button
+            type="button"
+            className={styles.menuBtn}
+            aria-expanded={open}
+            aria-controls="site-mobile-menu"
+            aria-label={open ? "Close navigation menu" : "Open navigation menu"}
+            onClick={() => setOpen((value) => !value)}
+          >
+            {open ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
+          </button>
         </div>
-      </nav>
+      </div>
+
+      {open && (
+        <div id="site-mobile-menu" className={styles.mobileMenu}>
+          <nav aria-label="Mobile navigation" className={styles.mobileNav}>
+            {navLinks.map((link) => (
+              <Link
+                key={link.label}
+                href={link.href}
+                className={styles.mobileLink}
+                onClick={close}
+              >
+                <span>{link.label}</span>
+                <ChevronRight size={16} aria-hidden="true" />
+              </Link>
+            ))}
+          </nav>
+          <div className={styles.mobileActions}>
+            <Link href="/login" className={styles.mobileLogin} onClick={close}>
+              Log in
+            </Link>
+            <Link href="/register" className={styles.mobileCta} onClick={close}>
+              <span>Start 7-day free trial</span>
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

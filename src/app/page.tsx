@@ -1,4 +1,5 @@
 import HeroV5 from "@/components/landing/HeroV5";
+import { SiteHeader } from "@/components/site-header";
 import ProcessSection from "@/components/landing/ProcessSection";
 import AgentCallSection from "@/components/landing/AgentCallSection";
 import DashboardSection from "@/components/landing/DashboardSection";
@@ -39,6 +40,7 @@ export default async function Home() {
 
   return (
     <div className="hero-homepage-root">
+      <SiteHeader />
       <main>
         <div id="hero-v5">
           <HeroV5 />

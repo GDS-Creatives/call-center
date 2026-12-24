@@ -2,47 +2,107 @@
  * Minimal Markdown → HTML for the CMS-managed legal pages (/privacy,
  * /terms). Shared so the two pages can never drift.
  *
- * Fixes from the 2026-12-20 visual QA:
- *  - inline code was not supported, so `cc_device_id` rendered with its
- *    literal backticks — inline code spans now become <code> elements;
- *  - a body that starts with "# Title" produced a SECOND <h1> under the
- *    page's own heading — the leading document title is dropped and any
- *    remaining "#" heading is demoted to <h2> (one <h1> per page).
+ * Output is semantic (no hardcoded text colours) and styled by
+ * `.legal-body` in `src/styles/public.css`, so the legal copy stays legible
+ * on the dark public theme on every viewport.
+ *
+ * Fixes preserved from earlier QA:
+ *  - inline code renders as <code> (no literal backticks);
+ *  - a body that starts with "# Title" produces no second <h1> under the
+ *    page's own heading; any remaining "#" heading is demoted to <h2>.
  */
 
-const INLINE_CODE_STYLE =
-  "font-family:var(--mono);font-size:13px;padding:1px 5px;border-radius:4px;background:rgba(124,58,237,0.12);color:inherit";
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
 
-export function mdToHtml(md: string): string {
-  // Escape first — everything below only ever runs on escaped text.
-  let h = md.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/** Apply inline Markdown (code, bold, italic, links) to one line of text. */
+function inlineMarkdown(text: string): string {
+  let h = escapeHtml(text);
 
-  // Inline code first, parked behind placeholders so emphasis / link rules
-  // can never rewrite what is inside a code span.
+  // Park inline code behind placeholders so emphasis / link rules cannot
+  // rewrite what is inside a code span.
   const codeSpans: string[] = [];
   h = h.replace(/`([^`\n]+)`/g, (_match, code: string) => {
     const token = `\u0000CODE${codeSpans.length}\u0000`;
-    codeSpans.push(`<code style='${INLINE_CODE_STYLE}'>${code}</code>`);
+    codeSpans.push(`<code>${code}</code>`);
     return token;
   });
 
-  // The page renders its own <h1>; drop the document's leading "# Title".
-  h = h.replace(/^\s*#\s+[^\n]*(\r?\n|$)/, "");
-
-  h = h.replace(/^### (.+)$/gm, "<h3 style='font-size:15px;font-weight:700;margin:14px 0 8px'>$1</h3>");
-  h = h.replace(/^## (.+)$/gm, "<h2 style='font-size:18px;font-weight:800;margin:16px 0 10px'>$1</h2>");
-  // Any remaining "#" heading is demoted — never a second <h1>.
-  h = h.replace(/^# (.+)$/gm, "<h2 style='font-size:18px;font-weight:800;margin:16px 0 10px'>$1</h2>");
   h = h.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
   h = h.replace(/\*(.+?)\*/g, "<em>$1</em>");
-  h = h.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, "<a href='$2' target='_blank' rel='noreferrer' style='color:#7C3AED'>$1</a>");
-  h = h.replace(/^(?:- |\* )(.+)$/gm, "<li style='margin-left:18px;list-style:disc'>$1</li>");
-  h = h.replace(/(<li[^>]*>.*<\/li>)/gs, "<ul style='margin:8px 0'>$1</ul>");
-  h = h.replace(/\n{2,}/g, "</p><p style='margin:8px 0;line-height:1.7'>");
-  h = h.replace(/\n/g, "<br/>");
+  h = h.replace(
+    /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+    "<a href='$2' target='_blank' rel='noreferrer'>$1</a>",
+  );
 
-  // Restore the code spans verbatim (their contents were escaped up front).
-  h = h.replace(/\u0000CODE(\d+)\u0000/g, (_match, index: string) => codeSpans[Number(index)] ?? "");
+  return h.replace(/\u0000CODE(\d+)\u0000/g, (_match, index: string) => codeSpans[Number(index)] ?? "");
+}
 
-  return `<div style='font-size:14px;line-height:1.7;color:#6B7280'><p style='margin:8px 0;line-height:1.7'>${h}</p></div>`;
+export function mdToHtml(md: string): string {
+  const lines = md.replace(/\r\n?/g, "\n").split("\n");
+
+  // The page renders its own <h1>; drop the document's leading "# Title".
+  let firstContent = 0;
+  while (firstContent < lines.length && lines[firstContent].trim() === "") firstContent += 1;
+  if (firstContent < lines.length && /^#\s+/.test(lines[firstContent].trim())) {
+    lines.splice(firstContent, 1);
+  }
+
+  const blocks: string[] = [];
+  let paragraph: string[] = [];
+  let listItems: string[] = [];
+
+  const flushParagraph = () => {
+    if (paragraph.length === 0) return;
+    blocks.push(`<p>${paragraph.map(inlineMarkdown).join("<br/>")}</p>`);
+    paragraph = [];
+  };
+  const flushList = () => {
+    if (listItems.length === 0) return;
+    blocks.push(`<ul>${listItems.map((item) => `<li>${inlineMarkdown(item)}</li>`).join("")}</ul>`);
+    listItems = [];
+  };
+  const flushAll = () => {
+    flushParagraph();
+    flushList();
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.replace(/\s+$/, "");
+    const trimmed = line.trim();
+
+    if (!trimmed) {
+      flushAll();
+      continue;
+    }
+
+    const heading = trimmed.match(/^(#{2,3})\s+(.+)$/);
+    if (heading) {
+      flushAll();
+      const tag = heading[1].length === 2 ? "h2" : "h3";
+      blocks.push(`<${tag}>${inlineMarkdown(heading[2])}</${tag}>`);
+      continue;
+    }
+
+    // Any remaining "#" heading is demoted — never a second <h1>.
+    if (/^#\s+/.test(trimmed)) {
+      flushAll();
+      blocks.push(`<h2>${inlineMarkdown(trimmed.replace(/^#\s+/, ""))}</h2>`);
+      continue;
+    }
+
+    const listItem = trimmed.match(/^(?:- |\* )(.+)$/);
+    if (listItem) {
+      flushParagraph();
+      listItems.push(listItem[1]);
+      continue;
+    }
+
+    flushList();
+    paragraph.push(trimmed);
+  }
+
+  flushAll();
+  return `<div class="legal-body">${blocks.join("")}</div>`;
 }

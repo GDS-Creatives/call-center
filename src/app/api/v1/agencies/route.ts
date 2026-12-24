@@ -1,4 +1,4 @@
-import { apiHandler, ok, created, fail } from "@/server/api-utils";
+import { apiHandler, ok, created, fail, clearAuthCache } from "@/server/api-utils";
 import { agencies, agents, systemSettings, recruitmentInvites } from "@/server/repositories";
 import { validate, createAgencySchema } from "@/server/validate";
 import { transaction, query } from "@/server/db";
@@ -155,5 +155,9 @@ export const POST = apiHandler(async (req, context) => {
     inviteSummary.failed.push(...validEmails);
   }
 
+  // The creating/leaving agent's cached auth context still points at the old
+  // agency (isHead=false) for up to 60s — drop the cache so the very next
+  // request sees the new agency + headship.
+  clearAuthCache();
   return created({ ...agency, invites: inviteSummary }, isAgent ? "Agency created — you are now the agency head" : "Agency created");
 }, { resource: "agency", action: "create" });

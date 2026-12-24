@@ -46,6 +46,23 @@ function post(payload: unknown) {
 
 beforeAll(() => {
   process.env.WEBHOOK_LOG_FILE = join(tmpdir(), `webhook-test-${Date.now()}.log`);
+  // The mock provider's webhook is opt-in over HTTP (unsigned transport);
+  // these tests exercise the client_state handling on that transport.
+  process.env.ALLOW_MOCK_TELEPHONY_WEBHOOK = "1";
+});
+
+describe("telephony webhook route — mock provider exposure guard", () => {
+  it("refuses the unsigned mock provider webhook unless explicitly enabled", async () => {
+    const prev = process.env.ALLOW_MOCK_TELEPHONY_WEBHOOK;
+    delete process.env.ALLOW_MOCK_TELEPHONY_WEBHOOK;
+    try {
+      const res = await post({ anything: true });
+      expect(res.status).toBe(404);
+      expect(processMock).not.toHaveBeenCalled();
+    } finally {
+      process.env.ALLOW_MOCK_TELEPHONY_WEBHOOK = prev;
+    }
+  });
 });
 
 beforeEach(() => {

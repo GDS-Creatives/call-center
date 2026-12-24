@@ -356,8 +356,27 @@
 }
 
 @media (max-width: 640px) {
+  .wrapper {
+    padding: 44px 16px 28px;
+  }
+
+  .ctaCard {
+    padding: 30px 22px;
+    border-radius: 22px;
+    gap: 24px;
+  }
+
+  .desktopBreak {
+    display: none;
+  }
+
   .ctaTitle {
     font-size: 1.75rem;
+  }
+
+  .ctaSubtitle {
+    font-size: 0.92rem;
+    line-height: 1.55;
   }
 
   .ctaRight {
@@ -369,11 +388,13 @@
   .btnSecondary {
     width: 100%;
     justify-content: center;
+    min-height: 52px;
   }
 
   .footerContent {
     grid-template-columns: 1fr 1fr;
     gap: 28px;
+    margin-top: 40px;
   }
 
   .brandCol {

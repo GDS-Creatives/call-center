@@ -438,44 +438,261 @@
 /* ==========================================================================
    RESPONSIVE (Tablets & Mobile)
    ========================================================================== */
+/* Mobile vertical connector: hidden on the desktop 5-column timeline. */
+.mobileConnector {
+  display: none;
+}
+
+.beam {
+  position: absolute;
+  left: -1px;
+  top: -45%;
+  width: 4px;
+  height: 46%;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(192, 132, 252, 0.92) 36%,
+    #ffffff 52%,
+    rgba(192, 132, 252, 0.92) 68%,
+    transparent 100%
+  );
+  filter: drop-shadow(0 0 8px #a855f7);
+  animation: mobileFlow 3.2s linear infinite;
+}
+
+.beamDelay {
+  animation-delay: 1.6s;
+  opacity: 0.85;
+}
+
+@keyframes mobileFlow {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(325%);
+  }
+}
+
 @media (max-width: 1024px) {
+  .wrapper {
+    padding: 3rem 1.25rem 3.75rem;
+  }
+
   .logoGrid {
     justify-content: center;
-    gap: 1.75rem 2.5rem;
+    gap: 1.25rem 1.75rem;
+    padding: 0;
+  }
+
+  .sectionDivider {
+    margin: 2.5rem auto 2.4rem;
+  }
+
+  .headerGroup {
+    margin-bottom: 2.25rem;
   }
 
   .stepsGrid {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 2.5rem 1rem;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 4px 0;
   }
 
   .svgWrapper {
     display: none;
   }
 
+  .mobileConnector {
+    display: block;
+    position: absolute;
+    top: 32px;
+    bottom: 32px;
+    left: 31px;
+    width: 2px;
+    border-radius: 999px;
+    background: rgba(168, 85, 247, 0.26);
+    box-shadow: 0 0 14px rgba(168, 85, 247, 0.24);
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .stepColumn {
+    position: relative;
+    z-index: 2;
+    flex-direction: row;
+    align-items: flex-start;
+    text-align: left;
+    gap: 16px;
+    padding-bottom: 22px;
+  }
+
+  .stepColumn:last-child {
+    padding-bottom: 0;
+  }
+
+  .circleAnchor {
+    width: 64px;
+    min-width: 64px;
+    height: 64px;
+    margin-bottom: 0;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .stepCircle {
+    width: 58px !important;
+    height: 58px !important;
+  }
+
+  .stepIcon {
+    transform: none;
+  }
+
+  .stepIcon svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .stepContent {
+    align-items: flex-start;
+    padding: 2px 0 0;
+    text-align: left;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .stepNumber {
+    margin-bottom: 0.18rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #c084fc;
+  }
+
+  .stepTitle {
+    margin-bottom: 0.28rem;
+    font-size: 1.03rem;
+    color: #ffffff;
+  }
+
+  .stepDescription {
+    max-width: none;
+    font-size: 0.87rem;
+    line-height: 1.5;
+    color: #b9b1cb;
+  }
+
   .title {
-    font-size: 2rem;
+    font-size: clamp(1.8rem, 3.8vw, 2.25rem);
   }
 }
 
 @media (max-width: 640px) {
   .wrapper {
-    padding: 3rem 1rem;
+    padding: 2.5rem 1rem 3.25rem;
+  }
+
+  .trustedHeader {
+    gap: 0.8rem;
+    margin-bottom: 1.35rem;
+  }
+
+  .trustedText {
+    font-size: 0.66rem;
+    letter-spacing: 0.13em;
+    white-space: nowrap;
   }
 
   .logoGrid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1.5rem;
-    justify-items: center;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.95rem 1rem;
+    justify-items: start;
+    padding: 0 0.35rem;
   }
 
-  .stepsGrid {
-    grid-template-columns: 1fr;
-    gap: 2.5rem;
+  .logoItem {
+    gap: 0.5rem;
+  }
+
+  .logoIcon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .logoName {
+    font-size: 0.86rem;
+  }
+
+  .sectionDivider {
+    margin: 2rem auto 1.85rem;
+  }
+
+  .headerGroup {
+    margin-bottom: 1.85rem;
+  }
+
+  .badge {
+    margin-bottom: 0.55rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
   }
 
   .title {
-    font-size: 1.65rem;
+    font-size: 1.72rem;
+    line-height: 1.18;
+  }
+
+  .stepColumn {
+    gap: 14px;
+    padding-bottom: 19px;
+  }
+
+  .stepCircle {
+    width: 54px !important;
+    height: 54px !important;
+  }
+
+  .circleAnchor {
+    width: 58px;
+    min-width: 58px;
+    height: 58px;
+  }
+
+  .mobileConnector {
+    top: 28px;
+    bottom: 28px;
+    left: 28px;
+  }
+
+  .stepIcon svg {
+    width: 25px;
+    height: 25px;
+  }
+
+  .stepTitle {
+    font-size: 0.99rem;
+  }
+
+  .stepDescription {
+    font-size: 0.84rem;
+    line-height: 1.48;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beam {
+    animation: none;
+    opacity: 0.6;
   }
 }

@@ -61,6 +61,19 @@ export function drivePreviewUrl(url: string): string | null {
 }
 
 /**
+ * Thumbnail image for a Google Drive file. Drive's share/download endpoints
+ * respond with an attachment or HTML page, so a pasted Drive link inside
+ * <img>/<video> renders as a broken icon / black box; the thumbnail endpoint
+ * returns a real JPEG that can be shown as the card preview while Preview /
+ * Download / Open in Drive stay the explicit ways to view the actual file.
+ * Null when the URL isn't a Drive link.
+ */
+export function driveThumbnailUrl(url: string, size = 1000): string | null {
+  const id = driveFileId(url);
+  return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w${size}` : null;
+}
+
+/**
  * Google Drive share links (…/file/d/ID/view, …/open?id=ID) render as HTML
  * pages — <img>/<video> show nothing. Rewrite to the direct-download form
  * so pasted Drive links just work. Anything else passes through untouched.

@@ -175,6 +175,13 @@ export class CampaignRepository extends BaseRepository<CampaignRow> {
     order?: "asc" | "desc";
     limit: number;
     offset: number;
+    /**
+     * When provided, exclusive campaigns are hidden unless assigned to this
+     * agency or agent. The predicate runs in SQL BEFORE LIMIT/OFFSET so
+     * hidden rows never consume a page slot and the count matches the rows a
+     * viewer can actually see.
+     */
+    visibleTo?: { agencyId?: string | null; agentId?: string | null };
   }): Promise<{ rows: CampaignWithBidRow[]; total: number }> {
     const where: string[] = ["c.deleted_at IS NULL"];
     const queryParams: unknown[] = [];
@@ -197,6 +204,22 @@ export class CampaignRepository extends BaseRepository<CampaignRow> {
     if (params.search) {
       where.push(`c.name ILIKE $${i++}`);
       queryParams.push(`%${params.search}%`);
+    }
+    if (params.visibleTo) {
+      const agencyIdx = i++;
+      const agentIdx = i++;
+      where.push(`(
+        NOT (c.is_exclusive = true OR c.visibility = 'exclusive')
+        OR EXISTS (
+          SELECT 1 FROM app.campaign_assignments ca
+          WHERE ca.campaign_id = c.id
+            AND (
+              ($${agencyIdx}::uuid IS NOT NULL AND ca.agency_id = $${agencyIdx}::uuid)
+              OR ($${agentIdx}::uuid IS NOT NULL AND ca.agent_id = $${agentIdx}::uuid)
+            )
+        )
+      )`);
+      queryParams.push(params.visibleTo.agencyId ?? null, params.visibleTo.agentId ?? null);
     }
     const whereClause = `WHERE ${where.join(" AND ")}`;
 

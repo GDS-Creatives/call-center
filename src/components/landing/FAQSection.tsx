@@ -81,7 +81,7 @@ export default function FAQSection({
           </div>
 
           <Title className={styles.title}>
-            Everything you need to know about 
+            Everything you need to know about{" "}
             <span className={styles.gradientText}>Coverage Calls.</span>
           </Title>
 

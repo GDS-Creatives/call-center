@@ -81,7 +81,11 @@ export const GET = apiHandler(async (req, context) => {
 
 export const POST = apiHandler(async (req, context) => {
   const body = validate(createAgentSchema, await req.json());
-  const agencyId = context.agencyId ?? body.agency_id;
+  // Platform admin may create an agent in any agency (honor the explicit
+  // agency_id); everyone else is always pinned to their own agency.
+  const agencyId: string = context.user?.role === "admin"
+    ? (context.agencyId ? (body.agency_id || context.agencyId) : body.agency_id)
+    : (context.agencyId ?? body.agency_id);
 
   // If user_id provided instead of membership_id, auto-create membership
   let membershipId = body.membership_id;

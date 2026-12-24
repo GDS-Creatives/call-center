@@ -65,10 +65,30 @@
   opacity: 0.9;
 }
 
-/* Sits above the globe (z 1), below the copy (z 4). Enabled only when the hero
-   stacks (<=1080px) so the breadcrumb / headline never sit on the bright globe. */
+/* Sits above the globe (z 1), below the copy (z 4). Always on: on desktop it
+   keeps the copy on the left readable against the globe's bright edge, and at
+   <=1080px (stacked hero) it becomes a full dark veil so the breadcrumb,
+   headline and paragraph never sit directly on the globe image. */
 .heroScrim {
-  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(8, 5, 16, 0.96) 0%,
+      rgba(8, 5, 16, 0.84) 34%,
+      rgba(8, 5, 16, 0.38) 62%,
+      rgba(8, 5, 16, 0.12) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(8, 5, 16, 0.68) 0%,
+      rgba(8, 5, 16, 0.1) 28%,
+      rgba(8, 5, 16, 0.18) 68%,
+      rgba(8, 5, 16, 0.8) 100%
+    );
 }
 
 /* The public header is a fixed pill (~67px tall); the top padding clears it
@@ -87,7 +107,7 @@
   gap: 8px;
   margin-bottom: 16px;
   font-size: 0.875rem;
-  color: #a6a1b8;
+  color: #c9c3da;
 }
 
 /* 44px tap target for the breadcrumb link without changing its visual line. */
@@ -97,7 +117,7 @@
   min-height: 44px;
   margin-left: -6px;
   padding: 0 6px;
-  color: #a6a1b8;
+  color: #c9c3da;
   text-decoration: none;
   transition: color 0.2s ease;
 }
@@ -167,6 +187,7 @@
   letter-spacing: -0.03em;
   color: var(--text);
   text-wrap: balance;
+  text-shadow: 0 2px 28px rgba(0, 0, 0, 0.35);
 }
 
 .gradientText {
@@ -182,7 +203,8 @@
   max-width: 540px;
   font-size: 1.0625rem;
   line-height: 1.65;
-  color: var(--text-muted);
+  color: #ddd6ec;
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.45);
 }
 
 .heroActions {
@@ -712,6 +734,35 @@
 /* ── Responsive ───────────────────────────────────────────────────── */
 
 @media (max-width: 1080px) {
+  .heroGlobe {
+    background-position: 66% top;
+    filter: brightness(0.46) contrast(1.08);
+    opacity: 0.9;
+  }
+
+  .heroAura {
+    opacity: 0.5;
+  }
+
+  /* Stacked hero: full dark veil over the globe so the breadcrumb, headline,
+     subtitle and buttons stay high-contrast on tablets and phones. */
+  .heroScrim {
+    background:
+      radial-gradient(
+        110% 70% at 50% 28%,
+        rgba(8, 5, 16, 0.5) 0%,
+        rgba(8, 5, 16, 0.78) 58%,
+        rgba(8, 5, 16, 0.96) 100%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(8, 5, 16, 0.9) 0%,
+        rgba(8, 5, 16, 0.74) 32%,
+        rgba(8, 5, 16, 0.84) 68%,
+        rgba(8, 5, 16, 0.97) 100%
+      );
+  }
+
   .heroGrid {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;

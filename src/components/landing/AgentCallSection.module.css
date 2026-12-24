@@ -880,6 +880,13 @@
 }
 
 @media (max-width: 768px) {
+  .section {
+    min-height: auto;
+    padding: 56px 16px;
+  }
+  .wrapper {
+    gap: 36px;
+  }
   .windowBody {
     grid-template-columns: 1fr;
   }
@@ -888,6 +895,13 @@
     justify-content: space-around;
   }
   .headline {
-    font-size: 2.1rem;
+    font-size: 2.05rem;
+  }
+  .subheadline {
+    font-size: 0.95rem;
+    margin-bottom: 24px;
+  }
+  .featureList {
+    margin-bottom: 28px;
   }
 }

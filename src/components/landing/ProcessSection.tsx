@@ -277,6 +277,12 @@ export default function ProcessSection() {
 
           {/* 5 Process Steps */}
           <div className={styles.stepsGrid}>
+            {/* Mobile/tablet vertical neon beam — replaces the hidden desktop
+                horizontal curve with a moving light pulse down the timeline. */}
+            <div className={styles.mobileConnector} aria-hidden="true">
+              <span className={styles.beam} />
+              <span className={`${styles.beam} ${styles.beamDelay}`} />
+            </div>
             {steps.map((item, index) => (
               <div key={index} className={styles.stepColumn}>
                 {/* Glowing Animated Circle Node */}

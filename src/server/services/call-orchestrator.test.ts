@@ -484,6 +484,64 @@ describe("routeCall — idempotency under duplicate/redelivered jobs", () => {
   });
 });
 
+describe("routeCall — failure after claim releases the claim for retry", () => {
+  it("releases ringing→routing when a post-claim lookup fails before any agent leg dialed", async () => {
+    findByIdMock
+      .mockResolvedValueOnce(makeCall({ state: "routing" }))
+      .mockResolvedValueOnce(makeCall({ state: "ringing", agent_id: null, provider_agent_call_id: null }));
+    findAvailableMock.mockRejectedValueOnce(new Error("db hiccup"));
+
+    await expect(routeCall("call-1")).rejects.toThrow("db hiccup");
+
+    expect(claimStateMock).toHaveBeenCalledWith(
+      "call-1", "ringing", "routing", "agency-1", { ring_started_at: null }, undefined,
+    );
+  });
+
+  it("does NOT release the claim if an agent leg was already dialed (never double-dial)", async () => {
+    const prevSip = process.env.TELNYX_WEBRTC_SIP_USER;
+    process.env.TELNYX_WEBRTC_SIP_USER = "qa-sip";
+    try {
+      const { query: dbQuery } = await import("@/server/db");
+      vi.mocked(dbQuery).mockImplementation(async (sql: string, params?: unknown[]) => {
+        if (sql.includes("wallet_cents")) {
+          const ids = (params?.[0] as string[]) ?? [];
+          return ids.map((id) => ({ id, wallet_cents: "100000", has_sub: false, agency_postpaid: false }));
+        }
+        return [];
+      });
+      findByIdMock
+        .mockResolvedValueOnce(makeCall({ state: "routing" }))
+        .mockResolvedValueOnce(makeCall({ state: "ringing", agent_id: null, provider_agent_call_id: null }));
+      campaignFindByIdMock.mockResolvedValueOnce({
+        id: "campaign-1",
+        price_cents: 100,
+        routing_strategy: "priority",
+        allowed_endpoints: ["webrtc"],
+        target_states: [],
+        required_license: null,
+        required_skills: [],
+      });
+      findAvailableMock.mockResolvedValueOnce([liveAgent("agent-1")]);
+      findByCampaignMock.mockResolvedValueOnce({ e164: "+15551230000" });
+      // 1st claim (routing→ringing) succeeds via default impl; attach claim rejects.
+      claimStateMock
+        .mockImplementationOnce((_id: string, _from: string, _to: string, _agency: string, extra: Record<string, unknown> = {}) =>
+          Promise.resolve(makeCall({ ...extra, state: "ringing" })))
+        .mockRejectedValueOnce(new Error("attach write failed"));
+
+      await expect(routeCall("call-1")).rejects.toThrow("attach write failed");
+
+      const states = (claimStateMock.mock.calls as unknown[][]).map((c) => [c[1], c[2]]);
+      expect(states).toEqual([["routing", "ringing"], ["ringing", "ringing"]]);
+      expect(states.some(([from, to]) => from === "ringing" && to === "routing")).toBe(false);
+    } finally {
+      if (prevSip === undefined) delete process.env.TELNYX_WEBRTC_SIP_USER;
+      else process.env.TELNYX_WEBRTC_SIP_USER = prevSip;
+    }
+  });
+});
+
 describe("routeCall — live-for-campaign gate (P1.2)", () => {
   beforeEach(async () => {
     // The routing gate now uses the SAME price rule as the charge

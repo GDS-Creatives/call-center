@@ -148,4 +148,20 @@ describe("exclusive visibility (client feedback 5)", () => {
     expect(body.data.map((r) => r.id)).toEqual(["camp-vip"]);
     expect(body.data[0].assignment_status).toBe("Assigned");
   });
+
+  it("pushes the visibility rule into the SQL query so pagination stays accurate", async () => {
+    findManyWithBidMock.mockResolvedValue({ rows: [{ ...bidRow }], total: 9 });
+    const res = await get("/api/v1/agent/campaigns?status=active&page=1&limit=10");
+    expect(res.status).toBe(200);
+    expect(findManyWithBidMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        limit: 10,
+        offset: 0,
+        visibleTo: { agencyId: "agency-1", agentId: "agent-1" },
+      }),
+    );
+    const body = (await res.json()) as { pagination: { total: number; totalPages: number } };
+    expect(body.pagination.total).toBe(9);
+    expect(body.pagination.totalPages).toBe(1);
+  });
 });

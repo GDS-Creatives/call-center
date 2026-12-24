@@ -15,23 +15,19 @@ export default async function TermsPage() {
   const isLive = section?.active && body.length > 0;
 
   return (
-    <section className="page-section">
-      <div className="content-page" style={{ maxWidth: 1200, margin: "0 auto", padding: "80px 24px" }}>
-        <div className="section-label" style={{ marginBottom: 16 }}>TERMS / 01</div>
-        <h1 style={{ font: "500 42px var(--serif)", letterSpacing: "-0.04em", margin: "0 0 16px" }}>{section?.title || "Terms of Service"}</h1>
+    <section className="legal-page">
+      <div className="legal-article">
+        <div className="section-label legal-eyebrow">TERMS / 01</div>
+        <h1 className="legal-title">{section?.title || "Terms of Service"}</h1>
         {isLive ? (
-          <div style={{ textAlign: "left", marginTop: 24 }} dangerouslySetInnerHTML={{ __html: mdToHtml(body) }} />
+          <div dangerouslySetInnerHTML={{ __html: mdToHtml(body) }} />
         ) : (
-          <>
-            <p style={{ color: "var(--muted)", fontSize: 14, lineHeight: 1.6, margin: "0 0 24px", textAlign: "center" }}>
-              Content coming soon. This page is reserved — check back shortly or explore the homepage.
-            </p>
-            <div style={{ textAlign: "center" }}>
-              <Link href="/#how-it-works" className="btn btn-primary" style={{ textDecoration: "none" }}>
-                Back to homepage →
-              </Link>
-            </div>
-          </>
+          <div className="legal-fallback">
+            <p>Content coming soon. This page is reserved — check back shortly or explore the homepage.</p>
+            <Link href="/#how-it-works" className="btn btn-primary">
+              Back to homepage →
+            </Link>
+          </div>
         )}
       </div>
     </section>

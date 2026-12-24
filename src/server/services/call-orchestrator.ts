@@ -454,6 +454,12 @@ export async function routeCall(callId: string, options: { client?: PoolClient; 
     return { selected: null, claimed: false, snapshot: {} };
   }
 
+  // Tracks whether an agent leg was actually dialed. If a later step fails
+  // (e.g. the attach claim), the call row still shows no agent_id — but the
+  // agent's phone is already ringing, so the claim must NOT be released to
+  // `routing` or a retry would double-dial.
+  let agentLegDialed = false;
+  try {
   // Lookups. When running inside a transaction (client provided) the queries
   // MUST be sequential — node-postgres queues concurrent queries on one client
   // and pg@9 removes that behavior. On the pool (worker path) they parallelize.
@@ -698,6 +704,7 @@ export async function routeCall(callId: string, options: { client?: PoolClient; 
       return { selected: result.selected.id, ringResult, snapshot: { ...snapshot, ringError } };
     }
 
+    agentLegDialed = true;
     // Re-claim with the dialed details. If the call moved on while we dialed
     // (caller hung up → missed, failover claimed → routing), cancel the just-
     // dialed agent leg so it can't keep ringing a phantom.
@@ -762,6 +769,26 @@ export async function routeCall(callId: string, options: { client?: PoolClient; 
   }
 
   return { selected: null, snapshot };
+  } catch (err) {
+    // A transient failure after the routing→ringing claim (DB hiccup, provider
+    // config error, etc.) must NOT strand the call in `ringing` with no agent
+    // leg: pg-boss retries the route-call job, but routeCall only dials from
+    // `routing` — so the retry would bail on the state guard and the caller
+    // would sit until the 45s orphan cleanup marks it missed. Release the
+    // claim when no agent leg was attached/dialed, letting the retry (or the
+    // maintenance requeue) route it normally. If an agent leg WAS attached,
+    // leave the call ringing/expire normally — never double-dial.
+    try {
+      const current = await calls.findById(call.id, undefined, client);
+      if (!agentLegDialed && current && current.state === "ringing" && !current.agent_id && !current.provider_agent_call_id) {
+        await calls.claimState(call.id, "ringing", "routing", call.agency_id, { ring_started_at: null }, client);
+        console.warn(`[routeCall] released ringing claim for call=${callId.slice(0, 8)} after error — retry can route`);
+      }
+    } catch (releaseErr) {
+      console.error(`[routeCall] failed to release claim for call=${callId.slice(0, 8)}:`, String((releaseErr as Error)?.message ?? releaseErr));
+    }
+    throw err;
+  }
 }
 
 export type NoAnswerReason = "timeout" | "rejected" | "agent_ended";

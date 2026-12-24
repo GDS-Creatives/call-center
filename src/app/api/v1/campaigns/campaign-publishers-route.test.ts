@@ -61,10 +61,10 @@ beforeEach(() => {
 });
 
 describe("campaign publishers sub-route (multi-publisher)", () => {
-  it("GET scopes findById to the agency then returns join ids", async () => {
+  it("platform admin GET is unscoped then returns join ids", async () => {
     const res = await publishersRoute.GET(req("GET", "/x"), ctx("camp-1"));
     expect(res.status).toBe(200);
-    expect(findByIdMock).toHaveBeenCalledWith("camp-1", "agency-1");
+    expect(findByIdMock).toHaveBeenCalledWith("camp-1", undefined);
     expect(getPublisherIdsMock).toHaveBeenCalledWith("camp-1");
     const body = await res.json();
     expect(body.data).toEqual({ campaign_id: "camp-1", publisher_ids: ["pub-a"] });
@@ -92,7 +92,7 @@ describe("PATCH /api/v1/campaigns/[id] publisher branching", () => {
     expect(res.status).toBe(200);
     expect(setPublisherIdsMock).toHaveBeenCalledWith("camp-1", ["p1"]);
     expect(updateMock).not.toHaveBeenCalled();
-    expect(findByIdMock).toHaveBeenCalledWith("camp-1", "agency-1");
+    expect(findByIdMock).toHaveBeenCalledWith("camp-1", undefined);
   });
 
   it("single publisher_id syncs the join table too", async () => {
@@ -115,7 +115,7 @@ describe("PATCH /api/v1/campaigns/[id] publisher branching", () => {
     );
     expect(res.status).toBe(200);
     expect(setPublisherIdsMock).toHaveBeenCalledWith("camp-1", ["p1"]);
-    expect(updateMock).toHaveBeenCalledWith("camp-1", expect.objectContaining({ name: "New name" }), "agency-1");
+    expect(updateMock).toHaveBeenCalledWith("camp-1", expect.objectContaining({ name: "New name" }), undefined);
     // publisher_ids must not leak into the column update
     const [, data] = updateMock.mock.calls[0] as unknown as [string, Record<string, unknown>, string];
     expect(data).not.toHaveProperty("publisher_ids");

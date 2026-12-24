@@ -36,12 +36,15 @@ interface EarningsDay {
   earnings_cents: number;
 }
 
-function groupDailyEarnings(entries: WalletEntry[]): EarningsDay[] {
+export function groupDailyEarnings(entries: WalletEntry[]): EarningsDay[] {
   const map = new Map<string, number>();
   for (const e of entries) {
-    if (e.amount_cents <= 0) continue;
+    // BIGINT columns arrive as JSON strings; coerce so "+" adds numbers
+    // instead of concatenating them.
+    const cents = Number(e.amount_cents);
+    if (!Number.isFinite(cents) || cents <= 0) continue;
     const day = e.created_at.slice(0, 10);
-    map.set(day, (map.get(day) ?? 0) + e.amount_cents);
+    map.set(day, (map.get(day) ?? 0) + cents);
   }
   return Array.from(map.entries())
     .map(([date, earnings_cents]) => ({ date, earnings_cents }))
@@ -201,7 +204,15 @@ function AgentWalletInner() {
     fetch("/api/v1/wallet/entries?limit=100").then(async (res) => {
       if (res.ok) {
         const body = await res.json();
-        const list = body.data ?? [];
+        // Normalize BIGINT-as-string fields once so every sum/render below
+        // works with real numbers (thisPeriod/earnings totals concatenated
+        // strings before this).
+        const list: WalletEntry[] = (body.data ?? []).map((e: Record<string, unknown>) => ({
+          ...(e as unknown as WalletEntry),
+          amount_cents: Number(e.amount_cents) || 0,
+          running_balance:
+            e.running_balance == null ? undefined : Number(e.running_balance),
+        }));
         setEntries(list);
         setEarningsData(groupDailyEarnings(list));
       }

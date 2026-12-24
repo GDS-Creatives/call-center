@@ -202,7 +202,7 @@ function buildIdentityStep(data: SetupStatusData): SetupStep {
         id: "identity",
         title: "Identity",
         detail:
-          "Identity verification is not part of go-live yet; it arrives in a later phase.",
+          "Identity verification is not required right now — no action needed.",
         status: "neutral",
         statusLabel: "Not required",
       };

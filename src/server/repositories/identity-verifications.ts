@@ -35,7 +35,16 @@ export interface InsertPendingVerificationInput {
   ip: string | null;
 }
 
-/** Insert the one PENDING row for a freshly created Didit session. */
+/**
+ * Insert the one PENDING row for a freshly created Didit session.
+ *
+ * Didit returns the SAME open session (same session_id) when an agent clicks
+ * "Verify identity" again before finishing. That re-click must resume the
+ * existing pending row, not crash on the session_id unique key (23505).
+ * The conflict branch is a no-op that only returns the row when it belongs
+ * to the same user + agent; a foreign session_id matches nothing and fails
+ * closed below.
+ */
 export async function insertPendingVerification(
   input: InsertPendingVerificationInput,
 ): Promise<IdentityVerificationRow> {
@@ -43,6 +52,10 @@ export async function insertPendingVerification(
     `INSERT INTO app.identity_verifications
        (user_id, agent_id, agency_id, provider, session_id, workflow_id, status, ip)
      VALUES ($1, $2, $3, 'didit', $4, $5, 'pending', $6::inet)
+     ON CONFLICT (session_id) DO UPDATE
+       SET session_id = EXCLUDED.session_id
+     WHERE identity_verifications.user_id IS NOT DISTINCT FROM EXCLUDED.user_id
+       AND identity_verifications.agent_id = EXCLUDED.agent_id
      RETURNING id, user_id, agent_id, agency_id, provider, session_id, workflow_id,
                status, decision, ip::text AS ip, created_at, decided_at`,
     [

@@ -5,6 +5,22 @@ import { sendEmail, smtpConfigured } from "./email";
 import { EMAIL_SUBJECTS, verificationEmail, resetPasswordEmail } from "./email-templates";
 export const authConfigurationPresent = Boolean(process.env.BETTER_AUTH_SECRET && process.env.BETTER_AUTH_URL);
 
+const authBaseUrl =
+  process.env.BETTER_AUTH_URL
+  ?? process.env.APP_BASE_URL
+  ?? process.env.NEXT_PUBLIC_APP_URL
+  ?? "http://localhost:30001";
+
+// Extra browser origins allowed to call auth endpoints (comma-separated).
+// Used for local network/phone testing where the page URL is e.g.
+// http://192.168.x.x:30001 instead of localhost — never a wildcard.
+const extraTrustedOrigins = (process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+const trustedOrigins = Array.from(new Set([authBaseUrl, ...extraTrustedOrigins]));
+
 // Never sign sessions with a fallback secret. A known public value would let
 // anyone forge session cookies — fail fast in production instead.
 function resolveAuthSecret(): string {
@@ -22,10 +38,8 @@ export const auth = betterAuth({
   // Chain mirrors getAppBaseUrl (APP_BASE_URL is canonical). The old
   // localhost:3000 default was stale (dev serves :30001) and poisoned
   // production email links whenever BETTER_AUTH_URL was unset.
-  baseURL: process.env.BETTER_AUTH_URL
-    ?? process.env.APP_BASE_URL
-    ?? process.env.NEXT_PUBLIC_APP_URL
-    ?? "http://localhost:30001",
+  baseURL: authBaseUrl,
+  trustedOrigins,
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: smtpConfigured(),

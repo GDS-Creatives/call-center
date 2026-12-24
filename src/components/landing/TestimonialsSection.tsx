@@ -200,6 +200,10 @@ export default function TestimonialsSection() {
     return () => ctx.revert();
   }, []);
 
+  const row1 = cmsRow1 ?? testimonialsRow1;
+  const row2 = cmsRow2 ?? testimonialsRow2;
+  const mobileCards = [...row1, ...row2] as (typeof testimonialsRow1)[number][];
+
   const renderCard = (item: (typeof testimonialsRow1)[0], idx: number) => (
     <div key={`${item.id}-${idx}`} className={styles.card}>
       <div className={styles.cardGlow} />
@@ -253,11 +257,16 @@ export default function TestimonialsSection() {
 
       <div className={styles.sliderContainer}>
         <div className={styles.sliderTrack} ref={row1Ref}>
-          {(cmsRow1 ?? testimonialsRow1).concat(cmsRow1 ?? testimonialsRow1).map((item, idx) => renderCard(item as (typeof testimonialsRow1)[0], idx))}
+          {row1.concat(row1).map((item, idx) => renderCard(item as (typeof testimonialsRow1)[0], idx))}
         </div>
         <div className={styles.sliderTrack} ref={row2Ref}>
-          {(cmsRow2 ?? testimonialsRow2).concat(cmsRow2 ?? testimonialsRow2).map((item, idx) => renderCard(item as (typeof testimonialsRow2)[0], idx))}
+          {row2.concat(row2).map((item, idx) => renderCard(item as (typeof testimonialsRow2)[0], idx))}
         </div>
+      </div>
+
+      {/* Mobile/tablet: a snap-scrolling row instead of the clipped marquee. */}
+      <div className={styles.mobileGrid} aria-label="Customer testimonials">
+        {mobileCards.map((item, idx) => renderCard(item, idx))}
       </div>
 
       <div className={styles.proofBar}>

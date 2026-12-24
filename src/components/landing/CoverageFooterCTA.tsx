@@ -112,11 +112,11 @@ export default function CoverageFooterCTA() {
           {/* Left Content */}
           <div className={styles.ctaLeft}>
             <h2 className={styles.ctaTitle}>
-              Ready to start <br />
+              Ready to start <br className={styles.desktopBreak} />
               taking better calls?
             </h2>
             <p className={styles.ctaSubtitle}>
-              Join hundreds of agents and agencies growing <br />
+              Join hundreds of agents and agencies growing <br className={styles.desktopBreak} />
               their business with Coverage Calls.
             </p>
           </div>

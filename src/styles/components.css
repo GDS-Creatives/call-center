@@ -1840,7 +1840,11 @@
 
 /* ── Utility classes to replace inline styles ── */
 .flex { display: flex; }
-.flex-col { display: flex; flex-direction: column; }
+/* Do NOT set display here: components.css loads after Tailwind's utilities, so
+   `display:flex` here overrode `.hidden` and made `hidden xl:flex flex-col`
+   elements (e.g. the homepage agent card) visible and clipped on mobile.
+   Every current caller also applies `.flex`. Tailwind owns the display. */
+.flex-col { flex-direction: column; }
 .items-center { align-items: center; }
 .justify-center { justify-content: center; }
 .justify-end { justify-content: flex-end; }

@@ -46,6 +46,9 @@ export const GET = apiHandler(async (req, context) => {
     order,
     limit,
     offset: (page - 1) * limit,
+    // Exclusives are hidden unless assigned to this viewer. Push it into SQL
+    // BEFORE limit/offset so hidden rows never eat a page slot or skew totals.
+    visibleTo: { agencyId, agentId },
   });
 
   // Batch fetch assignment counts for these campaign ids

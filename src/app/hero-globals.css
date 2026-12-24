@@ -84,6 +84,83 @@
   -webkit-text-fill-color: transparent;
 }
 
+/* Hero V5 headline — editorial three-line lockup with a soft violet gradient
+   and a small accent rule; replaces the default Tailwind heading stack. */
+.hero-title-v5 {
+  margin: 0 0 1.15rem;
+  padding: 0;
+  font-family: Poppins, ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(2.35rem, 5.4vw, 4.1rem);
+  font-weight: 800;
+  line-height: 1.03;
+  letter-spacing: -0.045em;
+  color: #ffffff;
+  text-wrap: balance;
+}
+
+.hero-title-line {
+  display: block;
+}
+
+.hero-title-gradient {
+  padding-bottom: 0.06em;
+  background: linear-gradient(100deg, #ffffff 0%, #ece2ff 26%, #c084fc 58%, #e879f9 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  filter: drop-shadow(0 8px 28px rgba(168, 85, 247, 0.22));
+}
+
+.hero-title-tail {
+  color: #f4f0ff;
+}
+
+.hero-title-accent {
+  display: block;
+  width: 78px;
+  height: 3px;
+  margin-top: 20px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a855f7 0%, #e879f9 62%, rgba(232, 121, 249, 0) 100%);
+  box-shadow: 0 0 18px rgba(168, 85, 247, 0.45);
+}
+
+.hero-subtitle-v5 {
+  margin: 0 0 1.85rem;
+  max-width: 34rem;
+  color: #cbc4da;
+  font-size: 0.95rem;
+  font-weight: 400;
+  line-height: 1.65;
+}
+
+@media (min-width: 640px) {
+  .hero-subtitle-v5 {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-title-v5 {
+    margin-bottom: 1rem;
+    font-size: clamp(2.15rem, 9.4vw, 2.7rem);
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+  }
+
+  .hero-title-accent {
+    width: 58px;
+    height: 2.5px;
+    margin-top: 16px;
+  }
+
+  .hero-subtitle-v5 {
+    margin-bottom: 1.55rem;
+    line-height: 1.6;
+  }
+}
+
 /* Custom Scrollbar Hide */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
@@ -298,5 +375,26 @@
     flex-direction: row;
     align-items: center;
     width: auto;
+  }
+}
+
+/* Fixed header clearance for in-page anchor navigation. */
+#how-it-works,
+#agent-calls,
+#dashboard-preview,
+#features,
+#pricing,
+#testimonials {
+  scroll-margin-top: 88px;
+}
+
+@media (max-width: 640px) {
+  #how-it-works,
+  #agent-calls,
+  #dashboard-preview,
+  #features,
+  #pricing,
+  #testimonials {
+    scroll-margin-top: 76px;
   }
 }
