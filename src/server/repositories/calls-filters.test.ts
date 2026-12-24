@@ -121,10 +121,13 @@ describe("Calls Hub canonical filter contract", () => {
 
   it("computes buffer crossing from connected time and the campaign buffer", () => {
     const crossed = sqlFor(new URLSearchParams("buffer=crossed"));
-    expect(crossed.clauses.join(" ")).toContain("EXTRACT(EPOCH FROM (COALESCE(c.ended_at, NOW()) - c.connected_at)) > camp.buffer_seconds");
+    const crossedClause = crossed.clauses.join(" ");
+    expect(crossedClause).toContain("EXTRACT(EPOCH FROM (COALESCE(c.ended_at, NOW()) - c.connected_at))");
+    expect(crossedClause).toContain(">= COALESCE(camp.buffer_seconds, 30)");
 
     const notCrossed = sqlFor(new URLSearchParams("buffer=not_crossed"));
-    expect(notCrossed.clauses.join(" ")).toContain("<= camp.buffer_seconds");
+    expect(notCrossed.clauses.join(" ")).toContain("NOT (");
+    expect(notCrossed.clauses.join(" ")).toContain(">= COALESCE(camp.buffer_seconds, 30)");
   });
 
   it("keeps the existing comma-separated state filter", () => {

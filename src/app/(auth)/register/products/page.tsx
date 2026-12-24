@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { US_STATES } from "@/lib/us-states";
 import { showToast } from "@/lib/use-toast";
+import { trackMetaBrowserEvent } from "@/lib/meta-pixel-client";
 import {
   clearPendingSignupEmail,
   ensureAgentProfile,
@@ -110,7 +111,14 @@ export default function RegisterProductsPage() {
     try {
       // A session may already exist (email verification disabled) — push the
       // selection now. Otherwise the local copy is applied after sign-in.
-      await ensureAgentProfile({ endpoint: "/api/v1/signup/preferences" });
+      const result = await ensureAgentProfile({ endpoint: "/api/v1/signup/preferences" });
+      if (result?.agentId) {
+        trackMetaBrowserEvent(
+          "CompleteRegistration",
+          `complete_registration:${result.agentId}`,
+          { content_name: "Agent signup" },
+        );
+      }
     } catch {
       /* the local copy is kept — the dashboard retries after sign-in */
     }

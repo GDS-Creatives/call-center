@@ -613,11 +613,11 @@ describe("migration 0098 logs purge", () => {
     expect(sql).not.toContain("drop table");
   });
 
-  it("is the next real migration: 0098 is NOT reserved and 0094–0096 stay reserved", () => {
+  it("is the next real migration: 0098 is NOT reserved and 0094/0096 stay reserved", () => {
     const checker = readFileSync(join(process.cwd(), "scripts", "check-migrations.cjs"), "utf8");
     expect(checker).not.toContain('"0098"');
     expect(checker).toContain('"0094"');
-    expect(checker).toContain('"0095"');
+    expect(checker).not.toContain('"0095"'); // G4 landed 0095 on 2026-12-25
     expect(checker).toContain('"0096"');
   });
 });

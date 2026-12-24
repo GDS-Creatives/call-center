@@ -131,7 +131,7 @@ export default function AgentProfilePanel({ embedded = false, agentId }: AgentPr
       if (res.ok) {
         applyAgentUpdate(body.data);
         setEditingSkills(false);
-        showToast("Skills updated", "success");
+        showToast("Products updated", "success");
       } else {
         showToast(body.message ?? "Failed", "error");
       }
@@ -336,7 +336,7 @@ export default function AgentProfilePanel({ embedded = false, agentId }: AgentPr
           <div className="split u-align-items-center u-margin-bottom-var-space-4">
             <h2 className="u-font-500-18px-var-serif u-margin-0 u-letter-spacing-0-03em">Capabilities</h2>
             {!editingSkills && (
-              <button className="btn btn-sm btn-secondary" onClick={() => { setSkillsDraft([...agent.skills]); setEditingSkills(true); }}>Edit skills</button>
+              <button className="btn btn-sm btn-secondary" onClick={() => { setSkillsDraft([...agent.skills]); setEditingSkills(true); }}>Edit products</button>
             )}
           </div>
           {editingSkills ? (
@@ -361,7 +361,7 @@ export default function AgentProfilePanel({ embedded = false, agentId }: AgentPr
             </div>
           ) : (
             <dl className="data-list">
-              <dt>Skills</dt><dd className="text-mono-sm">{agent.skills?.length ? agent.skills.join(", ") : "None"}</dd>
+              <dt>Products</dt><dd className="text-mono-sm">{agent.skills?.length ? agent.skills.join(", ") : "None"}</dd>
               <dt>Licenses</dt><dd className="text-mono-sm">{agent.licenses?.length ? agent.licenses.join(", ") : "None"}</dd>
               <dt>States</dt><dd className="text-mono-sm">{agent.states?.length ? agent.states.join(", ") : "Any"}</dd>
               <dt>Endpoint types</dt><dd className="text-mono-sm">{agent.endpoint_types?.length ? agent.endpoint_types.join(", ") : "None"}</dd>

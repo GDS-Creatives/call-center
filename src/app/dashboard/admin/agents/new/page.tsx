@@ -133,7 +133,7 @@ export default function AdminNewAgentPage() {
       <PageHeader
         eyebrow="Agents"
         title="Create Agent"
-        description="Attach a user to an agency, set their routing priority and pick the licenses, verticals and states they can work."
+        description="Attach a user to an agency, set their routing priority and pick the licenses, products and states they can work."
         actions={<Link href="/dashboard/agents" className="btn btn-ghost btn-sm">Back to agents</Link>}
       />
 
@@ -183,7 +183,7 @@ export default function AdminNewAgentPage() {
             </section>
 
             <section className="card u-padding-var-space-5">
-              <SectionHeader as="h3" title="Licenses & skills" />
+              <SectionHeader as="h3" title="Licenses & products" />
 
               <div className="form-group">
                 <label className="form-label">Licenses</label>
@@ -198,8 +198,8 @@ export default function AdminNewAgentPage() {
 
               <div className="form-group">
                 <div className="u-display-flex u-align-items-center u-justify-content-space-between u-margin-bottom-6px">
-                  <label className="form-label u-margin-0">Skills (Vertical)</label>
-                  <button type="button" className="btn btn-sm btn-secondary" onClick={() => setShowNewVertical(true)}>+ New vertical</button>
+                  <label className="form-label u-margin-0">Products</label>
+                  <button type="button" className="btn btn-sm btn-secondary" onClick={() => setShowNewVertical(true)}>+ New product</button>
                 </div>
                 <div className="toggle-group">
                   {SKILL_OPTIONS.map((s) => (
@@ -242,7 +242,7 @@ export default function AdminNewAgentPage() {
                   <dd>{priority || "100"}</dd>
                   <dt>Licenses</dt>
                   <dd>{licenses.length ? licenses.join(", ") : "None"}</dd>
-                  <dt>Skills</dt>
+                  <dt>Products</dt>
                   <dd>{skills.length ? skills.join(", ") : "None"}</dd>
                   <dt>States</dt>
                   <dd>{states.length ? states.length + " selected" : "All eligible"}</dd>

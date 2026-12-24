@@ -48,6 +48,9 @@ export const POST = apiHandler(async (req, { user }) => {
     agentOnboardingStore(),
   );
   if (result.created) {
+    void import("@/server/services/ghl-sync")
+      .then(({ syncAgentToGhl }) => syncAgentToGhl(result.agent.id))
+      .catch(() => {});
     return created(
       result.agent,
       result.agent.membership_id
@@ -55,5 +58,8 @@ export const POST = apiHandler(async (req, { user }) => {
         : "Pending agent profile created — awaiting approval",
     );
   }
+  void import("@/server/services/ghl-sync")
+    .then(({ syncAgentToGhl }) => syncAgentToGhl(result.agent.id))
+    .catch(() => {});
   return ok(result.agent, "Agent already exists");
 }, { resource: "agents", action: "update" });

@@ -237,7 +237,7 @@ function AgentsInner() {
       },
     },
     {
-      key: "skills", header: "Skills",
+      key: "skills", header: "Products",
       render: (a) => <span className="text-mono-sm">{a.skills?.slice(0, 3).join(", ") || "\u2014"}</span>,
     },
     {

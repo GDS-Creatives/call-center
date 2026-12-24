@@ -22,10 +22,10 @@ describe("migration 0097 checkout IP evidence", () => {
     expect(sql).toContain("new.ip_trusted is distinct from old.ip_trusted");
   });
 
-  it("reserves the Phase G migration numbers without renumbering E3", () => {
+  it("keeps the remaining Phase G migration numbers reserved without renumbering E3", () => {
     const checker = readFileSync(join(process.cwd(), "scripts", "check-migrations.cjs"), "utf8");
     expect(checker).toContain('"0094"');
-    expect(checker).toContain('"0095"');
+    expect(checker).not.toContain('"0095"'); // G4 shipped 0095 on 2026-12-25
     expect(checker).toContain('"0096"');
   });
 });

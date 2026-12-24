@@ -4,6 +4,7 @@ import { presenceFreshSql } from "@/lib/presence";
 import { effectiveBalanceSql } from "@/server/repositories/wallet-entries";
 import { findRoutableAgencyIds } from "@/server/repositories/campaign-assignments";
 import { fundingLockSql, isFundingLockEnforced } from "@/server/services/agent-funding-lock";
+import { walletPriceCents } from "@/server/services/buffer-charge";
 
 export type PingRejectReason =
   | "unknown_campaign"
@@ -136,7 +137,7 @@ export async function evaluatePing(input: {
     };
   }
 
-  const priceCents = phone.effective_price_cents ?? 10;
+  const priceCents = walletPriceCents(phone.effective_price_cents ?? null);
   // Assigned campaigns ring agents outside the owner agency (incl. agent-only
   // assignments) — the scope must widen the same way routeCall does, or ping
   // rejects with no_agent_available while routeCall would have found someone.

@@ -170,6 +170,11 @@ export async function creditTopupPayment(
     amountCents: payment.amount_cents,
     feeCents: payment.fee_cents,
   }).catch(() => {});
+  // G3 Purchase: server CAPI event id `purchase:<stripe_session_id>` matches
+  // the browser event fired on the wallet payment-success return.
+  void import("@/server/services/meta-capi")
+    .then(({ trackPurchaseForPayment }) => trackPurchaseForPayment(payment))
+    .catch(() => {});
   return { credited: true };
 }
 

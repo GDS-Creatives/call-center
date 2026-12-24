@@ -80,6 +80,8 @@ async function probeMarkers(pool) {
     ["0098", funcs.has("purge_access_logs_before") && funcs.has("purge_webhook_events_before")],
     // Phase F6/F7 — Closed Sale + marketing showcase.
     ["0099", tables.has("closed_sales") && tables.has("showcase_sales") && tables.has("showcase_social_proof") && cols.has("app.agents.showcase_opt_in")],
+    // Phase G4 — GHL signup sync operational trail.
+    ["0095", tables.has("integration_sync_log")],
   ];
 
   return Object.fromEntries(markers);

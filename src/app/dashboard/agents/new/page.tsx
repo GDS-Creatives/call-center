@@ -141,7 +141,7 @@ export default function NewAgentPage() {
               <dl className="data-list">
                 <dt>Email</dt>
                 <dd className="text-mono-sm">{email || "—"}</dd>
-                <dt>Skills</dt>
+                <dt>Products</dt>
                 <dd className="text-mono-sm">{skills.length ? skills.join(", ") : "None selected"}</dd>
               </dl>
             </section>

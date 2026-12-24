@@ -11,6 +11,7 @@ vi.mock("@/server/db", () => ({
 vi.mock("@/server/rate-limit", () => ({
   createRateLimiter: () => limiterMock,
   clientIp: () => "127.0.0.1",
+  clientIpDetails: () => ({ ip: "127.0.0.1", source: "unknown", trusted: false }),
 }));
 
 const { POST } = await import("./route");

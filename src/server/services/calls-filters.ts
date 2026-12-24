@@ -2,6 +2,7 @@ import { createHash, createHmac } from "node:crypto";
 import { normalizeE164 } from "@/domain/phone";
 import { QUALIFIED_OUTCOMES } from "@/server/constants";
 import { ValidationError } from "@/server/errors";
+import { BUFFER_CROSSED_SQL } from "@/server/services/buffer-boundary";
 
 /**
  * Canonical Calls Hub filter contract.
@@ -315,11 +316,12 @@ export function buildCallFilterSql(
   }
 
   if (filters.buffer) {
-    const connectedExpression = "EXTRACT(EPOCH FROM (COALESCE(c.ended_at, NOW()) - c.connected_at))";
+    // One boundary definition for the charge, the sweep and the Calls hub
+    // (`elapsed >= buffer_seconds`, fractional seconds, database clock).
     clauses.push(
       filters.buffer === "crossed"
-        ? `${connectedExpression} > camp.buffer_seconds`
-        : `COALESCE(${connectedExpression}, 0) <= camp.buffer_seconds`,
+        ? BUFFER_CROSSED_SQL
+        : `NOT (${BUFFER_CROSSED_SQL})`,
     );
   }
 

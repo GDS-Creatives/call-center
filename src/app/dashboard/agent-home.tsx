@@ -7,7 +7,6 @@ import { Phone, PieChart, Target } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { MiniDonut, MiniLine } from "@/components/dashboard-mini-charts";
 import { AgentHero, AgentFeed } from "@/components/campaign-slots";
-import { useSkills } from "@/features/skills/use-skills";
 import { showToast } from "@/lib/use-toast";
 import SetupCard from "@/components/ui/setup-card";
 import DataTable from "@/components/data-table";
@@ -56,14 +55,6 @@ export default function AgentHome(){
   const [dispoData,setDispoData]=useState<{name:string;value:number}[]>([]);
   const [agentAvail,setAgentAvail]=useState<string>("offline");
   const [queuePos] = useState<number>(1);
-  // First-run verticals: new signups land here with zero skills and never
-  // discover the settings picker. Null = unknown (don't flash the banner).
-  const [agentSkills, setAgentSkills] = useState<string[] | null>(null);
-  const [skillDraft, setSkillDraft] = useState<string[]>([]);
-  const [savingSkills, setSavingSkills] = useState(false);
-  const [skillsDismissed, setSkillsDismissed] = useState(false);
-  const [myAgentId, setMyAgentId] = useState<string | null>(null);
-  const { names: skillOptions } = useSkills();
   const [walletCents,setWalletCents]=useState<number>(0);
 
   useEffect(()=>{
@@ -100,21 +91,10 @@ export default function AgentHome(){
             else if(meBody.data?.availability) setAgentAvail(meBody.data.availability);
             if(agentId) {
               recentUrl=`/api/v1/calls?agent_id=${encodeURIComponent(agentId)}&limit=5&sortBy=started_at&order=desc`;
-              setMyAgentId(agentId);
               const aRes=await fetch(`/api/v1/agents/${agentId}`); if(aRes.ok){
                 const ab=await aRes.json();
                 if(ab.data?.availability) setAgentAvail(ab.data.availability);
-                if (Array.isArray(ab.data?.skills)) {
-                  setAgentSkills(ab.data.skills);
-                  setSkillDraft(ab.data.skills);
-                } else {
-                  setAgentSkills([]);
-                }
-              } else {
-                setAgentSkills([]);
               }
-            } else {
-              setAgentSkills([]);
             }
           }
         }catch{}
@@ -300,66 +280,7 @@ export default function AgentHome(){
         }
       />
 
-      {/* Canonical setup checklist: keep this beside the first-run product
-          picker so a new agent can see blockers and the next action together. */}
       <SetupCard />
-
-      {/* First-run verticals: fresh signups arrive with zero skills and would
-          otherwise never discover the settings picker. Default verticals
-          only (server filters exclusive out for agents). */}
-      {agentSkills !== null && agentSkills.length === 0 && !skillsDismissed && (
-        <section className="card" aria-label="Pick your verticals">
-          <SectionHeader
-            title="What do you sell? Pick your verticals"
-            description="Campaigns requiring these route to you. You can change this anytime in Settings."
-            actions={<button className="btn btn-ghost btn-sm" onClick={() => setSkillsDismissed(true)}>Later</button>}
-          />
-          <div className="chip-picker u-margin-top-var-space-3">
-            {skillOptions.map((s) => (
-              <button
-                key={s}
-                type="button"
-                className={`chip-option${skillDraft.includes(s) ? " chip-option--active" : ""}`}
-                onClick={() => setSkillDraft((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]))}
-                aria-pressed={skillDraft.includes(s)}
-              >
-                {s}
-              </button>
-            ))}
-            {skillOptions.length === 0 && <span className="text-muted u-font-size-var-text-xs">Loading verticals…</span>}
-          </div>
-          <div className="u-margin-top-var-space-3">
-            <button
-              className="btn btn-primary btn-sm"
-              disabled={savingSkills || skillDraft.length === 0 || !myAgentId}
-              onClick={async () => {
-                if (!myAgentId) return;
-                setSavingSkills(true);
-                try {
-                  const res = await fetch(`/api/v1/agents/${myAgentId}`, {
-                    method: "PATCH",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ skills: skillDraft }),
-                  });
-                  if (res.ok) {
-                    const body = await res.json();
-                    setAgentSkills(body.data?.skills ?? skillDraft);
-                    showToast("Verticals saved — calls can now route to you", "success");
-                  } else {
-                    const body = await res.json().catch(() => ({}));
-                    showToast(body.message ?? "Failed to save verticals", "error");
-                  }
-                } catch {
-                  showToast("Network error saving verticals", "error");
-                }
-                setSavingSkills(false);
-              }}
-            >
-              {savingSkills ? "Saving…" : `Save verticals${skillDraft.length ? ` (${skillDraft.length})` : ""}`}
-            </button>
-          </div>
-        </section>
-      )}
 
       {/* STATUS + NEXT ACTION + QUICK ACTIONS */}
       <div className="cc-row cc-row--2">

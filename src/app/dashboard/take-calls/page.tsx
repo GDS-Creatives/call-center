@@ -212,6 +212,14 @@ function TakeCallsInner() {
 		funding_locked_message: string;
 	} | null>(null);
 	const [fundingChecked, setFundingChecked] = useState(false);
+	// Canonical identity gate (same source as /api/v1/me/setup and
+	// onlineBlockers) so the Take Calls checklist never hides an identity
+	// blocker while Go Online is actually disabled by it.
+	const [identity, setIdentity] = useState<{
+		ok: boolean;
+		status: string;
+		blocker: string | null;
+	} | null>(null);
 	const [liveCampaigns, setLiveCampaigns] = useState<
 		Array<{ id: string; name: string; is_live_for_me?: boolean }>
 	>([]);
@@ -363,6 +371,29 @@ function TakeCallsInner() {
 				});
 			}
 		}).catch(() => {}).finally(() => setFundingChecked(true));
+		fetch("/api/v1/me/setup")
+			.then(async (r) => {
+				if (!r.ok) {
+					setIdentity({ ok: true, status: "unavailable", blocker: null });
+					return;
+				}
+				const b = await r.json();
+				if (!b.data) {
+					setIdentity({ ok: true, status: "unavailable", blocker: null });
+					return;
+				}
+				const blockers: string[] = Array.isArray(b.data.blockers) ? b.data.blockers : [];
+				const blocker =
+					blockers.find(
+						(x) => typeof x === "string" && x.toLowerCase().includes("identity verification"),
+					) ?? null;
+				setIdentity({
+					ok: blocker == null,
+					status: String(b.data.identity_status ?? "unknown"),
+					blocker,
+				});
+			})
+			.catch(() => setIdentity({ ok: true, status: "unavailable", blocker: null }));
 	}, [agentId, fetchLiveCampaigns]);
 
 	const toggleLiveCampaign = useCallback(
@@ -636,6 +667,31 @@ function TakeCallsInner() {
 	const campaignsReady = liveCount > 0;
 	const fundingOk = funding != null ? funding.funded : false;
 	const fundingPending = !fundingChecked;
+	const identityOk = identity?.ok === true;
+	const identityStatus = identity?.status ?? "unknown";
+	const identityDesc =
+		identity == null
+			? "Checking identity verification…"
+			: identity.ok
+				? identityStatus === "not_required"
+					? "Identity verification is not required."
+					: identityStatus === "approved"
+						? "Identity verification approved."
+						: identityStatus === "unavailable"
+							? "Identity verification status unavailable — the server remains the final gate."
+							: `Identity verification status: ${identityStatus} (not blocking go-live).`
+				: (identity.blocker ??
+					"Your identity must be verified before going live.");
+	const identityMeta =
+		identity == null
+			? "…"
+			: identity.ok
+				? identityStatus === "not_required"
+					? "Not required"
+					: identityStatus === "approved"
+						? "Approved"
+						: identityStatus
+				: identityStatus;
 	// D8: the funding lock is an INDEPENDENT hard exclusion, so an ENFORCED
 	// lock leads every funding message. While enforcement is off the lock is
 	// only computed: show that it is pending, keep the accurate warning, and
@@ -681,6 +737,12 @@ function TakeCallsInner() {
 						? "Couldn't load your agent profile — log out and back in; if it persists, contact admin."
 						: "Loading approval…",
 			meta: isApproved ? "Approved" : (agentInfo?.approval_status ?? (agentLoadError ? "error" : "pending")),
+		},
+		{
+			ok: identityOk,
+			label: "Identity Verification",
+			desc: identityDesc,
+			meta: identityMeta,
 		},
 		{
 			ok: fundingOk,
@@ -738,7 +800,12 @@ function TakeCallsInner() {
 	const passCount = readyChecks.filter((c) => c.ok).length;
 	const allReady = passCount === readyChecks.length;
 	const canGoOnline =
-		isApproved && deviceReady && endpointReady && campaignsReady && fundingOk;
+		isApproved &&
+		identityOk &&
+		deviceReady &&
+		endpointReady &&
+		campaignsReady &&
+		fundingOk;
 	const goOnlineBlockedReason = !isApproved
 		? "Awaiting admin approval"
 		: !fundingChecked
@@ -758,13 +825,18 @@ function TakeCallsInner() {
 								: funding.needs_subscription
 									? "Buy a subscription plan to go online"
 									: "Top up your wallet to go online")
-					: !campaignsReady
-						? "Select a campaign to go live"
-						: !endpointReady
-							? "Endpoint not ready"
-							: !deviceReady
-								? "Test mic & speaker first"
-								: null;
+					: !identityOk
+						? identity == null
+							? "Checking identity verification…"
+							: (identity.blocker ??
+								"Identity verification approval required")
+						: !campaignsReady
+							? "Select a campaign to go live"
+							: !endpointReady
+								? "Endpoint not ready"
+								: !deviceReady
+									? "Test mic & speaker first"
+									: null;
 	const isGoOnlineDisabled = !isOnline && !!goOnlineBlockedReason;
 
 	// Self-heal: an agent left online from an earlier session (or approved
@@ -1261,6 +1333,13 @@ function TakeCallsInner() {
 								meta={
 									isApproved ? "Approved" : (agentInfo?.approval_status ?? (agentLoadError ? "error" : "…"))
 								}
+							/>
+							<ChecklistRow
+								ok={identityOk}
+								pending={identity === null}
+								label='Identity verification'
+								desc={identityDesc}
+								meta={identityMeta}
 							/>
 							<ChecklistRow
 								ok={fundingOk}

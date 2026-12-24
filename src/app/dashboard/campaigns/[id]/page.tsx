@@ -1462,11 +1462,11 @@ function CampaignDetailInner() {
 										<div>
 											<p
 												className="u-font-size-var-text-xs u-font-weight-700 u-letter-spacing-0-08em u-text-transform-uppercase u-color-var-ink u-margin-bottom-10px u-font-family-var-mono">
-												Required Skills{" "}
+												Required Products{" "}
 												<span
 													className="u-font-weight-400 u-color-var-muted u-text-transform-none u-letter-spacing-0 u-font-size-var-text-xs">
-													— agents missing any ticked skill are skipped
-													(skill_missing); empty = no skill filter
+													— agents missing any ticked product are skipped
+													(skill_missing); empty = no product filter
 												</span>
 											</p>
 											<div

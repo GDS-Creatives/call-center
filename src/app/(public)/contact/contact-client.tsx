@@ -13,6 +13,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import styles from "./contact.module.css";
+import { trackMetaBrowserEvent } from "@/lib/meta-pixel-client";
 import {
   EMPTY_CONTACT_FORM,
   validateContactForm,
@@ -127,6 +128,11 @@ export default function ContactClient() {
         email: payload.email,
         referenceId: json.data?.id ?? null,
       });
+      if (json.data?.id) {
+        trackMetaBrowserEvent("Lead", `lead:contact:${json.data.id}`, {
+          content_name: "Contact form",
+        });
+      }
     } catch (err) {
       setSubmitError(
         err instanceof Error ? err.message : "Submission failed — please try again",

@@ -164,7 +164,7 @@ function ScriptsInner() {
           <EmptyState
             icon={<FileText size={22} strokeWidth={2} />}
             title="No scripts yet"
-            message="Create your first Final Expense script. Use chips like [Your Name] [State] [Beneficiary Name] — they auto-fill during calls."
+            message="Create your first sales script. Use chips like [Your Name] [State] [Beneficiary Name] — they auto-fill during calls."
             action={{ label: "Create your sales script", href: "/dashboard/scripts/new" }}
           >
             <p className="text-mono-sm u-margin-top-var-space-3 u-color-var-muted u-font-size-var-text-xs">Placeholders: [Your Name] · [Phone Number] · [NPN Number] · [State] · [Beneficiary Name]</p>

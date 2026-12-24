@@ -59,6 +59,10 @@ interface Call {
   connected_at: string | null;
   ended_at: string | null;
   display_code: string | null;
+  /** C7 reveal/billing verdict: legacy | pending | charged | blocked | free | not_crossed. */
+  caller_reveal_state?: string | null;
+  /** Amount debited from the agent wallet at the buffer crossing (C7). */
+  buffer_charge_cents?: number | null;
 }
 
 interface Lead {
@@ -107,6 +111,33 @@ function formatDurationSec(sec: number | null) {
 function formatPremium(cents: number | null) {
   if (cents === null || cents === undefined) return "\u2014";
   return `$${(cents / 100).toFixed(2)}`;
+}
+
+function callBillingLabel(call: Call): {
+  label: string;
+  variant: "success" | "info" | "danger" | "warning" | "neutral";
+} {
+  switch (call.caller_reveal_state) {
+    case "charged":
+      return {
+        label: call.buffer_charge_cents
+          ? `Billable · ${formatPremium(call.buffer_charge_cents)}`
+          : "Billable",
+        variant: "success",
+      };
+    case "free":
+      return { label: "Non-billable", variant: "info" };
+    case "blocked":
+      return { label: "Blocked — low balance", variant: "danger" };
+    case "not_crossed":
+      return { label: "Not crossed", variant: "neutral" };
+    case "pending":
+      return { label: "Pending", variant: "warning" };
+    case "legacy":
+      return { label: "Legacy", variant: "neutral" };
+    default:
+      return { label: "—", variant: "neutral" };
+  }
 }
 
 /** Bytes for the <audio> element — `inline=1` serves `Content-Disposition: inline`. */
@@ -205,6 +236,7 @@ function CallsInner() {
   const [campaignOptions, setCampaignOptions] = useState<FilterOption[]>([]);
   const [accountOptions, setAccountOptions] = useState<FilterOption[]>([]);
   const [publisherOptions, setPublisherOptions] = useState<FilterOption[]>([]);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [savedViews, setSavedViews] = useState<SavedCallView[]>([]);
   const [savedViewName, setSavedViewName] = useState("");
 
@@ -292,58 +324,86 @@ function CallsInner() {
 
   // ── Shared data fetch (agents, campaigns) ───────────────────────────
   useEffect(() => {
-    fetch("/api/v1/agents?limit=100").then(async (r) => {
-      if (!r.ok) return;
-      const b = await r.json();
-      const rows: Array<{ id: string; user_name?: string; user_email?: string; membership_id?: string }> = b.data ?? [];
-      const m: Record<string, string> = {};
-      for (const a of rows) if (a.id) m[a.id] = a.user_name || a.user_email || a.membership_id?.slice(0, 8) || a.id.slice(0, 8);
-      setAgentMap(m);
-      // Also populate leads agent map
-      const lm: Record<string, string> = {};
-      for (const a of rows) if (a.id) lm[a.id] = a.user_name || a.user_email || a.membership_id?.slice(0, 8) || a.id.slice(0, 8);
-      setLeadsAgentMap(lm);
-      setLeadsAgents(rows);
-    }).catch(() => {});
-    fetch("/api/v1/campaigns?limit=100").then(async (r) => {
-      if (!r.ok) return;
-      const b = await r.json();
-      const rows: Array<{ id: string; name?: string }> = b.data ?? [];
-      const m: Record<string, string> = {};
-      for (const c of rows) if (c.id) m[c.id] = c.name || c.id.slice(0, 8);
-      setCampaignMap(m);
-      setCampaignOptions(
-        rows
-          .filter((c) => Boolean(c.id))
-          .map((c) => ({ id: c.id, name: c.name || c.id.slice(0, 8) })),
-      );
-    }).catch(() => {});
-    fetch("/api/v1/agencies").then(async (r) => {
-      if (!r.ok) return;
-      const b = await r.json();
-      const rows: Array<{ id: string; name?: string }> = b.data ?? [];
-      setAccountOptions(
-        rows
-          .filter((agency) => Boolean(agency.id))
-          .map((agency) => ({ id: agency.id, name: agency.name || agency.id.slice(0, 8) })),
-      );
-    }).catch(() => {});
-    fetch("/api/v1/publishers").then(async (r) => {
-      if (!r.ok) return;
-      const b = await r.json();
-      const rows: Array<{ id: string; name?: string }> = b.data ?? [];
-      setPublisherOptions(
-        rows
-          .filter((publisher) => Boolean(publisher.id))
-          .map((publisher) => ({ id: publisher.id, name: publisher.name || publisher.id.slice(0, 8) })),
-      );
-    }).catch(() => {});
-    fetch("/api/v1/leads/sources").then(async (r) => {
-      if (r.ok) {
-        const b = await r.json();
-        setLeadsSources(b.data ?? []);
+    let cancelled = false;
+    async function loadDirectories() {
+      // Agencies and publishers are platform-admin / head directories. A
+      // plain agent lacks those permissions; firing the requests produced
+      // two 403 console errors on every Calls page load. Resolve the role
+      // first and only load the directory lists the viewer may read.
+      let canListDirectories = false;
+      try {
+        const meRes = await fetch("/api/v1/me");
+        if (meRes.ok) {
+          const meBody = await meRes.json();
+          const admin = meBody.data?.user?.role === "admin";
+          canListDirectories = admin || meBody.data?.isHead === true;
+          if (!cancelled) setIsAdmin(admin);
+        }
+      } catch {
+        /* fall back to no directory calls */
       }
-    }).catch(() => {});
+      if (cancelled) return;
+      fetch("/api/v1/agents?limit=100").then(async (r) => {
+        if (!r.ok) return;
+        const b = await r.json();
+        const rows: Array<{ id: string; user_name?: string; user_email?: string; membership_id?: string }> = b.data ?? [];
+        const m: Record<string, string> = {};
+        for (const a of rows) if (a.id) m[a.id] = a.user_name || a.user_email || a.membership_id?.slice(0, 8) || a.id.slice(0, 8);
+        if (cancelled) return;
+        setAgentMap(m);
+        // Also populate leads agent map
+        const lm: Record<string, string> = {};
+        for (const a of rows) if (a.id) lm[a.id] = a.user_name || a.user_email || a.membership_id?.slice(0, 8) || a.id.slice(0, 8);
+        setLeadsAgentMap(lm);
+        setLeadsAgents(rows);
+      }).catch(() => {});
+      fetch("/api/v1/campaigns?limit=100").then(async (r) => {
+        if (!r.ok) return;
+        const b = await r.json();
+        const rows: Array<{ id: string; name?: string }> = b.data ?? [];
+        const m: Record<string, string> = {};
+        for (const c of rows) if (c.id) m[c.id] = c.name || c.id.slice(0, 8);
+        if (cancelled) return;
+        setCampaignMap(m);
+        setCampaignOptions(
+          rows
+            .filter((c) => Boolean(c.id))
+            .map((c) => ({ id: c.id, name: c.name || c.id.slice(0, 8) })),
+        );
+      }).catch(() => {});
+      if (canListDirectories) {
+        fetch("/api/v1/agencies").then(async (r) => {
+          if (!r.ok) return;
+          const b = await r.json();
+          const rows: Array<{ id: string; name?: string }> = b.data ?? [];
+          if (cancelled) return;
+          setAccountOptions(
+            rows
+              .filter((agency) => Boolean(agency.id))
+              .map((agency) => ({ id: agency.id, name: agency.name || agency.id.slice(0, 8) })),
+          );
+        }).catch(() => {});
+        fetch("/api/v1/publishers").then(async (r) => {
+          if (!r.ok) return;
+          const b = await r.json();
+          const rows: Array<{ id: string; name?: string }> = b.data ?? [];
+          if (cancelled) return;
+          setPublisherOptions(
+            rows
+              .filter((publisher) => Boolean(publisher.id))
+              .map((publisher) => ({ id: publisher.id, name: publisher.name || publisher.id.slice(0, 8) })),
+          );
+        }).catch(() => {});
+      }
+      fetch("/api/v1/leads/sources").then(async (r) => {
+        if (r.ok) {
+          const b = await r.json();
+          if (!cancelled) setLeadsSources(b.data ?? []);
+        }
+      }).catch(() => {});
+    }
+    void loadDirectories();
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
@@ -527,6 +587,14 @@ function CallsInner() {
     { key: "id", header: "Call ID", nowrap: true, render: (c) => <Link href={`/dashboard/calls/${c.id}`} className="clickable" title={c.id}>{c.display_code ?? c.id.slice(0, 8)}</Link> },
     { key: "state", header: "State", sortable: true, render: (c) => <Badge variant={statusVariant(c.state)}>{c.state}</Badge> },
     { key: "from_hash", header: "Caller", render: (c) => c.caller_number ? (<span className="text-mono-sm u-font-weight-600">{c.caller_number}</span>) : (maskCallerNumber(c.caller_number_last4) ? (<span className="text-mono-sm text-muted" title="Caller ID is locked until the buffer crosses">{maskCallerNumber(c.caller_number_last4)}</span>) : (<span className="text-muted">Locked</span>)) },
+    {
+      key: "caller_reveal_state",
+      header: "Billing",
+      render: (c) => {
+        const billing = callBillingLabel(c);
+        return <Badge variant={billing.variant}>{billing.label}</Badge>;
+      },
+    },
     { key: "caller_state", header: "Caller State", render: (c) => c.caller_state ? <Badge variant="info">{c.caller_state}</Badge> : <span className="text-muted">—</span> },
     { key: "provider", header: "Provider", render: (c) => <span className="text-mono-sm">{c.provider}</span> },
     { key: "agent_id", header: "Agent", render: (c) => c.agent_id ? <span className="text-mono-sm" title={c.agent_id}>{agentMap[c.agent_id] ?? c.agent_id.slice(0, 8)}</span> : <span className="text-muted">—</span> },
@@ -869,7 +937,9 @@ function CallsInner() {
           <>
             <button className="btn btn-ghost btn-sm u-min-width-72px u-justify-content-center" onClick={() => handleExport("csv")} disabled={exporting !== null}>{exporting === "csv" ? "Exporting CSV..." : "Export CSV"}</button>
             <button className="btn btn-ghost btn-sm u-min-width-72px u-justify-content-center" onClick={() => handleExport("xlsx")} disabled={exporting !== null}>{exporting === "xlsx" ? "Exporting Excel..." : "Export Excel"}</button>
-            <button className="btn btn-secondary btn-sm u-white-space-nowrap" onClick={simulateCall} disabled={simulating}>{simulating ? "Simulating..." : "Simulate Call"}</button>
+            {isAdmin && (
+              <button className="btn btn-secondary btn-sm u-white-space-nowrap" onClick={simulateCall} disabled={simulating}>{simulating ? "Simulating..." : "Simulate Call"}</button>
+            )}
           </>
         }
       />
@@ -1159,7 +1229,7 @@ function CallsInner() {
                 emptyMessage="No calls found. Try adjusting filters or simulate a test call."
                 emptyTitle="No calls found"
                 emptyIcon={<Phone size={22} strokeWidth={2} />}
-                emptyAction={{ label: "Simulate a test call", onClick: () => void simulateCall() }}
+                emptyAction={isAdmin ? { label: "Simulate a test call", onClick: () => void simulateCall() } : undefined}
                 page={page}
                 totalPages={totalPages}
                 total={total}

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Receipt } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { formatCents, stripeFeeCents } from "@/lib/format";
+import { trackMetaBrowserEvent } from "@/lib/meta-pixel-client";
 import { showToast } from "@/lib/use-toast";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
@@ -29,6 +30,22 @@ interface WalletEntry {
   call_id: string | null;
   /** Cumulative balance of the agent's pot after this row (migration 0078). */
   running_balance?: number;
+}
+
+interface PaymentRow {
+  id: string;
+  amount_cents: number;
+  fee_cents: number;
+  currency: string;
+  status: string;
+  livemode: boolean;
+  stripe_session_id: string;
+  stripe_payment_intent_id: string | null;
+  ip_address?: string | null;
+  ip_source?: string | null;
+  ip_trusted?: boolean | null;
+  created_at: string;
+  completed_at: string | null;
 }
 
 interface EarningsDay {
@@ -177,6 +194,7 @@ function AgentWalletInner() {
 
   const [balance, setBalance] = useState(0);
   const [entries, setEntries] = useState<WalletEntry[]>([]);
+  const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [toppingUp, setToppingUp] = useState(false);
   // $1 stays for test payments; production top-ups are $250/$500/$1000.
@@ -217,6 +235,11 @@ function AgentWalletInner() {
         setEarningsData(groupDailyEarnings(list));
       }
     });
+    fetch("/api/v1/payments").then(async (res) => {
+      if (!res.ok) return;
+      const body = await res.json();
+      setPayments(Array.isArray(body.data) ? body.data : []);
+    }).catch(() => {});
   };
 
   useEffect(refresh, []);
@@ -275,6 +298,11 @@ function AgentWalletInner() {
       const sessionId = params.get("session_id");
       window.history.replaceState({}, "", "/dashboard/wallet/agent");
       if (sessionId) {
+        // Browser Purchase event shares the server CAPI event id
+        // (`purchase:<session_id>`) so Meta deduplicates the pair.
+        trackMetaBrowserEvent("Purchase", `purchase:${sessionId}`, {
+          currency: "USD",
+        });
         // Belt-and-suspenders behind the webhook: verify the paid session
         // with Stripe and credit it now, so the balance is correct even
         // when the webhook was delayed, misconfigured, or lost.
@@ -397,6 +425,7 @@ function AgentWalletInner() {
         tabs={
           <nav className="tabs" aria-label="Wallet views">
             <span className="tab-trigger tab-trigger--active" aria-current="page">Balance</span>
+            <a className="tab-trigger" href="#payments">Payment history</a>
             <Link className="tab-trigger" href="/dashboard/agents/subscription">Subscriptions</Link>
           </nav>
         }
@@ -462,6 +491,12 @@ function AgentWalletInner() {
         <SectionHeader
           title="Transaction history"
           description={entries.length ? `${filtered.length} of ${entries.length} transactions` : "Your wallet activity will appear here."}
+          actions={
+            <div className="stack-h u-gap-6px">
+              <a className="btn btn-secondary btn-sm" href="/api/v1/wallet/entries/export?format=csv">Export CSV</a>
+              <a className="btn btn-secondary btn-sm" href="/api/v1/wallet/entries/export?format=xlsx">Export Excel</a>
+            </div>
+          }
         />
         <FilterBar className="filter-bar--plain" meta={filtered.length ? `${filtered.length} shown` : undefined}>
           <input className="input u-min-width-200px" type="search" aria-label="Search transactions" placeholder="Search transactions..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
@@ -496,6 +531,62 @@ function AgentWalletInner() {
               order="desc"
               onSort={() => {}}
             />
+          </div>
+        )}
+      </section>
+
+      <section id="payments" className="card u-margin-top-var-space-6" aria-label="Payment history">
+        <SectionHeader
+          title="Payment history"
+          description="Card top-ups and payments on your account — with the IP address recorded at checkout."
+          actions={
+            <div className="stack-h u-gap-6px">
+              <a className="btn btn-secondary btn-sm" href="/api/v1/wallet/entries/export?format=csv">Export CSV</a>
+              <a className="btn btn-secondary btn-sm" href="/api/v1/wallet/entries/export?format=xlsx">Export Excel</a>
+            </div>
+          }
+        />
+        {payments.length === 0 ? (
+          <EmptyState
+            compact
+            icon={<Receipt size={22} strokeWidth={2} />}
+            title="No payments yet"
+            message="Card top-ups and plan payments will appear here with date, amount, status and IP address."
+          />
+        ) : (
+          <div className="u-overflow-x-auto u-margin-top-var-space-3">
+            <table className="data-table" aria-label="Payment history">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Mode</th>
+                  <th>Stripe reference</th>
+                  <th>IP address</th>
+                </tr>
+              </thead>
+              <tbody>
+                {payments.map((p) => (
+                  <tr key={p.id}>
+                    <td className="text-mono-sm">{new Date(p.created_at).toLocaleString()}</td>
+                    <td className="text-mono-sm">
+                      {formatCents(Number(p.amount_cents ?? 0))}
+                      {Number(p.fee_cents ?? 0) > 0 ? (
+                        <span className="text-muted"> + {formatCents(Number(p.fee_cents ?? 0))} fee</span>
+                      ) : null}
+                    </td>
+                    <td><Badge variant={p.status === "completed" ? "success" : p.status === "pending" ? "warning" : "danger"}>{p.status}</Badge></td>
+                    <td>{p.livemode === false ? "TEST" : "LIVE"}</td>
+                    <td className="text-mono-sm">{p.stripe_payment_intent_id ?? p.stripe_session_id.slice(0, 18)}</td>
+                    <td className="text-mono-sm">
+                      {p.ip_address ?? "unknown"}
+                      {p.ip_source && p.ip_source !== "unknown" ? <span className="text-muted u-display-block">{p.ip_source}</span> : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </section>

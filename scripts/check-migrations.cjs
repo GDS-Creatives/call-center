@@ -22,8 +22,7 @@ const MIGRATIONS_DIR = path.resolve(__dirname, "..", "supabase", "migrations");
 // 0083 landed out of order on 2026-12-19 (G1 pulled ahead of Phase F while
 // the live database was already at 0097), so it is no longer reserved.
 const RESERVED_VERSIONS = new Set([
-  "0094", // Phase G — agreement signatures
-  "0095", // Phase G — integration sync log
+  "0094", // Phase G — agreement signatures (PandaDoc on hold)
   "0096", // Phase G — publisher provisioning
 ]);
 

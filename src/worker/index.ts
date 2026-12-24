@@ -14,6 +14,7 @@ import { attachBossErrorGuard } from "@/server/services/boss";
 import { ensureBufferCharge, sweepPendingBufferCalls } from "@/server/services/buffer-charge";
 import { BUFFER_CHARGE_QUEUE, enqueueBufferCharge } from "@/server/services/buffer-queue";
 import { sweepFundingLocks } from "@/server/services/agent-funding-lock";
+import { retryFailedGhlSyncs } from "@/server/services/ghl-sync";
 import { feeAutochargeConfig } from "@/domain/fee-autocharge";
 import {
   FEE_AUTOCHARGE_QUEUE,
@@ -59,6 +60,7 @@ async function main() {
     BUFFER_CHARGE_QUEUE,
     "sweep-buffer-charges",
     "sweep-funding-locks",
+    "retry-ghl-syncs",
     FEE_AUTOCHARGE_SWEEP_QUEUE,
     FEE_AUTOCHARGE_QUEUE,
   ]) {
@@ -100,6 +102,9 @@ async function main() {
   // money and never unlocks anybody: the lock is a predicate over the
   // append-only ledger, recomputed on every read.
   await boss.schedule("sweep-funding-locks", "10 3 * * *");
+
+  // G4: retry failed GoHighLevel contact syncs (flag off = immediate no-op).
+  await boss.schedule("retry-ghl-syncs", "*/15 * * * *");
 
   // D6 slice 2: discovery never debits. It sends one isolated charge job
   // per due fee; each job alone owns its bounded retry history.
@@ -338,6 +343,17 @@ async function main() {
         console.info(JSON.stringify({ event: "funding_locks_swept", jobId: job.id, ...result }));
       } catch (error) {
         console.error(JSON.stringify({ event: "funding_locks_sweep_failed", jobId: job.id, error: String(error) }));
+      }
+    }
+  });
+
+  await boss.work("retry-ghl-syncs", { localConcurrency: 1 }, async (jobs) => {
+    for (const job of jobs) {
+      try {
+        const result = await retryFailedGhlSyncs();
+        console.info(JSON.stringify({ event: "ghl_sync_retried", jobId: job.id, ...result }));
+      } catch (error) {
+        console.error(JSON.stringify({ event: "ghl_sync_retry_failed", jobId: job.id, error: String(error) }));
       }
     }
   });
