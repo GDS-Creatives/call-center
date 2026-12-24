@@ -150,25 +150,6 @@ export async function sendMetaCapiEvent(input: MetaCapiInput): Promise<MetaCapiR
   return { sent: false, error: lastError };
 }
 
-function requestMeta(req: Request): { clientIp: string | null; userAgent: string | null; fbc: string | null; fbp: string | null; sourceUrl: string | null } {
-  const cookie = req.headers.get("cookie") ?? "";
-  const pickCookie = (name: string): string | null => {
-    for (const part of cookie.split(";")) {
-      const i = part.indexOf("=");
-      if (i < 0) continue;
-      if (part.slice(0, i).trim() === name) return decodeURIComponent(part.slice(i + 1).trim());
-    }
-    return null;
-  };
-  return {
-    clientIp: null,
-    userAgent: req.headers.get("user-agent"),
-    fbc: pickCookie("_fbc"),
-    fbp: pickCookie("_fbp"),
-    sourceUrl: req.headers.get("referer"),
-  };
-}
-
 export interface SignupMetaInput {
   agentId: string;
   email?: string | null;
@@ -254,5 +235,3 @@ export async function trackPurchaseForPayment(payment: PaymentRow): Promise<Meta
     currency: payment.currency ?? "USD",
   });
 }
-
-export { requestMeta };

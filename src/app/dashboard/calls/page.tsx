@@ -937,9 +937,7 @@ function CallsInner() {
           <>
             <button className="btn btn-ghost btn-sm u-min-width-72px u-justify-content-center" onClick={() => handleExport("csv")} disabled={exporting !== null}>{exporting === "csv" ? "Exporting CSV..." : "Export CSV"}</button>
             <button className="btn btn-ghost btn-sm u-min-width-72px u-justify-content-center" onClick={() => handleExport("xlsx")} disabled={exporting !== null}>{exporting === "xlsx" ? "Exporting Excel..." : "Export Excel"}</button>
-            {isAdmin && (
-              <button className="btn btn-secondary btn-sm u-white-space-nowrap" onClick={simulateCall} disabled={simulating}>{simulating ? "Simulating..." : "Simulate Call"}</button>
-            )}
+            <button className="btn btn-secondary btn-sm u-white-space-nowrap" onClick={simulateCall} disabled={simulating}>{simulating ? "Simulating..." : "Simulate Call"}</button>
           </>
         }
       />
@@ -1229,7 +1227,7 @@ function CallsInner() {
                 emptyMessage="No calls found. Try adjusting filters or simulate a test call."
                 emptyTitle="No calls found"
                 emptyIcon={<Phone size={22} strokeWidth={2} />}
-                emptyAction={isAdmin ? { label: "Simulate a test call", onClick: () => void simulateCall() } : undefined}
+                emptyAction={{ label: "Simulate a test call", onClick: () => void simulateCall() }}
                 page={page}
                 totalPages={totalPages}
                 total={total}

@@ -88,7 +88,7 @@ export const GET = apiHandler(async (req, context) => {
             COALESCE(p.ip_trusted, (al.metadata->>'ip_trusted')::boolean) AS ip_trusted
        FROM app.wallet_entries we
        LEFT JOIN app.audit_logs al
-              ON al.target_id = we.id AND al.action = 'wallet_adjustment'
+              ON al.target_id = we.id::text AND al.action = 'wallet_adjustment'
        LEFT JOIN app.payments p
               ON p.agent_id = we.agent_id
              AND p.stripe_payment_intent_id = we.provider_reference
