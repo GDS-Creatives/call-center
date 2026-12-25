@@ -90,7 +90,7 @@ async function writeFeeChargeAudit(
     `INSERT INTO app.audit_logs
        (agency_id, actor_user_id, action, target_type, target_id, ip_address, user_agent, metadata)
      VALUES (
-       $1::uuid, $2, $3, 'agent_fee', $4, $5, $6,
+       $1::uuid, $2, $3, 'agent_fee', $4::text, $5, $6,
        jsonb_build_object(
          'source', $7::text,
          'outcome', $8::text,
@@ -99,7 +99,7 @@ async function writeFeeChargeAudit(
          'balance_before_cents', $11::bigint,
          'balance_after_cents', $12::bigint,
          'wallet_entry_id', $13::text,
-         'fee_id', $4,
+         'fee_id', $4::text,
          'agent_id', $14::text,
          'consent_event_id', $15::text,
          'policy_version', $16::text,
