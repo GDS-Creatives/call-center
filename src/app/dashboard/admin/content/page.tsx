@@ -26,8 +26,8 @@ export default function AdminContentPage() {
         description="Choose what to edit — each library opens its own page."
       />
 
-      <div className="settings-layout">
-        <Link href="/dashboard/admin/cms" className="card card--spacious settings-link-tile" aria-label="Open CMS">
+      <div className="content-hub-grid">
+        <Link href="/dashboard/admin/cms" className="card card--spacious" aria-label="Open CMS">
           <div className="u-display-flex u-gap-var-space-3 u-align-items-flex-start">
             <span className="avatar" aria-hidden>
               <LayoutTemplate size={20} />
@@ -45,7 +45,7 @@ export default function AdminContentPage() {
           </div>
         </Link>
 
-        <Link href="/dashboard/scripts" className="card card--spacious settings-link-tile" aria-label="Open Scripts">
+        <Link href="/dashboard/scripts" className="card card--spacious" aria-label="Open Scripts">
           <div className="u-display-flex u-gap-var-space-3 u-align-items-flex-start">
             <span className="avatar" aria-hidden>
               <FileText size={20} />
@@ -63,7 +63,7 @@ export default function AdminContentPage() {
           </div>
         </Link>
 
-        <Link href="/dashboard/tutorials" className="card card--spacious settings-link-tile" aria-label="Open Tutorials">
+        <Link href="/dashboard/tutorials" className="card card--spacious" aria-label="Open Tutorials">
           <div className="u-display-flex u-gap-var-space-3 u-align-items-flex-start">
             <span className="avatar" aria-hidden>
               <GraduationCap size={20} />

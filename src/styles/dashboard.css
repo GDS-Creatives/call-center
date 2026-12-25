@@ -859,6 +859,7 @@
 .tc-availability {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
   padding: 10px 12px;
   border-radius: 10px;
@@ -2176,6 +2177,36 @@ html {
 	gap: 14px;
 }
 
+/* Inside the narrow Call panel the availability, primary CTA, progress and
+   callouts must stack in ONE column. The global .tc-cta-bar two-column grid
+   was designed for a full-width hero and squeezed/overlapped here. */
+.tc-call-panel .tc-hero__cta.tc-cta-bar {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 12px;
+	width: 100%;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+}
+
+.tc-call-panel .tc-availability {
+	min-width: 0;
+}
+
+.tc-call-panel .tc-cta-actions {
+	width: 100%;
+}
+
+.tc-call-panel .tc-callout,
+.tc-call-panel .tc-cta-progress,
+.tc-call-panel .tc-cta-help {
+	grid-column: auto;
+}
+
 .tc-panel-meta {
 	display: flex;
 	align-items: center;
@@ -2303,6 +2334,12 @@ html {
 }
 
 /* Settings — clickable shortcut tile + the read-only status tile. */
+.content-hub-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+	gap: var(--space-4);
+	align-items: stretch;
+}
 .settings-link-tile {
 	display: block;
 	padding: 12px 14px;

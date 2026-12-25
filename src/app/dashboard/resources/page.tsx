@@ -22,8 +22,8 @@ export default function ResourcesPage() {
         description="Open a library to browse, search and pick up where you left off."
       />
 
-      <div className="settings-layout">
-        <Link href="/dashboard/scripts" className="card card--spacious settings-link-tile" aria-label="Open Scripts">
+      <div className="content-hub-grid">
+        <Link href="/dashboard/scripts" className="card card--spacious" aria-label="Open Scripts">
           <div className="u-display-flex u-gap-var-space-3 u-align-items-flex-start">
             <span className="avatar" aria-hidden>
               <FileText size={20} />
@@ -41,7 +41,7 @@ export default function ResourcesPage() {
           </div>
         </Link>
 
-        <Link href="/dashboard/tutorials" className="card card--spacious settings-link-tile" aria-label="Open Training">
+        <Link href="/dashboard/tutorials" className="card card--spacious" aria-label="Open Training">
           <div className="u-display-flex u-gap-var-space-3 u-align-items-flex-start">
             <span className="avatar" aria-hidden>
               <GraduationCap size={20} />
