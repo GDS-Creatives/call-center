@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import {
   FOCUSABLE_SELECTOR,
@@ -84,9 +85,9 @@ export function Sheet({ open, onClose, title, children, className, titleId }: Sh
     };
   }, [open]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <>
       <div
         className={`sheet-backdrop ${styles.backdrop}`}
@@ -130,7 +131,8 @@ export function Sheet({ open, onClose, title, children, className, titleId }: Sh
         </div>
         <div className={`sheet-content ${styles.content}`}>{children}</div>
       </div>
-    </>
+    </>,
+    document.body,
   );
 }
 
