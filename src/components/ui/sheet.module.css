@@ -14,8 +14,8 @@
 	z-index: var(--z-modal);
 	display: flex;
 	flex-direction: column;
-	width: min(420px, 100vw);
-	max-width: 100vw;
+	width: min(420px, 100%);
+	max-width: 100%;
 	background: var(--surface-card-flat);
 	border: 1px solid var(--line);
 	border-left: 0;
