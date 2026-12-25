@@ -493,9 +493,15 @@ export default function AdminSystemSettingsPage() {
 
           <SectionHeader title="Shortcuts" />
           <section className="card">
-            <SectionHeader title="Platform health" description="All systems nominal. Platform controls live here; agency setup under Agencies, members under Users." />
+            <SectionHeader
+              title="Settings hub"
+              description="Admin configuration links that were folded out of the sidebar: people, products, dispositions and reconciliation."
+            />
             <div className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-3 u-flex-wrap-wrap">
               <Link href="/dashboard/admin/users" className="btn btn-secondary btn-sm">Users</Link>
+              <Link href="/dashboard/settings/products" className="btn btn-secondary btn-sm">Products</Link>
+              <Link href="/dashboard/admin/dispositions" className="btn btn-secondary btn-sm">Dispositions</Link>
+              <Link href="/dashboard/admin/reconciliation" className="btn btn-secondary btn-sm">Reconciliation</Link>
               <Link href="/dashboard/admin/agencies" className="btn btn-ghost btn-sm">Agencies →</Link>
             </div>
           </section>

@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState, useEffect, useCallback, useMemo, useRef } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LifeBuoy } from "lucide-react";
 import DataTable from "@/components/data-table";
@@ -159,6 +160,11 @@ function SupportInner() {
         eyebrow="Account"
         title="Support"
         description="Raise a ticket and follow the thread — our team replies in the ticket below."
+        actions={
+          <Link href="/dashboard/feature-requests" className="btn btn-ghost btn-sm">
+            Feature Requests →
+          </Link>
+        }
       />
 
       <FilterBar

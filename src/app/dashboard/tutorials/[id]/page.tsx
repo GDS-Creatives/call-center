@@ -33,6 +33,9 @@ export default function TutorialDetailPage() {
   const [canManage, setCanManage] = useState(false);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [completed, setCompleted] = useState(false);
+  const [watchedPercent, setWatchedPercent] = useState<number | null>(null);
+  const [marking, setMarking] = useState(false);
   const [draft, setDraft] = useState({ title: "", content: "", category: "general", video_url: "", duration_seconds: "", tags: "", thumbnail_url: "", order_index: "0", published: false, required: false });
 
   useEffect(() => {
@@ -49,7 +52,43 @@ export default function TutorialDetailPage() {
       const role = body.data?.user?.role ?? body.data?.role;
       setCanManage(role === "admin");
     }).catch(() => {});
+    fetch(`/api/v1/tutorials/${id}/progress`).then(async (res) => {
+      if (!res.ok) return;
+      const body = await res.json();
+      if (body.data) {
+        setCompleted(body.data.completed === true);
+        setWatchedPercent(body.data.watched_percent ?? null);
+      }
+    }).catch(() => {});
   }, [id]);
+
+  async function markComplete() {
+    if (!tutorial || marking || completed) return;
+    setMarking(true);
+    try {
+      const res = await fetch(`/api/v1/tutorials/${id}/progress`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          watched_seconds: tutorial.duration_seconds ?? 0,
+          watched_percent: 100,
+        }),
+      });
+      if (res.ok) {
+        const body = await res.json();
+        setCompleted(body.data?.completed === true);
+        setWatchedPercent(body.data?.watched_percent ?? 100);
+        showToast("Tutorial marked complete", "success");
+      } else {
+        const body = await res.json().catch(() => ({} as { message?: string }));
+        showToast(body.message ?? "Could not mark tutorial complete", "error");
+      }
+    } catch {
+      showToast("Network error saving progress", "error");
+    } finally {
+      setMarking(false);
+    }
+  }
 
   function startEdit() {
     if (!tutorial) return;
@@ -165,8 +204,12 @@ export default function TutorialDetailPage() {
         <div className="card-header">
           <Badge variant="info">{tutorial.category}</Badge>
           {tutorial.required && <Badge variant="warning">required</Badge>}
+          {completed && <Badge variant="success">completed ✓</Badge>}
           {!tutorial.published && <Badge variant="neutral">draft</Badge>}
-          <span className="text-mono-sm">Updated {new Date(tutorial.updated_at).toLocaleDateString()}</span>
+          <span className="text-mono-sm">
+            {watchedPercent != null && !completed ? `${watchedPercent}% read · ` : ""}
+            Updated {new Date(tutorial.updated_at).toLocaleDateString()}
+          </span>
         </div>
         {tutorial.tags.length > 0 && (
           <div className="u-display-flex u-gap-6px u-margin-bottom-var-space-4">
@@ -190,6 +233,21 @@ export default function TutorialDetailPage() {
         )}
         <div className="script-content script-body">
           {tutorial.content}
+        </div>
+        <div className="u-display-flex u-gap-var-space-2 u-align-items-center u-margin-top-var-space-4 u-flex-wrap-wrap">
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={markComplete}
+            disabled={marking || completed}
+          >
+            {completed ? "Completed ✓" : marking ? "Saving…" : "Mark complete"}
+          </button>
+          <span className="text-mono-sm u-font-size-var-text-xs u-color-var-muted">
+            {completed
+              ? "Progress saved to your training record."
+              : "Finished reading? Mark this guide complete to update your training progress."}
+          </span>
         </div>
       </div>
       )}

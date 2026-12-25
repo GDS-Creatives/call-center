@@ -104,7 +104,14 @@ function AdminPaymentsInner() {
         eyebrow="Finance"
         title="Payments"
         description="Stripe top-ups, agent fees, manual credits, the platform ledger and invoices — each view keeps its own filters and exports the exact set on screen."
-        actions={<Link href="/dashboard/admin" className="btn btn-ghost btn-sm">Back to Admin</Link>}
+        actions={
+          <>
+            <Link href="/dashboard/admin/reconciliation" className="btn btn-secondary btn-sm">
+              Reconciliation
+            </Link>
+            <Link href="/dashboard/admin" className="btn btn-ghost btn-sm">Back to Admin</Link>
+          </>
+        }
         tabs={
           <div className="tabs" role="tablist" aria-label="Payments views">
             {PAYMENTS_TABS.map((tab) => (

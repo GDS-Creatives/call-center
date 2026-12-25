@@ -2162,6 +2162,91 @@ html {
 	text-decoration: none;
 }
 
+/* Take Calls — simplified two-column layout with the settings sheet. */
+.tc-settings-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 36px;
+}
+
+.tc-call-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.tc-panel-meta {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.tc-panel-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	flex-wrap: wrap;
+	padding-top: 12px;
+	border-top: 1px solid var(--line);
+}
+
+.tc-settings-sheet {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+}
+
+.tc-sheet-section {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.tc-sheet-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.tc-sheet-tip {
+	margin: 0;
+	padding: 8px 10px;
+	border-radius: 8px;
+	border: 1px solid var(--line);
+	background: var(--surface-hover);
+	color: var(--muted);
+}
+
+.tc-state-grid {
+	display: flex;
+	gap: 6px;
+	flex-wrap: wrap;
+	max-height: 220px;
+	overflow-y: auto;
+	padding: 10px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--surface-hover);
+}
+
+.tc-state-chip {
+	cursor: pointer;
+	border: 0;
+	font-family: var(--mono);
+	font-size: 13px;
+	padding: 5px 8px;
+}
+
+.tc-error {
+	margin: 0;
+	padding: 10px 12px;
+	border-radius: 8px;
+}
+
 /* Take Calls — the availability / go-online bar under the PageHeader. */
 .tc-cta-bar {
 	display: grid;

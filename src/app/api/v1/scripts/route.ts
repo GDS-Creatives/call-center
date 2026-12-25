@@ -4,7 +4,14 @@ import { validate, createScriptSchema } from "@/server/validate";
 
 export const GET = apiHandler(async (req, context) => {
   const agencyId = context.agencyId;
-  if (!agencyId) return ok([]);
+  if (!agencyId) {
+    // Platform admins without an agency still need the global script library.
+    if (context.user?.role !== "admin") return ok([]);
+    let rows = await scripts.findGlobalUnbound();
+    const category = new URL(req.url).searchParams.get("category");
+    if (category) rows = rows.filter((r) => r.category === category);
+    return ok(rows);
+  }
   const url = new URL(req.url);
   const category = url.searchParams.get("category");
   const campaignId = url.searchParams.get("campaign_id");

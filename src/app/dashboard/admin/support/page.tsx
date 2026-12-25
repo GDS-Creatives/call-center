@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState, useEffect, useCallback, useMemo, useRef } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
@@ -239,7 +240,14 @@ function AdminSupportInner() {
         eyebrow="Support"
         title="Support Queue"
         description="Every member ticket in one queue — open a ticket to read the thread and reply, or change its status inline."
-        actions={<Badge variant="neutral">{filtered.length} tickets</Badge>}
+        actions={
+          <>
+            <Link href="/dashboard/feature-requests" className="btn btn-ghost btn-sm">
+              Feature Requests →
+            </Link>
+            <Badge variant="neutral">{filtered.length} tickets</Badge>
+          </>
+        }
       />
 
       <FilterBar

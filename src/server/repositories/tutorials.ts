@@ -1,6 +1,13 @@
 import { BaseRepository } from "./base";
 import { query, queryOne } from "@/server/db";
+import { NotFoundError } from "@/server/errors";
 import type { PoolClient } from "pg";
+
+/**
+ * The platform home agency provides default training guides to every agency.
+ * Resolved from the same app.system_settings row the rest of the app uses.
+ */
+const PLATFORM_AGENCY_SQL = `(SELECT NULLIF(value #>> '{}', '')::uuid FROM app.system_settings WHERE key = 'platform_agency_id')`;
 
 export interface TutorialRow {
   id: string;
@@ -39,19 +46,40 @@ export class TutorialRepository extends BaseRepository<TutorialRow> {
   protected skipDeleted = true;
 
   async findByAgency(agencyId: string): Promise<TutorialRow[]> {
-    const { rows } = await super.findMany({
-      filters: { agency_id: agencyId },
-      sortBy: "created_at",
-      order: "desc",
-    });
-    return rows;
+    return query<TutorialRow>(
+      `SELECT * FROM app.tutorials
+        WHERE (agency_id = $1 OR agency_id = ${PLATFORM_AGENCY_SQL})
+          AND deleted_at IS NULL
+        ORDER BY created_at DESC`,
+      [agencyId],
+    );
   }
 
-  /** Agent-visible: published only, manual order first (P2.2). */
+  /** One tutorial visible to an agent: own agency or platform-global. */
+  override async findById(
+    id: string,
+    agencyId?: string,
+    client?: PoolClient,
+  ): Promise<TutorialRow> {
+    const row = await queryOne<TutorialRow>(
+      `SELECT * FROM app.tutorials
+        WHERE id = $1
+          AND deleted_at IS NULL
+          AND (agency_id = $2 OR agency_id = ${PLATFORM_AGENCY_SQL})`,
+      [id, agencyId ?? null],
+      client,
+    );
+    if (!row) throw new NotFoundError("tutorial not found");
+    return row;
+  }
+
+  /** Agent-visible: published only, manual order first (P2.2).
+   *  Includes platform-global training guides for every agency. */
   async findPublished(agencyId: string, client?: PoolClient): Promise<TutorialRow[]> {
     return query<TutorialRow>(
       `SELECT * FROM app.tutorials
-        WHERE agency_id = $1 AND published = true AND deleted_at IS NULL
+        WHERE (agency_id = $1 OR agency_id = ${PLATFORM_AGENCY_SQL})
+          AND published = true AND deleted_at IS NULL
         ORDER BY order_index ASC, created_at DESC`,
       [agencyId],
       client,
@@ -71,7 +99,8 @@ export class TutorialRepository extends BaseRepository<TutorialRow> {
          FROM app.tutorials t
          LEFT JOIN app.tutorial_progress tp
            ON tp.tutorial_id = t.id AND tp.user_id = $2
-        WHERE t.agency_id = $1 AND t.published = true AND t.deleted_at IS NULL
+        WHERE (t.agency_id = $1 OR t.agency_id = ${PLATFORM_AGENCY_SQL})
+          AND t.published = true AND t.deleted_at IS NULL
         ORDER BY t.order_index ASC, t.created_at DESC`,
       [agencyId, userId],
       client,

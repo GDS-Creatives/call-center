@@ -62,17 +62,16 @@ describe("tutorials repo extended (P2.2 gaps)", () => {
     expect(params).toEqual(["t-9", "user-9"]);
   });
 
-  it("findByAgency scopes to agency and sorts newest first", async () => {
-    queryOneMock.mockResolvedValueOnce({ count: "2" });
+  it("findByAgency includes own agency plus platform-global guides, sorted newest first", async () => {
     queryMock.mockResolvedValueOnce([]);
     const rows = await tutorials.findByAgency("agency-7");
     expect(rows).toEqual([]);
-    const countSql = queryOneMock.mock.calls[0]![0] as string;
-    const countParams = queryOneMock.mock.calls[0]![1] as unknown[];
-    expect(countSql).toContain("FROM app.tutorials");
-    expect(countSql).toContain("agency_id = $1");
-    expect(countParams).toEqual(["agency-7"]);
-    const [rowsSql] = queryMock.mock.calls[0] as [string, unknown[]];
+    const [rowsSql, rowsParams] = queryMock.mock.calls[0] as [string, unknown[]];
+    expect(rowsSql).toContain("FROM app.tutorials");
+    expect(rowsSql).toContain("agency_id = $1");
+    expect(rowsSql).toContain("platform_agency_id");
+    expect(rowsSql).toContain("deleted_at IS NULL");
+    expect(rowsParams).toEqual(["agency-7"]);
     expect(rowsSql.toLowerCase()).toContain("order by created_at desc");
   });
 

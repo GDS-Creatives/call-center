@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   DEFAULT_REPORT_DAYS,
@@ -340,6 +341,29 @@ export default function ReportsHost({ viewerRole, isHead }: ReportsHostProps) {
         eyebrow="Analytics"
         title="Reports"
         description={`${scopeCopy(viewerRole, isHead)} Every tab exports the same rows it shows, capped at 5,000 rows.`}
+        actions={
+          isPublisher ? undefined : (
+            <>
+              {isAdmin ? (
+                <>
+                  <Link href="/dashboard/admin/revenue" className="btn btn-ghost btn-sm">
+                    Revenue
+                  </Link>
+                  <Link href="/dashboard/admin/disputes" className="btn btn-ghost btn-sm">
+                    Disputes
+                  </Link>
+                  <Link href="/dashboard/admin/closed-sales" className="btn btn-ghost btn-sm">
+                    Closed Sales
+                  </Link>
+                </>
+              ) : (
+                <Link href="/dashboard/closed-sales" className="btn btn-ghost btn-sm">
+                  Closed Sales
+                </Link>
+              )}
+            </>
+          )
+        }
         tabs={
           <div className="tabs" role="tablist" aria-label="Report views" ref={tabListRef}>
             {REPORT_TABS.map((item) => (

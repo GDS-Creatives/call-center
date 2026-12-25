@@ -20,11 +20,12 @@ import DataTable from "@/components/data-table";
 import type { Column } from "@/components/data-table";
 import { useTelnyxWebRTC } from "@/lib/use-telnyx-webrtc";
 import { maskCallerNumber } from "../calls/caller-display";
-import { PhoneCall } from "lucide-react";
+import { PhoneCall, Settings } from "lucide-react";
 import EmptyState from "@/components/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Badge } from "@/components/ui/badge";
+import { Sheet } from "@/components/ui/sheet";
 
 type Avail = "offline" | "available" | "busy" | "away";
 
@@ -185,6 +186,7 @@ function TakeCallsInner() {
 	const [toggling, setToggling] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [creatingAgent, setCreatingAgent] = useState(false);
+	const [settingsOpen, setSettingsOpen] = useState(false);
 	const [campaignMap, setCampaignMap] = useState<Record<string, string>>({});
 	const [callSearch, setCallSearch] = useState(searchParams.get("q") ?? "");
 	const [callDebounced, setCallDebounced] = useState(
@@ -874,762 +876,286 @@ function TakeCallsInner() {
 
 	return (
 		<div className='dashboard-page tc-page'>
-			{/* HERO */}
 			<PageHeader
-				eyebrow="Agent / Take Calls"
-				title="Take Calls"
-				description="Go online only when every check is green. Devices are verified on this browser — refresh keeps your test."
+				eyebrow='Agent / Take Calls'
+				title='Take Calls'
+				description='Go online when every check is green. Device checks stay on this browser.'
 				actions={
-					<div className='tc-hero__meta' role='list'>
-						<Badge
-							variant={isApproved ? "success" : "warning"}
-							title={`Approval: ${agentInfo?.approval_status ?? "unknown"}`}>
-							{isApproved
-								? "Approved"
-								: (agentInfo?.approval_status ?? (agentLoadError ? "Profile error" : "Pending approval"))}
-						</Badge>
-						<Badge
-							variant="neutral"
-							className="u-text-transform-uppercase u-letter-spacing-0-6px"
-							title={agentInfo?.endpoint_types?.join(", ") ?? "No endpoint"}>
-							{agentInfo?.endpoint_types?.length
-								? agentInfo.endpoint_types.join(" · ")
-								: "No endpoint"}
-						</Badge>
-						{hasPSTN && agentInfo?.forwarding_number && (
-							<span
-								className='text-mono-sm tc-hero__forwarding'
-								role='listitem'
-								title={agentInfo.forwarding_number}>
-								→ {agentInfo.forwarding_number}
-							</span>
-						)}
-						<span className='text-mono-sm tc-hero__count' role='listitem'>
-							{calls.length} total calls
-						</span>
-						{hasWebRTC && (
-							<Badge
-								variant={webrtc.isReady ? "success" : webrtc.error ? "danger" : "warning"}
-								title={webrtc.error ?? webrtcLabel}>
-								{webrtcLabel}
-							</Badge>
-						)}
-					</div>
+					<button
+						type='button'
+						className='btn btn-secondary btn-sm tc-settings-btn'
+						onClick={() => setSettingsOpen(true)}
+						aria-label='Open call settings'>
+						<Settings size={15} aria-hidden /> Call settings
+					</button>
 				}
 			/>
 
-			{/* AVAILABILITY + THE ONE PRIMARY ACTION (Go Online / Offline) */}
-			<section className='tc-hero__cta tc-cta-bar' aria-label='Availability and go online'>
-				<div className='tc-availability' aria-live='polite'>
-					<span
-						className='take-calls-dot'
-						style={{
-							background: STATUS_COLORS[availability],
-							boxShadow: isOnline ? UI_COLORS.value_49qqu4 : "none",
-						}}
-						aria-hidden
-					/>
-					<div className="u-flex-1 u-min-width-0">
-						<p className="take-calls-label u-margin-0">
-							Availability
-						</p>
-						<p
-							className='take-calls-value'
-							style={{
-								margin: "2px 0 0",
-								color: isOnline ? UI_COLORS.value_3acmyu : "var(--ink)",
-							}}>
-							{STATUS_LABELS[availability]}
-						</p>
-					</div>
-					{isOnline ? (
-						<Badge variant="success" dot className="u-flex-shrink-0">
-							RECEIVING
-						</Badge>
-					) : (
-						<Badge variant="neutral" className="u-flex-shrink-0">
-							{allReady ? "READY" : `${passCount}/${readyChecks.length} checks`}
-						</Badge>
-					)}
-				</div>
-
-				<div className='tc-cta-actions'>
-					{agentId ? (
-						<>
-							<div
-								className="u-position-relative"
-								title={goOnlineBlockedReason ?? undefined}>
-								<button
-									className={`btn ${isOnline ? "btn-danger" : "btn-primary"} tc-cta-btn`}
-									onClick={toggleAvailability}
-									disabled={toggling || isGoOnlineDisabled}
-									aria-describedby='tc-cta-help'
-									aria-busy={toggling}>
-									{toggling
-										? "Updating…"
-										: isOnline
-											? "Go Offline"
-											: "Go Online"}
-								</button>
-							</div>
-							<p id='tc-cta-help' className='tc-cta-help'>
-								{isOnline
-									? "You are live — calls will be routed to your endpoint."
-									: goOnlineBlockedReason === "Test mic & speaker first"
-										? "Test mic & speaker first — primary CTA is gated until both are verified."
-										: (goOnlineBlockedReason ??
-											"Complete all checks to go online.")}
-							</p>
-							{!isOnline && !allReady && (
-								<div className='tc-cta-progress' aria-hidden>
-									<div className='tc-cta-progress__bar'>
-										<span style={{ width: `${(passCount / readyChecks.length) * 100}%` }} />
-									</div>
-									<span
-										className="text-mono-sm u-font-size-var-text-xs u-color-var-muted">
-										{passCount}/{readyChecks.length} ready
-									</span>
-								</div>
-							)}
-						</>
-					) : (
-						<button
-							className='btn btn-primary tc-cta-btn'
-							onClick={autoCreateAgent}
-							disabled={creatingAgent}
-							aria-busy={creatingAgent}>
-							{creatingAgent ? "Creating…" : "Create Agent Profile"}
-						</button>
-					)}
-				</div>
-
-					{!isApproved && agentId && (
-						<div className='tc-callout tc-callout--warning' role='status'>
-							<strong>Approval required</strong>
-							<span>
-								Your profile is {agentInfo?.approval_status ?? "pending"}.
-								Contact admin to approve before you can receive calls.
-							</span>
-						</div>
-					)}
-					{isApproved && !endpointReady && agentId && (
-						<div className='tc-callout tc-callout--warning' role='status'>
-							<strong>Endpoint missing</strong>
-							<span>
-								{hasPSTN && !pstnForwardingOk
-									? "PSTN endpoint needs a forwarding number — contact admin."
-									: "No call endpoint configured — contact admin to set WebRTC or PSTN."}
-							</span>
-						</div>
-					)}
-					{isApproved && endpointReady && !isOnline && (
-						<div
-							className={`tc-callout ${allReady ? "tc-callout--success" : "tc-callout--muted"}`}
-							role='status'>
-							<strong>
-								{allReady ? "Ready to receive calls" : "Almost ready"}
-							</strong>
-							<span>
-								{allReady
-									? "Click Go Online to start receiving inbound calls."
-									: `Complete ${readyChecks.length - passCount} more check(s) to unlock Go Online.`}
-							</span>
-						</div>
-					)}
-					{isApproved && isOnline && (
-						<div className='tc-callout tc-callout--success' role='status'>
-							<strong>Live — receiving calls</strong>
-							<span>
-								Incoming calls will be routed to{" "}
-								{hasWebRTC && hasPSTN
-									? "browser or phone"
-									: hasWebRTC
-										? "your browser softphone"
-										: hasPSTN
-											? (agentInfo?.forwarding_number ??
-												"your forwarding number")
-											: "your endpoint"}
-								.
-							</span>
-						</div>
-					)}
-			</section>
-
-			{/* MIDDLE 2-col */}
 			<div className='tc-grid'>
-				{/* LEFT */}
-				<div className='tc-grid__left'>
-					{/* Live Campaigns — P1.2: agent selects which offers to receive */}
-					<section
-						className="card card--spacious tc-card u-max-height-400px u-overflow-y-scroll"
-						aria-label="Live Campaigns">
+				{/* LEFT — Live Campaigns */}
+				<section className='card card--spacious tc-card' aria-label='Live Campaigns'>
+					<SectionHeader
+						title='Live Campaigns'
+						description='Select the offers you want calls from. You only ring for campaigns marked live.'
+						actions={
+							<Badge variant={campaignsReady ? "success" : "warning"} className="u-flex-shrink-0">
+								{campaignsReady ? `${liveCount} live` : "Select one"}
+							</Badge>
+						}
+					/>
+					<div className='u-margin-0-0-10px u-margin-top-var-space-3'>
+						<input
+							className='input u-font-size-var-text-xs'
+							type='search'
+							placeholder='Search campaigns…'
+							value={campaignSearch}
+							onChange={(e) => setCampaignSearch(e.target.value)}
+							aria-label='Search live campaigns'
+						/>
+					</div>
+					{liveCampaigns.length === 0 ? (
+						<p className='text-muted u-font-size-var-text-xs u-margin-0'>
+							No active campaigns available. Contact your admin.
+						</p>
+					) : visibleCampaigns.length === 0 ? (
+						<p className='text-muted u-font-size-var-text-xs u-margin-0'>
+							No campaigns match “{campaignSearch.trim()}”.
+						</p>
+					) : (
+						<div className='u-display-flex u-flex-direction-column u-gap-var-space-2'>
+							{visibleCampaigns.map((c) => {
+								const live = !!c.is_live_for_me;
+								const busy = togglingCampaign === c.id;
+								return (
+									<div
+										key={c.id}
+										className={`tc-campaign-row${live ? " tc-campaign-row--live" : ""}`}>
+										<span aria-hidden className='tc-campaign-dot' />
+										<strong className='u-font-size-var-text-xs u-flex-1 u-min-width-0 u-overflow-hidden u-text-overflow-ellipsis u-white-space-nowrap'>
+											{c.name}
+										</strong>
+										<button
+											className='btn btn-sm btn-secondary'
+											disabled={busy}
+											onClick={() => toggleLiveCampaign(c.id, !live)}
+											aria-pressed={live}>
+											{busy ? "…" : live ? "Live ✓" : "Go live"}
+										</button>
+									</div>
+								);
+							})}
+						</div>
+					)}
+				</section>
+
+				{/* RIGHT — Call panel (availability + the one primary action) */}
+				<div className='tc-grid__right'>
+					<section className='card card--spacious tc-card tc-call-panel' aria-label='Call panel'>
 						<SectionHeader
-							title="Live Campaigns"
-							description="Select the offers you want calls from. You only ring for campaigns marked live."
+							title='Call panel'
+							description='Availability, readiness and one primary action.'
 							actions={
-								<Badge variant={campaignsReady ? "success" : "warning"} className="u-flex-shrink-0">
-									{campaignsReady ? `${liveCount} live` : "Select one"}
+								<Badge variant={isOnline ? "success" : allReady ? "success" : "neutral"} className="u-flex-shrink-0">
+									{isOnline ? "Online" : allReady ? "Ready" : `${passCount}/${readyChecks.length} checks`}
 								</Badge>
 							}
 						/>
-						<div className="u-margin-0-0-10px u-margin-top-var-space-3">
-							<input
-								className="input u-font-size-var-text-xs"
-								type='search'
-								placeholder='Search campaigns…'
-								value={campaignSearch}
-								onChange={(e) => setCampaignSearch(e.target.value)}
-								aria-label='Search live campaigns'
-							/>
+
+						<div className='tc-panel-meta' role='list'>
+							<Badge
+								variant={isApproved ? "success" : "warning"}
+								title={`Approval: ${agentInfo?.approval_status ?? "unknown"}`}>
+								{isApproved
+									? "Approved"
+									: (agentInfo?.approval_status ?? (agentLoadError ? "Profile error" : "Pending approval"))}
+							</Badge>
+							<Badge
+								variant='neutral'
+								className='u-text-transform-uppercase u-letter-spacing-0-6px'
+								title={agentInfo?.endpoint_types?.join(", ") ?? "No endpoint"}>
+								{agentInfo?.endpoint_types?.length
+									? agentInfo.endpoint_types.join(" · ")
+									: "No endpoint"}
+							</Badge>
+							{hasPSTN && agentInfo?.forwarding_number && (
+								<span className='text-mono-sm tc-hero__forwarding' role='listitem' title={agentInfo.forwarding_number}>
+									→ {agentInfo.forwarding_number}
+								</span>
+							)}
+							<span className='text-mono-sm tc-hero__count' role='listitem'>
+								{calls.length} total calls
+							</span>
+							{hasWebRTC && (
+								<Badge
+									variant={webrtc.isReady ? "success" : webrtc.error ? "danger" : "warning"}
+									title={webrtc.error ?? webrtcLabel}>
+									{webrtcLabel}
+								</Badge>
+							)}
 						</div>
-						{liveCampaigns.length === 0 ? (
-							<p className="text-muted u-font-size-var-text-xs u-margin-0">
-								No active campaigns available. Contact your admin.
-							</p>
-						) : visibleCampaigns.length === 0 ? (
-							<p className="text-muted u-font-size-var-text-xs u-margin-0">
-								No campaigns match “{campaignSearch.trim()}”.
-							</p>
-						) : (
-							<div className="u-display-flex u-flex-direction-column u-gap-var-space-2">
-								{visibleCampaigns.map((c) => {
-									const live = !!c.is_live_for_me;
-									const busy = togglingCampaign === c.id;
-									return (
-										<div
-											key={c.id}
-											className={`tc-campaign-row${live ? " tc-campaign-row--live" : ""}`}>
-											<span aria-hidden className='tc-campaign-dot' />
-											<strong
-												className="u-font-size-var-text-xs u-flex-1 u-min-width-0 u-overflow-hidden u-text-overflow-ellipsis u-white-space-nowrap">
-												{c.name}
-											</strong>
+
+						<div className='tc-hero__cta tc-cta-bar'>
+							<div className='tc-availability' aria-live='polite'>
+								<span
+									className='take-calls-dot'
+									style={{
+										background: STATUS_COLORS[availability],
+										boxShadow: isOnline ? UI_COLORS.value_49qqu4 : "none",
+									}}
+									aria-hidden
+								/>
+								<div className='u-flex-1 u-min-width-0'>
+									<p className='take-calls-label u-margin-0'>Availability</p>
+									<p
+										className='take-calls-value'
+										style={{
+											margin: "2px 0 0",
+											color: isOnline ? UI_COLORS.value_3acmyu : "var(--ink)",
+										}}>
+										{STATUS_LABELS[availability]}
+									</p>
+								</div>
+								{isOnline ? (
+									<Badge variant='success' dot className='u-flex-shrink-0'>
+										RECEIVING
+									</Badge>
+								) : (
+									<Badge variant='neutral' className='u-flex-shrink-0'>
+										{allReady ? "READY" : `${passCount}/${readyChecks.length} checks`}
+									</Badge>
+								)}
+							</div>
+
+							<div className='tc-cta-actions'>
+								{agentId ? (
+									<>
+										<div className='u-position-relative' title={goOnlineBlockedReason ?? undefined}>
 											<button
-												className={`btn btn-sm ${live ? "btn-secondary" : "btn-primary"}`}
-												disabled={busy}
-												onClick={() => toggleLiveCampaign(c.id, !live)}
-												aria-pressed={live}>
-												{busy ? "…" : live ? "Live ✓" : "Go live"}
+												className={`btn ${isOnline ? "btn-danger" : "btn-primary"} tc-cta-btn`}
+												onClick={toggleAvailability}
+												disabled={toggling || isGoOnlineDisabled}
+												aria-describedby='tc-cta-help'
+												aria-busy={toggling}>
+												{toggling ? "Updating…" : isOnline ? "Go Offline" : "Go Online"}
 											</button>
 										</div>
-									);
-								})}
-							</div>
-						)}
-					</section>
-
-					{/* Device Gate */}
-					<section
-						className='card card--spacious tc-card'
-						aria-label='Device Readiness'>
-						<SectionHeader
-							title="Device Readiness"
-							description="Verify headset on this browser. We gate Go Online until mic & speaker are tested. Stored per device as cc-device-ready."
-							actions={
-								<Badge variant={deviceReady ? "success" : "warning"} className="u-flex-shrink-0">
-									{deviceReady ? "Verified" : "Action needed"}
-								</Badge>
-							}
-						/>
-
-						<DeviceTest
-							compact={false}
-							agentId={agentId}
-							onReadyChange={handleDeviceReady}
-						/>
-
-						{!deviceReady && (
-							<p
-								className='text-mono-sm'
-								style={{
-									margin: "10px 0 0",
-									fontSize: 13,
-									color: UI_COLORS.value_60n0ig,
-									background: UI_COLORS.value_fikxto,
-									border: UI_COLORS.value_wk744h,
-									padding: "8px 10px",
-									borderRadius: 8,
-								}}>
-								Tip: Click <strong>Start mic check</strong> and allow
-								permission, speak for a few seconds, then{" "}
-								<strong>Play test sound</strong>. Both must show ✓ TESTED.
-							</p>
-						)}
-					</section>
-
-					{/* Agent Snapshot (swapped with Checklist: snapshot lives left now) */}
-					{agentId && agentInfo && (
-						<section
-							className='card card--spacious tc-card tc-card--snapshot'
-							aria-labelledby='tc-snapshot-title'>
-							<div className='tc-card__head'>
-								<h2
-									id='tc-snapshot-title'
-									className="u-margin-0 u-font-600-14px-var-serif u-letter-spacing-0-02em">
-									Agent Snapshot
-								</h2>
-								<span
-									className="badge u-font-size-var-text-xs u-text-transform-uppercase">
-									{availability}
-								</span>
-							</div>
-
-							<div className='tc-snapshot-grid'>
-								<div className='tc-snapshot-field'>
-									<span className='call-detail-label'>Approval</span>
-									<span className="call-detail-value u-font-size-var-text-xs">
-										{isApproved ? (
-											<span style={{ color: UI_COLORS.value_3acmyu }}>
-												Approved
-											</span>
-										) : (
-											<span style={{ color: UI_COLORS.value_5e7fyo }}>
-												{agentInfo.approval_status}
-											</span>
-										)}
-									</span>
-								</div>
-								<div className='tc-snapshot-field'>
-									<span className='call-detail-label'>Endpoint</span>
-									<span
-										className="call-detail-value text-mono-sm u-font-size-var-text-xs u-word-break-break-all">
-										{agentInfo.endpoint_types?.length
-											? agentInfo.endpoint_types.join(" · ")
-											: "—"}
-									</span>
-								</div>
-								<div className='tc-snapshot-field'>
-									<span className='call-detail-label'>Forwarding</span>
-									<span
-										className="call-detail-value text-mono-sm u-font-size-var-text-xs">
-										{agentInfo.forwarding_number ?? "Not set"}
-									</span>
-								</div>
-								<div className='tc-snapshot-field'>
-									<span className='call-detail-label'>Priority</span>
-									<span
-										className="call-detail-value text-mono-sm u-font-size-var-text-xs">
-										{agentInfo.priority ?? "—"}
-									</span>
-								</div>
-								<div
-									className="tc-snapshot-field u-grid-column-1-1">
-									<span className='call-detail-label'>Licensed States</span>
-									<div
-										className="u-display-flex u-gap-6px u-flex-wrap-wrap u-margin-top-6px">
-										{agentInfo.states?.length ? (
-											agentInfo.states.slice(0, 8).map((c: string) => (
-												<span
-													key={c}
-													className="badge badge-info u-font-size-var-text-xs">
-													{c}
+										<p id='tc-cta-help' className='tc-cta-help'>
+											{isOnline
+												? "You are live — calls will be routed to your endpoint."
+												: goOnlineBlockedReason === "Test mic & speaker first"
+													? "Test mic & speaker first — primary CTA is gated until both are verified."
+													: (goOnlineBlockedReason ?? "Complete all checks to go online.")}
+										</p>
+										{!isOnline && !allReady && (
+											<div className='tc-cta-progress' aria-hidden>
+												<div className='tc-cta-progress__bar'>
+													<span style={{ width: `${(passCount / readyChecks.length) * 100}%` }} />
+												</div>
+												<span className='text-mono-sm u-font-size-var-text-xs u-color-var-muted'>
+													{passCount}/{readyChecks.length} ready
 												</span>
-											))
-										) : (
-											<span
-												className="text-mono-sm u-font-size-var-text-xs u-color-var-muted">
-												Any state (no restriction)
-											</span>
+											</div>
 										)}
-										{(agentInfo.states?.length ?? 0) > 8 && (
-											<span className="badge u-font-size-var-text-xs">
-												+{(agentInfo.states?.length ?? 0) - 8} more
-											</span>
-										)}
-									</div>
-								</div>
-								<div
-									className="tc-snapshot-field u-grid-column-1-1 u-border-top-1px-solid-var-line u-padding-top-10px u-margin-top-2px">
-									<span className='call-detail-label'>Last assigned</span>
-									<span
-										className="call-detail-value text-mono-sm u-font-size-var-text-xs u-color-var-muted">
-										{agentInfo.last_assigned_at
-											? new Date(agentInfo.last_assigned_at).toLocaleString(
-													"en-GB",
-													{
-														day: "2-digit",
-														month: "short",
-														year: "numeric",
-														hour: "2-digit",
-														minute: "2-digit",
-													},
-												)
-											: "Never"}
-									</span>
-								</div>
-								<div
-									className="tc-snapshot-field u-grid-column-1-1">
-									<span className='call-detail-label'>Agent ID</span>
-									<span
-										className="call-detail-value text-mono-sm u-font-size-var-text-xs u-color-var-muted u-word-break-break-all">
-										{agentInfo.id}
-									</span>
-								</div>
-							</div>
-
-							<div className='tc-snapshot-actions'>
-								<Link
-									href='/dashboard/settings'
-									className="btn btn-sm btn-ghost u-flex-1 u-font-size-var-text-xs">
-									Settings
-								</Link>
-								<a
-									href='#tc-states'
-									className="btn btn-sm btn-secondary u-flex-1 u-font-size-var-text-xs">
-									Edit states
-								</a>
-							</div>
-
-							{!pstnForwardingOk && (
-								<p
-									className='text-mono-sm'
-									style={{
-										margin: "10px 0 0",
-										fontSize: 13,
-										color: UI_COLORS.value_4oqi1n,
-										background: UI_COLORS.value_fikxto,
-										border: UI_COLORS.value_wk744h,
-										padding: "8px 10px",
-										borderRadius: 8,
-									}}>
-									PSTN fallback is selected but no forwarding number is set —
-									routing may fail. Contact admin.
-								</p>
-							)}
-						</section>
-					)}
-				</div>
-
-				{/* RIGHT */}
-				<div className='tc-grid__right'>
-					{/* Readiness Checklist (swapped with Snapshot: checklist lives right now) */}
-					<section
-						className='card card--spacious tc-card'
-						aria-label='Call Readiness Checklist'>
-						<SectionHeader
-							title="Call Readiness Checklist"
-							description="All green to receive calls. Mirrors routing gates."
-							actions={
-								<Badge variant={allReady ? "success" : "neutral"}>
-									{passCount}/{readyChecks.length} PASS
-								</Badge>
-							}
-						/>
-
-						<div className='tc-checklist'>
-							<ChecklistRow
-								ok={isApproved}
-								pending={!isApproved && !!agentInfo}
-								label='Admin approval'
-								desc={
-									isApproved
-										? "You are approved — routing is enabled."
-										: agentInfo
-											? `Status: ${agentInfo.approval_status}. Contact admin to approve.`
-											: agentLoadError
-												? "Couldn't load your agent profile — log out and back in; if it persists, contact admin."
-												: "Loading…"
-								}
-								meta={
-									isApproved ? "Approved" : (agentInfo?.approval_status ?? (agentLoadError ? "error" : "…"))
-								}
-							/>
-							<ChecklistRow
-								ok={identityOk}
-								pending={identity === null}
-								label='Identity verification'
-								desc={identityDesc}
-								meta={identityMeta}
-							/>
-							<ChecklistRow
-								ok={fundingOk}
-								pending={fundingPending}
-								label='Funding (plan + wallet)'
-								desc={fundingDesc}
-								meta={
-									!fundingChecked ? "…" : funding == null ? "Unverified" : funding.funded ? "Funded" : "Required"
-								}
-							/>
-							<ChecklistRow
-								ok={deviceReady}
-								label='Device (mic + speaker)'
-								desc={
-									deviceReady
-										? "Mic started and speaker tone played — stored for this device."
-										: "Grant mic, confirm level moves, then play tone. Both emit ✓ TESTED."
-								}
-								meta={deviceReady ? "Verified" : "Required"}
-							/>
-							<ChecklistRow
-								ok={campaignsReady}
-								label='Live campaigns'
-								desc={
-									campaignsReady
-										? `Live for ${liveCount} campaign${liveCount === 1 ? "" : "s"} — calls will route.`
-										: "Pick at least one campaign in Live Campaigns."
-								}
-								meta={campaignsReady ? `${liveCount} live` : "Required"}
-							/>
-							<ChecklistRow
-								ok={statesReady}
-								label='Licensed states'
-								desc={
-									agentInfo?.states?.length
-										? `${agentInfo.states.length} states filtered — only matching caller states will route.`
-										: "No restriction — eligible for calls from any state."
-								}
-								meta={
-									agentInfo?.states?.length
-										? `${agentInfo.states.length} set`
-										: "Any"
-								}
-							/>
-							<ChecklistRow
-								ok={endpointReady}
-								pending={!endpointReady && hasEndpoint}
-								label='WebRTC / PSTN endpoint'
-								desc={
-									!hasEndpoint
-										? "No endpoint assigned — routing will skip you."
-										: !pstnForwardingOk
-											? "PSTN needs a forwarding number."
-											: hasWebRTC && hasPSTN
-												? `Hybrid — browser + PSTN fallback to ${agentInfo?.forwarding_number ?? ""} · ${webrtcLabel}`
-												: hasWebRTC
-													? `Browser softphone — ${webrtcLabel}`
-													: `PSTN forward to ${agentInfo?.forwarding_number ?? ""}`
-								}
-								meta={
-									endpointReady
-										? hasWebRTC && hasPSTN
-											? "Hybrid"
-											: hasWebRTC
-												? webrtc.isReady
-													? "WebRTC live"
-													: "WebRTC…"
-												: "PSTN"
-										: "Missing"
-								}
-							/>
-						</div>
-
-						<div
-							style={{
-								marginTop: 14,
-								padding: "10px 12px",
-								borderRadius: 10,
-								border: `1px solid ${allReady ? UI_COLORS.value_zhr5te : "var(--line)"}`,
-								background: allReady
-									? UI_COLORS.value_zhr77c
-									: UI_COLORS.value_8ufu1l,
-								display: "flex",
-								justifyContent: "space-between",
-								alignItems: "center",
-								gap: 12,
-								flexWrap: "wrap",
-							}}>
-							<span
-								className='text-mono-sm'
-								style={{
-									fontSize: 13,
-									color: allReady ? UI_COLORS.value_77g7nn : "var(--muted)",
-								}}>
-								{allReady
-									? "All checks pass — you can go online."
-									: `${readyChecks.length - passCount} check(s) still needed — Go Online is disabled.`}
-							</span>
-							<span className="u-display-inline-flex u-gap-6px">
-								{readyChecks.map((c) => (
-									<i
-										key={c.label}
-										aria-hidden
-										style={{
-											width: 8,
-											height: 8,
-											borderRadius: 999,
-											background: c.ok
-												? UI_COLORS.value_3acmyu
-												: "var(--line)",
-											boxShadow: c.ok ? UI_COLORS.value_6nckur : "none",
-											display: "inline-block",
-										}}
-									/>
-								))}
-							</span>
-						</div>
-					</section>
-
-					{/* States Editor */}
-					{agentId && (
-						<section
-							id='tc-states'
-							className='card card--spacious tc-card'
-							aria-labelledby='tc-states-title'>
-							<div className='tc-card__head'>
-								<h2
-									id='tc-states-title'
-									className="u-margin-0 u-font-600-14px-var-serif u-letter-spacing-0-02em">
-									Licensed States
-								</h2>
-								{!editingStates ? (
+									</>
+								) : (
 									<button
-										className="btn btn-sm btn-ghost u-font-size-var-text-xs u-padding-6px-10px"
-										onClick={() => {
-											setStatesDraft([...(agentInfo?.states ?? [])]);
-											setEditingStates(true);
-										}}>
-										Edit
+										className='btn btn-primary tc-cta-btn'
+										onClick={autoCreateAgent}
+										disabled={creatingAgent}
+										aria-busy={creatingAgent}>
+										{creatingAgent ? "Creating…" : "Create Agent Profile"}
 									</button>
-								) : null}
+								)}
 							</div>
 
-							{editingStates ? (
-								<div
-									className="u-display-flex u-flex-direction-column u-gap-10px">
-									<p
-										className="text-muted u-font-size-var-text-xs u-margin-0 u-line-height-1-5">
-										Pick states you are licensed to handle. Leave empty for “any
-										state”. Used for state-wise routing — only calls from these
-										states will route to you.
-									</p>
-									<div
-										style={{
-											display: "flex",
-											gap: 6,
-											flexWrap: "wrap",
-											maxHeight: 220,
-											overflowY: "auto",
-											padding: 10,
-											border: "1px solid var(--line)",
-											borderRadius: 10,
-											background: UI_COLORS.value_8ufu1l,
-										}}>
-										{US_STATES.map((s) => (
-											<button
-												key={s.code}
-												type='button'
-												className={
-													statesDraft.includes(s.code)
-														? "badge badge-success"
-														: "badge"
-												}
-												onClick={() => toggleState(s.code)}
-												style={{
-													cursor: "pointer",
-													border: 0,
-													fontFamily: "var(--mono)",
-													fontSize: 13,
-													padding: "5px 8px",
-												}}
-												title={s.name}
-												aria-pressed={statesDraft.includes(s.code)}>
-												{s.code}
-											</button>
-										))}
-									</div>
-									<div className="u-display-flex u-gap-var-space-2 u-flex-wrap-wrap">
-										<button
-											className='btn btn-primary btn-sm'
-											onClick={saveStates}
-											disabled={savingStates}
-											aria-busy={savingStates}>
-											{savingStates ? "Saving…" : "Save states"}
-										</button>
-										<button
-											className='btn btn-ghost btn-sm'
-											onClick={() => setEditingStates(false)}>
-											Cancel
-										</button>
-										{statesDraft.length > 0 && (
-											<button
-												className='btn btn-ghost btn-sm'
-												onClick={() => setStatesDraft([])}>
-												Clear
-											</button>
-										)}
-									</div>
-									<p
-										className="text-mono-sm u-font-size-var-text-xs u-color-var-muted u-margin-0">
-										{statesDraft.length} selected ·{" "}
-										{statesDraft.length === 0
-											? "Any state"
-											: statesDraft.join(", ").slice(0, 60) +
-												(statesDraft.join(", ").length > 60 ? "…" : "")}
-									</p>
+							{!isApproved && agentId && (
+								<div className='tc-callout tc-callout--warning' role='status'>
+									<strong>Approval required</strong>
+									<span>
+										Your profile is {agentInfo?.approval_status ?? "pending"}.
+										Contact admin to approve before you can receive calls.
+									</span>
 								</div>
-							) : (
-								<>
-									<div className="u-display-flex u-gap-6px u-flex-wrap-wrap">
-										{agentInfo?.states?.length ? (
-											agentInfo.states.map((c: string) => (
-												<span
-													key={c}
-													className="badge badge-info u-font-size-var-text-xs">
-													{c}
-												</span>
-											))
-										) : (
-											<span
-												className="text-mono-sm u-font-size-var-text-xs u-color-var-muted">
-												Any state (no restriction)
-											</span>
-										)}
-									</div>
-									<p
-										className="text-muted u-font-size-var-text-xs u-margin-10px-0-0 u-line-height-1-5">
-										State filter is live for routing. Ask admin to adjust
-										campaign allowed states if you are not receiving calls.
-									</p>
-								</>
 							)}
-						</section>
-					)}
+							{isApproved && !endpointReady && agentId && (
+								<div className='tc-callout tc-callout--warning' role='status'>
+									<strong>Endpoint missing</strong>
+									<span>
+										{hasPSTN && !pstnForwardingOk
+											? "PSTN endpoint needs a forwarding number — contact admin."
+											: "No call endpoint configured — contact admin to set WebRTC or PSTN."}
+									</span>
+								</div>
+							)}
+							{isApproved && endpointReady && !isOnline && (
+								<div
+									className={`tc-callout ${allReady ? "tc-callout--success" : "tc-callout--muted"}`}
+									role='status'>
+									<strong>{allReady ? "Ready to receive calls" : "Almost ready"}</strong>
+									<span>
+										{allReady
+											? "Click Go Online to start receiving inbound calls."
+											: `Complete ${readyChecks.length - passCount} more check(s) to unlock Go Online.`}
+									</span>
+								</div>
+							)}
+							{isApproved && isOnline && (
+								<div className='tc-callout tc-callout--success' role='status'>
+									<strong>Live — receiving calls</strong>
+									<span>
+										Incoming calls will be routed to{" "}
+										{hasWebRTC && hasPSTN
+											? "browser or phone"
+											: hasWebRTC
+												? "your browser softphone"
+												: hasPSTN
+													? (agentInfo?.forwarding_number ?? "your forwarding number")
+													: "your endpoint"}
+										.
+									</span>
+								</div>
+							)}
+						</div>
 
-					{!agentId && (
-						<section className='card card--spacious tc-card'>
-							<h2 className="u-margin-0 u-font-600-14px-var-serif">
-								No agent profile
-							</h2>
-							<p
-								className="text-muted u-font-size-var-text-xs u-margin-top-var-space-2 u-line-height-1-6">
-								Create your agent profile to configure states and verify
-								devices. An admin must approve you before routing begins.
-							</p>
-						</section>
-					)}
+						<div className='tc-panel-footer'>
+							<button
+								type='button'
+								className='btn btn-ghost btn-sm u-font-size-var-text-xs'
+								onClick={() => setSettingsOpen(true)}>
+								Open call settings & checks
+							</button>
+							<span className='text-mono-sm u-font-size-var-text-xs u-color-var-muted'>
+								Device check, licensed states & checklist live in settings.
+							</span>
+						</div>
+					</section>
+				</div>
+			</div>
+
 			{error && (
-				<p
-					className='form-error'
-					style={{
-						marginTop: 4,
-						padding: "10px 12px",
-						background: UI_COLORS.value_3cxafv,
-						border: UI_COLORS.value_m8mapk,
-						borderRadius: 8,
-					}}>
+				<p className='form-error tc-error'>
 					{error}
 				</p>
 			)}
 
-			{/* Recent Calls: right column, under Licensed States */}
 			<section
-				className="card card--table tc-calls-card u-overflow-hidden"
-				aria-label="Recent Calls">
-				<div className="u-padding-16px-18px">
+				className='card card--table tc-calls-card u-overflow-hidden'
+				aria-label='Recent Calls'>
+				<div className='u-padding-16px-18px'>
 					<SectionHeader
-						title="Recent Calls"
-						description="Your last routed calls. Search by ID, hash, state or campaign."
+						title='Recent Calls'
+						description='Your last routed calls. Search by ID, hash, state or campaign.'
 						actions={
 							<>
 								<input
-									className="input u-min-width-180px u-max-width-240px"
+									className='input u-min-width-180px u-max-width-240px'
 									type='search'
 									placeholder='Search calls…'
 									value={callSearch}
 									onChange={(e) => setCallSearch(e.target.value)}
 									aria-label='Search calls'
 								/>
-								<Badge variant="neutral">
+								<Badge variant='neutral'>
 									{filteredCalls.length} call(s){callDebounced ? " · filtered" : ""}
 									{filteredCalls.length > PAGE_SIZE
 										? ` · page ${callPage}/${callTotalPages}`
@@ -1640,8 +1166,7 @@ function TakeCallsInner() {
 					/>
 				</div>
 
-				<div
-					className="data-table-wrap u-border-top-1px-solid-var-line">
+				<div className='data-table-wrap u-border-top-1px-solid-var-line'>
 					{filteredCalls.length === 0 ? (
 						<EmptyState
 							icon={<PhoneCall size={22} strokeWidth={2} />}
@@ -1679,8 +1204,280 @@ function TakeCallsInner() {
 					)}
 				</div>
 			</section>
+
+			<Sheet
+				open={settingsOpen}
+				onClose={() => setSettingsOpen(false)}
+				title='Call settings'>
+				<div className='tc-settings-sheet'>
+					<section className='tc-sheet-section' aria-label='Call Readiness Checklist'>
+						<SectionHeader
+							title='Call Readiness Checklist'
+							description='All green to receive calls. Mirrors routing gates.'
+							actions={
+								<Badge variant={allReady ? "success" : "neutral"}>
+									{passCount}/{readyChecks.length} PASS
+								</Badge>
+							}
+						/>
+						<div className='tc-checklist'>
+							<ChecklistRow
+								ok={isApproved}
+								pending={!isApproved && !!agentInfo}
+								label='Admin approval'
+								desc={
+									isApproved
+										? "You are approved — routing is enabled."
+										: agentInfo
+											? `Status: ${agentInfo.approval_status}. Contact admin to approve.`
+											: agentLoadError
+												? "Couldn't load your agent profile — log out and back in; if it persists, contact admin."
+												: "Loading…"
+								}
+								meta={isApproved ? "Approved" : (agentInfo?.approval_status ?? (agentLoadError ? "error" : "…"))}
+							/>
+							<ChecklistRow
+								ok={identityOk}
+								pending={identity === null}
+								label='Identity verification'
+								desc={identityDesc}
+								meta={identityMeta}
+							/>
+							<ChecklistRow
+								ok={fundingOk}
+								pending={fundingPending}
+								label='Funding (plan + wallet)'
+								desc={fundingDesc}
+								meta={!fundingChecked ? "…" : funding == null ? "Unverified" : funding.funded ? "Funded" : "Required"}
+							/>
+							<ChecklistRow
+								ok={deviceReady}
+								label='Device (mic + speaker)'
+								desc={
+									deviceReady
+										? "Mic started and speaker tone played — stored for this device."
+										: "Grant mic, confirm level moves, then play tone. Both emit ✓ TESTED."
+								}
+								meta={deviceReady ? "Verified" : "Required"}
+							/>
+							<ChecklistRow
+								ok={campaignsReady}
+								label='Live campaigns'
+								desc={
+									campaignsReady
+										? `Live for ${liveCount} campaign${liveCount === 1 ? "" : "s"} — calls will route.`
+										: "Pick at least one campaign in Live Campaigns."
+								}
+								meta={campaignsReady ? `${liveCount} live` : "Required"}
+							/>
+							<ChecklistRow
+								ok={statesReady}
+								label='Licensed states'
+								desc={
+									agentInfo?.states?.length
+										? `${agentInfo.states.length} states filtered — only matching caller states will route.`
+										: "No restriction — eligible for calls from any state."
+								}
+								meta={agentInfo?.states?.length ? `${agentInfo.states.length} set` : "Any"}
+							/>
+							<ChecklistRow
+								ok={endpointReady}
+								pending={!endpointReady && hasEndpoint}
+								label='WebRTC / PSTN endpoint'
+								desc={
+									!hasEndpoint
+										? "No endpoint assigned — routing will skip you."
+										: !pstnForwardingOk
+											? "PSTN needs a forwarding number."
+											: hasWebRTC && hasPSTN
+												? `Hybrid — browser + PSTN fallback to ${agentInfo?.forwarding_number ?? ""} · ${webrtcLabel}`
+												: hasWebRTC
+													? `Browser softphone — ${webrtcLabel}`
+													: `PSTN forward to ${agentInfo?.forwarding_number ?? ""}`
+								}
+								meta={
+									endpointReady
+										? hasWebRTC && hasPSTN
+											? "Hybrid"
+											: hasWebRTC
+												? webrtc.isReady
+													? "WebRTC live"
+													: "WebRTC…"
+												: "PSTN"
+										: "Missing"
+								}
+							/>
+						</div>
+					</section>
+
+					<section className='tc-sheet-section' aria-label='Device Readiness'>
+						<SectionHeader
+							title='Device Readiness'
+							description='Verify headset on this browser. Go Online stays locked until mic & speaker are tested.'
+							actions={
+								<Badge variant={deviceReady ? "success" : "warning"} className='u-flex-shrink-0'>
+									{deviceReady ? "Verified" : "Action needed"}
+								</Badge>
+							}
+						/>
+						<DeviceTest compact={false} agentId={agentId} onReadyChange={handleDeviceReady} />
+						{!deviceReady && (
+							<p className='tc-sheet-tip text-mono-sm'>
+								Tip: Click <strong>Start mic check</strong> and allow permission, speak for a few seconds, then{" "}
+								<strong>Play test sound</strong>. Both must show ✓ TESTED.
+							</p>
+						)}
+					</section>
+
+					{agentId && (
+						<section id='tc-states' className='tc-sheet-section' aria-labelledby='tc-states-title'>
+							<div className='tc-card__head'>
+								<h2 id='tc-states-title' className='u-margin-0 u-font-600-14px-var-serif u-letter-spacing-0-02em'>
+									Licensed States
+								</h2>
+								{!editingStates ? (
+									<button
+										className='btn btn-sm btn-ghost u-font-size-var-text-xs u-padding-6px-10px'
+										onClick={() => {
+											setStatesDraft([...(agentInfo?.states ?? [])]);
+											setEditingStates(true);
+										}}>
+										Edit
+									</button>
+								) : null}
+							</div>
+							{editingStates ? (
+								<div className='u-display-flex u-flex-direction-column u-gap-10px'>
+									<p className='text-muted u-font-size-var-text-xs u-margin-0 u-line-height-1-5'>
+										Pick states you are licensed to handle. Leave empty for “any state”.
+										Used for state-wise routing — only calls from these states will route to you.
+									</p>
+									<div className='tc-state-grid'>
+										{US_STATES.map((s) => (
+											<button
+												key={s.code}
+												type='button'
+												className={statesDraft.includes(s.code) ? "badge badge-success tc-state-chip" : "badge tc-state-chip"}
+												onClick={() => toggleState(s.code)}
+												title={s.name}
+												aria-pressed={statesDraft.includes(s.code)}>
+												{s.code}
+											</button>
+										))}
+									</div>
+									<div className='tc-sheet-actions'>
+										<button
+											className='btn btn-primary btn-sm'
+											onClick={saveStates}
+											disabled={savingStates}
+											aria-busy={savingStates}>
+											{savingStates ? "Saving…" : "Save states"}
+										</button>
+										<button className='btn btn-ghost btn-sm' onClick={() => setEditingStates(false)}>
+											Cancel
+										</button>
+										{statesDraft.length > 0 && (
+											<button className='btn btn-ghost btn-sm' onClick={() => setStatesDraft([])}>
+												Clear
+											</button>
+										)}
+									</div>
+									<p className='text-mono-sm u-font-size-var-text-xs u-color-var-muted u-margin-0'>
+										{statesDraft.length} selected ·{" "}
+										{statesDraft.length === 0
+											? "Any state"
+											: statesDraft.join(", ").slice(0, 60) +
+												(statesDraft.join(", ").length > 60 ? "…" : "")}
+									</p>
+								</div>
+							) : (
+								<>
+									<div className='u-display-flex u-gap-6px u-flex-wrap-wrap'>
+										{agentInfo?.states?.length ? (
+											agentInfo.states.map((c: string) => (
+												<span key={c} className='badge badge-info u-font-size-var-text-xs'>
+													{c}
+												</span>
+											))
+										) : (
+											<span className='text-mono-sm u-font-size-var-text-xs u-color-var-muted'>
+												Any state (no restriction)
+											</span>
+										)}
+									</div>
+									<p className='text-muted u-font-size-var-text-xs u-margin-0 u-line-height-1-5'>
+										State filter is live for routing. Ask admin to adjust campaign allowed states if you are not receiving calls.
+									</p>
+								</>
+							)}
+						</section>
+					)}
+
+					{agentId && agentInfo && (
+						<section className='tc-sheet-section' aria-labelledby='tc-snapshot-title'>
+							<div className='tc-card__head'>
+								<h2 id='tc-snapshot-title' className='u-margin-0 u-font-600-14px-var-serif u-letter-spacing-0-02em'>
+									Agent Snapshot
+								</h2>
+								<span className='badge u-font-size-var-text-xs u-text-transform-uppercase'>{availability}</span>
+							</div>
+							<div className='tc-snapshot-grid'>
+								<div className='tc-snapshot-field'>
+									<span className='call-detail-label'>Approval</span>
+									<span className='call-detail-value u-font-size-var-text-xs'>
+										{isApproved ? "Approved" : agentInfo.approval_status}
+									</span>
+								</div>
+								<div className='tc-snapshot-field'>
+									<span className='call-detail-label'>Endpoint</span>
+									<span className='call-detail-value text-mono-sm u-font-size-var-text-xs u-word-break-break-all'>
+										{agentInfo.endpoint_types?.length ? agentInfo.endpoint_types.join(" · ") : "—"}
+									</span>
+								</div>
+								<div className='tc-snapshot-field'>
+									<span className='call-detail-label'>Forwarding</span>
+									<span className='call-detail-value text-mono-sm u-font-size-var-text-xs'>
+										{agentInfo.forwarding_number ?? "Not set"}
+									</span>
+								</div>
+								<div className='tc-snapshot-field'>
+									<span className='call-detail-label'>Priority</span>
+									<span className='call-detail-value text-mono-sm u-font-size-var-text-xs'>
+										{agentInfo.priority ?? "—"}
+									</span>
+								</div>
+								<div className='tc-snapshot-field u-grid-column-1-1'>
+									<span className='call-detail-label'>Last assigned</span>
+									<span className='call-detail-value text-mono-sm u-font-size-var-text-xs u-color-var-muted'>
+										{agentInfo.last_assigned_at
+											? new Date(agentInfo.last_assigned_at).toLocaleString("en-GB", {
+													day: "2-digit",
+													month: "short",
+													year: "numeric",
+													hour: "2-digit",
+													minute: "2-digit",
+												})
+											: "Never"}
+									</span>
+								</div>
+							</div>
+							<div className='tc-sheet-actions'>
+								<Link href='/dashboard/settings' className='btn btn-sm btn-ghost u-flex-1 u-font-size-var-text-xs'>
+									Settings
+								</Link>
+								<Link href='/dashboard/wallet/agent' className='btn btn-sm btn-secondary u-flex-1 u-font-size-var-text-xs'>
+									Wallet
+								</Link>
+							</div>
+							{!pstnForwardingOk && (
+								<p className='tc-sheet-tip text-mono-sm'>
+									PSTN fallback is selected but no forwarding number is set — routing may fail. Contact admin.
+								</p>
+							)}
+						</section>
+					)}
 				</div>
-			</div>
+			</Sheet>
 		</div>
 	);
 }
