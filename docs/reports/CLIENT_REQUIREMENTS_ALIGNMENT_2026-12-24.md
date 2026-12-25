@@ -383,7 +383,7 @@ Also confirm the Didit workflow ID is the intended live published workflow (`4b8
 - Admin Credits manual adjustment: **+$50.00** at 16:52:43 UTC (reason “Test credit for real phone call QA — jai agent (reversible after test)”), ledger row `0702decb…`, wallet $0.00 → $50.00.
 - Readiness check: agent approved, identity approved, endpoint `webrtc`, agency `require_subscription_for_online=false` (no plan needed), wallet covers the $16 campaign price. Campaign selected: **Medicare Short Buffer - $16/30 Seconds** (`agent_campaign_selections` updated 16:54:34 UTC); Jai went online and the call routed.
 - **Real inbound call verified**: caller dialed campaign number `+18886713949`; call started 16:55:42 UTC, ring to AG-0508 16:55:51, connected 16:56:00, ended 16:56:59 (~58 s connected); buffer crossed at 16:56:31 → **$16.00 charge** (`buffer_charge_cents=1600`, ledger `charge -1600`, running balance **$34.00**); `caller_reveal_state=charged`; caller last4 `3621`.
-- Jai remains available and funded: **$34.00** = two more $16 buffer charges with $2 left at that campaign’s price. The test credit was not reversed; tell us if the remaining $34 should be removed after testing. The credit is real production wallet money (admin adjustment), not Stripe money.
+- Jai's wallet is funded at **$34.00** = two more $16 buffer charges with $2 left at that campaign’s price. After the test, Jai is currently **offline** and can click Go Online again when ready. The test credit was not reversed; tell us if the remaining $34 should be removed after testing. The credit is real production wallet money (admin adjustment), not Stripe money.
 
 ### Checks on `84c1fe8`
 
