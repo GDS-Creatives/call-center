@@ -35,13 +35,13 @@ export default function NewAgentPage() {
       });
       const body = await res.json();
       if (res.ok) {
-        showToast("Vertical created", "success");
+        showToast("Product created", "success");
         setNewVerticalName("");
         setShowNewVertical(false);
         await refreshSkills();
         setSkills((prev) => [...prev, body.data.name]);
       } else {
-        showToast(body.message ?? "Failed to create vertical", "error");
+        showToast(body.message ?? "Failed to create product", "error");
       }
     } catch {
       showToast("Network error", "error");
@@ -77,7 +77,7 @@ export default function NewAgentPage() {
       <PageHeader
         eyebrow="Agents"
         title="Invite Agent"
-        description="Send an invite email and pre-select the vertical this agent should receive calls for."
+        description="Send an invite email and pre-select the products this agent should receive calls for."
         actions={
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => router.push("/dashboard/agents")}>
             Back to Agents
@@ -107,14 +107,14 @@ export default function NewAgentPage() {
 
             <section className="card card--form">
               <SectionHeader
-                title="Vertical"
-                description="Vertical can also be changed after the agent registers."
+                title="Products"
+                description="Products can also be changed after the agent registers."
                 actions={
-                  <button type="button" className="btn btn-sm btn-secondary" onClick={() => setShowNewVertical(true)}>+ New vertical</button>
+                  <button type="button" className="btn btn-sm btn-secondary" onClick={() => setShowNewVertical(true)}>+ New product</button>
                 }
               />
               <div className="form-group">
-                <label className="form-label">Select vertical for this agent</label>
+                <label className="form-label">Select products for this agent</label>
                 <div className="stack-h u-gap-var-space-2 u-flex-wrap-wrap u-margin-top-var-space-1">
                   {SKILL_OPTIONS.map((s) => (
                     <button
@@ -129,7 +129,7 @@ export default function NewAgentPage() {
                       </Badge>
                     </button>
                   ))}
-                  {SKILL_OPTIONS.length === 0 && <span className="text-muted text-mono-sm u-font-size-var-text-xs">No verticals yet — add one.</span>}
+                  {SKILL_OPTIONS.length === 0 && <span className="text-muted text-mono-sm u-font-size-var-text-xs">No products yet — add one.</span>}
                 </div>
               </div>
             </section>
@@ -157,10 +157,10 @@ export default function NewAgentPage() {
         </div>
       </form>
       {showNewVertical && (
-        <Modal label="New vertical" onClose={() => setShowNewVertical(false)}>
+        <Modal label="New product" onClose={() => setShowNewVertical(false)}>
           <form onSubmit={handleCreateVertical} className="card u-width-min-420px-100 u-padding-var-space-6">
-            <h3 className="u-font-500-16px-var-serif u-margin-0-0-var-space-3 u-letter-spacing-0-02em">New vertical</h3>
-            <p className="text-muted u-font-size-var-text-xs u-margin-0-0-var-space-4">Add a vertical that will appear as a selectable badge for agents and campaigns.</p>
+            <h3 className="u-font-500-16px-var-serif u-margin-0-0-var-space-3 u-letter-spacing-0-02em">New product</h3>
+            <p className="text-muted u-font-size-var-text-xs u-margin-0-0-var-space-4">Add a product that will appear as a selectable badge for agents and campaigns.</p>
             <div className="form-group">
               <label className="form-label" htmlFor="new-vertical-name">Name</label>
               <input id="new-vertical-name" className="input" value={newVerticalName} onChange={(e) => setNewVerticalName(e.target.value)} placeholder="e.g. final_expense" required maxLength={100} autoFocus />

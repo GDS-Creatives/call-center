@@ -169,8 +169,10 @@ describe("GET /api/v1/admin/finance/export", () => {
     expect(response.status).toBe(200);
     const call = queryMock.mock.calls.find(([sql]) => String(sql).includes("FROM app.payments"));
     expect(call).toBeDefined();
-    expect(String(call?.[0])).toContain("p.livemode = $1");
-    expect(call?.[1]).toContain(false);
+    expect(String(call?.[0])).toContain("cs_live_%");
+    expect(String(call?.[0])).toContain("cs_test_%");
+    expect(String(call?.[0])).toContain("= false");
+    expect(call?.[1]).toEqual([expect.any(Number)]);
   });
 
   it("tells the admin when the export was cut at the cap", async () => {

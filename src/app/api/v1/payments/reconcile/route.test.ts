@@ -12,6 +12,7 @@ const findPlanMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/server/stripe", () => ({
   getStripe: vi.fn(async () => ({ checkout: { sessions: { retrieve: retrieveMock } } })),
+  getStripeForSession: vi.fn(async () => ({ checkout: { sessions: { retrieve: retrieveMock } } })),
   getWebhookSecret: vi.fn(async () => "whsec_test"),
   invalidateStripeCache: vi.fn(),
 }));

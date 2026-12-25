@@ -152,15 +152,17 @@ describe("finance WHERE builders", () => {
     expect(buildLedgerWhere(filters("view=ledger&direction=out")).sql).toContain("we.amount_cents < 0");
   });
 
-  it("binds live and test payment modes as booleans", () => {
+  it("filters live and test payment modes from the Stripe session id, not a stale boolean", () => {
     const live = buildPaymentsWhere(filters("view=payments&mode=live"));
     const test = buildPaymentsWhere(filters("view=payments&mode=test"));
     const all = buildPaymentsWhere(filters("view=payments&mode=all"));
 
-    expect(live.sql).toContain("p.livemode = $1");
-    expect(live.params).toEqual([true]);
-    expect(test.sql).toContain("p.livemode = $1");
-    expect(test.params).toEqual([false]);
+    expect(live.sql).toContain("cs_test_%");
+    expect(live.sql).toContain("cs_live_%");
+    expect(live.sql).toContain("= true");
+    expect(live.params).toEqual([]);
+    expect(test.sql).toContain("= false");
+    expect(test.params).toEqual([]);
     expect(all.sql).not.toContain("livemode");
     expect(all.params).toEqual([]);
   });

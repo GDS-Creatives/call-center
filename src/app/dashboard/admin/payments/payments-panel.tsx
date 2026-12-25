@@ -338,7 +338,7 @@ export default function PaymentsPanel() {
           <span className="text-mono-sm u-font-size-var-text-xs">{row.stripe_session_id.slice(0, 18)}…</span>
           <a
             className="btn btn-ghost btn-sm u-font-size-var-text-xs u-padding-2px-8px"
-            href={`https://dashboard.stripe.com/search?query=${encodeURIComponent(row.stripe_session_id)}`}
+            href={`https://dashboard.stripe.com/${row.livemode ? "" : "test/"}search?query=${encodeURIComponent(row.stripe_session_id)}`}
             target="_blank"
             rel="noreferrer"
           >

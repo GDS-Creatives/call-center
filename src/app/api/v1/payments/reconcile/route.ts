@@ -1,5 +1,5 @@
 import { apiHandler, ok, fail } from "@/server/api-utils";
-import { getStripe } from "@/server/stripe";
+import { getStripeForSession } from "@/server/stripe";
 import { agents, agentSubscriptions, agentPlans } from "@/server/repositories";
 import { payments } from "@/server/repositories/payments";
 import { creditTopupPayment, findOrCreateTopupPayment } from "@/server/services/payment-credit";
@@ -28,7 +28,7 @@ const reconcileSchema = z.object({
 export const POST = apiHandler(async (req, context) => {
   const body = reconcileSchema.parse(await req.json());
 
-  const stripe = await getStripe();
+  const stripe = await getStripeForSession(body.session_id);
   const session = await stripe.checkout.sessions.retrieve(body.session_id);
   if (session.payment_status !== "paid") {
     return fail("Checkout session is not paid yet", 422);

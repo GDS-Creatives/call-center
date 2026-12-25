@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { notificationMessage, notificationSummary } from "./notification-text";
+import { notificationMessage, notificationSummary, notificationTopicLabel } from "./notification-text";
 
 describe("notificationMessage", () => {
   it("formats a closed_sale.closed row from the three safe fields", () => {
@@ -49,5 +49,16 @@ describe("notificationSummary", () => {
     expect(
       notificationSummary({ topic: "closed_sale.closed", payload: { first_name: "John", policy_type: "TERM", carrier: "MOO" } }),
     ).toBe("John closed a TERM policy with MOO");
+  });
+});
+
+describe("notificationTopicLabel", () => {
+  it("maps known topics to readable labels", () => {
+    expect(notificationTopicLabel("closed_sale.closed")).toBe("Closed sale");
+    expect(notificationTopicLabel("funding.warning")).toBe("Funding reminder");
+  });
+  it("humanises unknown dot topics instead of showing raw keys", () => {
+    expect(notificationTopicLabel("call.missed")).toBe("Missed call");
+    expect(notificationTopicLabel("custom.event_name")).toBe("Custom Event Name");
   });
 });

@@ -364,6 +364,80 @@
 	border-color: rgba(96, 165, 250, 0.4);
 	background: rgba(96, 165, 250, 0.08);
 }
+
+/* Shared toast stack — top-right, below the floating action capsule. */
+.toast-stack {
+	position: fixed;
+	top: 72px;
+	right: 20px;
+	z-index: 9999;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	width: min(380px, calc(100vw - 32px));
+	pointer-events: none;
+}
+.toast-item {
+	pointer-events: auto;
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	padding: 12px 10px 12px 14px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--surface-card-flat);
+	color: var(--ink);
+	box-shadow: var(--shadow-card-hover, 0 12px 28px rgba(0, 0, 0, 0.3));
+	font: 400 13px/1.45 var(--sans);
+	animation: toast-in 180ms ease-out;
+}
+.toast-item--success { border-color: rgba(34, 197, 94, 0.45); }
+.toast-item--error { border-color: var(--danger-border, #704536); }
+.toast-item--warning { border-color: rgba(245, 158, 11, 0.5); }
+.toast-item--info { border-color: rgba(96, 165, 250, 0.4); }
+.toast-item__icon {
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	flex: 0 0 24px;
+	border-radius: 999px;
+	margin-top: 1px;
+	background: var(--surface-hover);
+	color: var(--muted);
+}
+.toast-item--success .toast-item__icon { color: var(--success); background: rgba(34, 197, 94, 0.12); }
+.toast-item--error .toast-item__icon { color: var(--error); background: rgba(239, 68, 68, 0.12); }
+.toast-item--warning .toast-item__icon { color: var(--warning); background: rgba(245, 158, 11, 0.12); }
+.toast-item--info .toast-item__icon { color: var(--info); background: rgba(96, 165, 250, 0.12); }
+.toast-item__msg { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.toast-item__close {
+	flex: 0 0 auto;
+	display: grid;
+	place-items: center;
+	padding: 3px;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--muted);
+	cursor: pointer;
+}
+.toast-item__close:hover { color: var(--ink); background: var(--surface-hover); }
+@keyframes toast-in {
+	from { opacity: 0; transform: translateX(12px); }
+	to { opacity: 1; transform: translateX(0); }
+}
+@media (max-width: 640px) {
+	.toast-stack {
+		top: 68px;
+		left: 12px;
+		right: 12px;
+		width: auto;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.toast-item { animation: none; }
+}
 .pagination {
 	display: flex;
 	align-items: center;

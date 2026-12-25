@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useToast } from "@/lib/use-toast";
+import ToastStack from "@/components/ui/toast-stack";
 import MetaPixel from "@/components/meta-pixel";
 import CookieConsentBanner from "@/components/cookie-consent-banner";
 import "@/styles/auth.css";
@@ -189,22 +190,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </div>
       </div>
 
-      {/* Toasts — aria-live polite, per web-interface-guidelines */}
-      {toasts.length > 0 && (
-        <div className="auth-toasts" aria-live="polite" aria-atomic="true">
-          {toasts.map((t) => (
-            <div
-              key={t.id}
-              role="status"
-              className={`toast ${t.type === "success" ? "toast-success" : ""}${t.type === "error" ? "toast-error" : ""}`}
-              onClick={() => dismiss(t.id)}
-              style={{ cursor: "pointer" }}
-            >
-              {t.message}
-            </div>
-          ))}
-        </div>
-      )}
+      <ToastStack toasts={toasts} onDismiss={dismiss} />
     </div>
   );
 }

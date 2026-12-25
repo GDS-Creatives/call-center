@@ -69,6 +69,29 @@ export async function getStripe(): Promise<Stripe> {
   return client;
 }
 
+/**
+ * Stripe client for the mode encoded in a Checkout session id.
+ *
+ * Test sessions (cs_test_*) live only on the test key and live sessions
+ * (cs_live_*) only on the live key. The Payments page lets admins verify
+ * either kind, and the active mode is normally live, so using the active
+ * client for a test session would return "No such checkout.session".
+ */
+export async function getStripeForSession(sessionId: string): Promise<Stripe> {
+  const mode: StripeMode | null = sessionId.startsWith("cs_test_")
+    ? "test"
+    : sessionId.startsWith("cs_live_")
+      ? "live"
+      : null;
+  if (!mode) return getStripe();
+  if (await getStripeMode().catch(() => null) === mode) return getStripe();
+  const scoped = await storedSetting(`${mode}_secret_key`);
+  if (!scoped) {
+    throw new Error(`No ${mode} Stripe secret key is saved in System Settings`);
+  }
+  return new Stripe(scoped);
+}
+
 export async function getWebhookSecret(): Promise<string> {
   const { value } = await resolveKey("webhook_secret");
   if (!value) {

@@ -30,3 +30,27 @@ export function notificationSummary(notification: NotificationTextInput, maxLeng
   const text = notificationMessage(notification);
   return text.length > maxLength ? `${text.slice(0, maxLength)}…` : text;
 }
+
+const TOPIC_LABELS: Record<string, string> = {
+  "closed_sale.closed": "Closed sale",
+  "lead.assigned": "Lead assigned",
+  "wallet.topup": "Wallet top-up",
+  "funding.locked": "Funding lock",
+  "funding.unlocked": "Funding unlocked",
+  "funding.warning": "Funding reminder",
+  "subscription.active": "Subscription",
+  "agent.approved": "Agent approved",
+  "agent.created": "Agent created",
+  "support.reply": "Support reply",
+  "call.new": "New call",
+  "call.missed": "Missed call",
+};
+
+/** Friendly label for a notification topic (never show raw dot keys in UI). */
+export function notificationTopicLabel(topic: string): string {
+  if (TOPIC_LABELS[topic]) return TOPIC_LABELS[topic];
+  return topic
+    .replace(/[._-]+/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+    .trim();
+}

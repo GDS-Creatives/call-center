@@ -1,6 +1,5 @@
 "use client";
 
-import { UI_COLORS } from "@/lib/ui-colors";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
@@ -13,6 +12,7 @@ import {
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { showToast, useToast } from "@/lib/use-toast";
+import ToastStack from "@/components/ui/toast-stack";
 import { ensureAgentProfile } from "@/server/services/agent-onboarding";
 import { trackMetaBrowserEvent } from "@/lib/meta-pixel-client";
 import { useSocket } from "@/lib/use-socket";
@@ -23,7 +23,7 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { Sidebar } from "@/components/ui/sidebar";
 import { NavItem } from "@/components/ui/nav-item";
 import { resolveActiveNavHref } from "./nav-active";
-import { notificationSummary } from "@/lib/notification-text";
+import { notificationSummary, notificationTopicLabel } from "@/lib/notification-text";
 import {
   adminNavGroups,
   agentNavGroups,
@@ -86,6 +86,20 @@ interface BellNotification {
   dispatched_at: string | null;
 }
 
+function relativeTime(iso: string): string {
+  const when = new Date(iso).getTime();
+  if (!Number.isFinite(when)) return "";
+  const diffMs = Math.max(0, Date.now() - when);
+  const mins = Math.floor(diffMs / 60_000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(when).toLocaleDateString();
+}
+
 /**
  * Fixed top-right bell rendered in ALL three dashboards (layout-level). The
  * endpoint is role-scoped server-side, so one component serves every role:
@@ -120,6 +134,15 @@ function NotificationBell({ membershipId }: { membershipId: string | null }) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
   const unread = items.filter((n) => !n.dispatched_at).length;
   // Unread first, then newest — cap the dropdown at ~10.
   const latest = [...items]
@@ -137,56 +160,70 @@ function NotificationBell({ membershipId }: { membershipId: string | null }) {
   }
 
   function summary(n: BellNotification): string {
-    return notificationSummary(n, 80);
+    return notificationSummary(n, 90);
   }
 
   return (
-    <div ref={bellRef} className="u-position-relative">
+    <div ref={bellRef} className="notif-bell">
       <button
         type="button"
-        className="btn btn-sm"
+        className="notif-trigger"
         onClick={() => { setOpen((v) => !v); if (!open) refresh(); }}
         aria-haspopup="true"
         aria-expanded={open}
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
         title="Notifications"
-        style={{ position: "relative", borderRadius: 9999, width: 36, height: 36, display: "grid", placeItems: "center", background: "transparent", border: "1px solid transparent" }}
       >
-        <Bell size={16} aria-hidden />
+        <Bell size={17} aria-hidden />
         {unread > 0 && (
-          <span className="badge badge-danger" style={{ position: "absolute", top: -6, right: -6, fontSize: 13, minWidth: 18, height: 18, display: "grid", placeItems: "center", borderRadius: 9999 }}>
-            {unread > 99 ? "99+" : unread}
-          </span>
+          <span className="notif-count" aria-hidden>{unread > 99 ? "99+" : unread}</span>
         )}
       </button>
       {open && (
-        <div className="card u-position-absolute u-top-44px u-right-0 u-width-340px u-max-width-calc-100vw-32px u-padding-0 u-overflow-hidden">
-          <div className="u-display-flex u-align-items-center u-justify-content-space-between u-padding-12px-14px u-border-bottom-1px-solid-var-line">
-            <strong className="u-font-size-var-text-xs">Notifications</strong>
-            {unread > 0 && <button type="button" className="btn btn-ghost btn-sm u-font-size-var-text-xs" onClick={markAllRead}>Mark all read</button>}
+        <div className="notif-menu" role="dialog" aria-label="Notifications">
+          <div className="notif-menu__head">
+            <div>
+              <strong className="notif-menu__title">Notifications</strong>
+              <span className="notif-menu__sub">{unread > 0 ? `${unread} unread` : "All caught up"}</span>
+            </div>
+            {unread > 0 && (
+              <button type="button" className="btn btn-ghost btn-sm notif-mark-all" onClick={markAllRead}>
+                Mark all read
+              </button>
+            )}
           </div>
-          <div className="u-max-height-360px u-overflow-y-auto">
+          <div className="notif-list">
             {latest.length === 0 ? (
-              <p className="text-muted u-font-size-var-text-xs u-padding-16px-14px u-margin-0">No notifications yet.</p>
+              <div className="notif-empty">
+                <span className="notif-empty__icon" aria-hidden><Bell size={18} /></span>
+                <strong>You&apos;re all caught up</strong>
+                <span>New alerts will show up here.</span>
+              </div>
             ) : (
               latest.map((n) => (
                 <button
                   key={n.id}
                   type="button"
+                  className={`notif-item${n.dispatched_at ? "" : " notif-item--unread"}`}
                   onClick={() => { if (!n.dispatched_at) void markRead(n.id); }}
-                  style={{ display: "flex", gap: 10, width: "100%", textAlign: "left", padding: "10px 14px", background: n.dispatched_at ? "transparent" : UI_COLORS.value_qu3c2z, border: "none", borderBottom: "1px solid var(--line)", cursor: "pointer", color: "var(--ink)" }}
                 >
-                  <span style={{ width: 8, height: 8, borderRadius: "50%", marginTop: 5, flexShrink: 0, background: n.dispatched_at ? "var(--line)" : "var(--cyan)" }} />
-                  <span className="u-min-width-0">
-                    <span style={{ display: "block", fontSize: 13, fontWeight: n.dispatched_at ? 400 : 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{summary(n)}</span>
-                    <span className="text-muted u-display-block u-font-size-var-text-xs u-margin-top-2px">{n.topic} · {new Date(n.occurred_at).toLocaleString()}</span>
+                  <span className="notif-item__dot" aria-hidden />
+                  <span className="notif-item__body">
+                    <span className="notif-item__title">{summary(n)}</span>
+                    <span className="notif-item__meta">
+                      {notificationTopicLabel(n.topic)} · {relativeTime(n.occurred_at)}
+                    </span>
                   </span>
                 </button>
               ))
             )}
           </div>
-          <Link href="/dashboard/notifications" onClick={() => setOpen(false)} className="btn btn-ghost btn-sm u-width-100 u-justify-content-center u-border-radius-0 u-border-top-1px-solid-var-line">
-            View all →
+          <Link
+            href="/dashboard/notifications"
+            onClick={() => setOpen(false)}
+            className="notif-menu__foot"
+          >
+            View all notifications →
           </Link>
         </div>
       )}
@@ -767,15 +804,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       )}
       {!isAdmin && !isPublisher && <Softphone membershipId={membershipId} agentId={agentId} />}
       {role && role !== "publisher" && <ClosedSaleSideNotice />}
-      {toasts.length > 0 && (
-        <div style={{ position: "fixed", bottom: "var(--space-6)", right: "var(--space-6)", display: "flex", flexDirection: "column", gap: 8, zIndex: 9999 }}>
-          {toasts.map((t) => (
-            <div key={t.id} className={`toast ${t.type === "success" ? "toast-success" : t.type === "error" ? "toast-error" : t.type === "warning" ? "toast-warning" : "toast-info"}`} onClick={() => dismiss(t.id)} style={{ cursor: "pointer" }}>
-              {t.message}
-            </div>
-          ))}
-        </div>
-      )}
+      <ToastStack toasts={toasts} onDismiss={dismiss} />
     </div>
   );
 }

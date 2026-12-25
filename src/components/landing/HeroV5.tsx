@@ -183,7 +183,7 @@ export default function HeroV5() {
               <span>Start 7-day free trial</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </a>
-            <a href="/how-it-works" className="hero-cta-btn px-6 rounded-xl glass-pill hover:bg-white/10 font-semibold text-sm gap-2.5 border border-white/10 transition-all group no-underline text-white">
+            <a href="/#how-it-works" className="hero-cta-btn px-6 rounded-xl glass-pill hover:bg-white/10 font-semibold text-sm gap-2.5 border border-white/10 transition-all group no-underline text-white">
               <div className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center group-hover:scale-110 transition-transform">
                 <Play className="w-3 h-3 fill-white text-white ml-0.5" />
               </div>

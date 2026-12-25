@@ -165,7 +165,10 @@ export class PaymentRepository {
     total_net_cents: number;
     total_fees_cents: number;
   }> {
-    const conditions = [`status = 'completed'`, `livemode = true`];
+    const conditions = [
+      `status = 'completed'`,
+      `(CASE WHEN stripe_session_id LIKE 'cs_live_%' THEN true WHEN stripe_session_id LIKE 'cs_test_%' THEN false ELSE livemode END) = true`,
+    ];
     const params: unknown[] = [];
     if (scope?.agencyId) {
       params.push(scope.agencyId);

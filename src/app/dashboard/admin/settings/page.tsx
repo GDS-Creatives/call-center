@@ -8,6 +8,17 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SectionHeader } from "@/components/ui/section-header";
 import { FilterButton } from "@/components/ui/filter-bar";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import { Tabs, TabTrigger } from "@/components/ui/tabs";
+
+const SETTINGS_TABS = ["providers", "billing", "compliance", "platform"] as const;
+type SettingsTab = (typeof SETTINGS_TABS)[number];
+
+const SETTINGS_TAB_LABELS: Record<SettingsTab, string> = {
+  providers: "Providers",
+  billing: "Billing",
+  compliance: "Compliance",
+  platform: "Platform",
+};
 
 interface StripeStatus {
   configured: boolean;
@@ -365,6 +376,7 @@ export default function AdminSystemSettingsPage() {
   const [agencies, setAgencies] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [tab, setTab] = useState<SettingsTab>("providers");
 
   useEffect(() => {
     fetch("/api/v1/settings/system").then(async (res) => {
@@ -416,18 +428,73 @@ export default function AdminSystemSettingsPage() {
       <PageHeader
         eyebrow="Settings"
         title="System Settings"
-        description="Telnyx, Retreaver and Stripe live-connection checks, plus agency creation and platform toggles — grouped for one-glance control."
+        description="Connection checks and platform controls — grouped into tabs so each area stays short and focused."
+        tabs={
+          <Tabs value={tab} onValueChange={(value) => setTab(value as SettingsTab)}>
+            {SETTINGS_TABS.map((item) => (
+              <TabTrigger
+                key={item}
+                value={item}
+                id={`${item}-tab`}
+                aria-controls={`${item}-panel`}
+              >
+                {SETTINGS_TAB_LABELS[item]}
+              </TabTrigger>
+            ))}
+          </Tabs>
+        }
       />
 
-      <div className="settings-layout">
-        <div className="u-display-flex u-flex-direction-column u-gap-var-space-5">
-          <SectionHeader title="Integrations" description="Live connection checks — the badge turns green only after the provider answers a live key check." />
-          <TelnyxIntegrationCard />
-          <RetreaverIntegrationCard />
+      {tab === "providers" && (
+        <div
+          className="settings-tab-panel"
+          role="tabpanel"
+          id="providers-panel"
+          aria-labelledby="providers-tab"
+        >
+          <SectionHeader
+            title="Provider connections"
+            description="Live connection checks — the badge turns green only after the provider answers a live key check."
+          />
+          <div className="settings-provider-grid">
+            <TelnyxIntegrationCard />
+            <RetreaverIntegrationCard />
+          </div>
+        </div>
+      )}
+
+      {tab === "billing" && (
+        <div
+          className="settings-tab-panel"
+          role="tabpanel"
+          id="billing-panel"
+          aria-labelledby="billing-tab"
+        >
+          <SectionHeader
+            title="Billing & payments"
+            description="Stripe keys, webhook verification and the active live/test mode."
+          />
           <StripeIntegrationCard />
-          <SectionHeader title="Compliance" description="Identity verification and consent settings." />
+        </div>
+      )}
+
+      {tab === "compliance" && (
+        <div
+          className="settings-tab-panel"
+          role="tabpanel"
+          id="compliance-panel"
+          aria-labelledby="compliance-tab"
+        >
+          <SectionHeader
+            title="Compliance"
+            description="Identity verification and consent controls."
+          />
           <IdentityVerificationSettingsCard />
-          <SectionHeader title="Platform guarantees" description="Retention and encryption are managed centrally. Contact ops for rotation." />
+
+          <SectionHeader
+            title="Platform guarantees"
+            description="Retention and encryption are managed centrally. Contact ops for rotation."
+          />
           <section className="card card--spacious">
             <SectionHeader title="Security & Data" />
             <div className="u-display-flex u-flex-direction-column u-gap-var-space-2 u-margin-top-var-space-3">
@@ -448,65 +515,98 @@ export default function AdminSystemSettingsPage() {
             </div>
           </section>
         </div>
+      )}
 
-        <aside className="settings-rail">
-          <SectionHeader title="Agency setup" description="Defaults for agents who join without a team." />
-          <section className="card card--spacious">
-            <SectionHeader title="Platform home agency" description="Solo agents approved with no team auto-join this agency — they can fund, subscribe and take calls without creating one. Teams and invites are unaffected." />
-            <div className="u-margin-top-var-space-3">
-              <label className="settings-label" htmlFor="platform-home-agency">Home agency</label>
-              <select id="platform-home-agency" className="input u-min-height-42px" value={platformAgencyId} onChange={(e) => setPlatformAgencyId(e.target.value)}>
-                <option value="">Not set (approval only, as before)</option>
-                {agencies.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-              </select>
-            </div>
-            <div className="u-margin-top-var-space-3 u-display-flex u-justify-content-flex-end">
-              <button className="btn btn-primary btn-sm u-min-width-110px u-min-height-36px" onClick={handleSave} disabled={saving}>
-                {saving ? <span className="spinner" /> : "Save setting"}
-              </button>
-            </div>
-          </section>
-
-          <section className="card card--spacious">
-            <SectionHeader title="Agent agency creation" description="When enabled, agents without an agency can create their own agency and become its head." />
-            <div className="u-display-flex u-align-items-flex-start u-justify-content-space-between u-gap-var-space-3 u-margin-top-var-space-3 u-padding-14px u-border-1px-solid-var-line u-border-radius-8px">
-              <div>
-                <strong className="u-font-size-var-text-xs u-color-var-ink">{allowCreation ? "Enabled" : "Disabled"}</strong>
-                <p className="text-muted u-font-size-var-text-xs u-margin-4px-0-0 u-line-height-1-5">{allowCreation ? "Agents can self-create agencies." : "Only invite via admin."}</p>
-              </div>
-              <label className="toggle u-flex-shrink-0">
-                <input
-                  type="checkbox"
-                  checked={allowCreation}
-                  onChange={(e) => setAllowCreation(e.target.checked)}
+      {tab === "platform" && (
+        <div
+          className="settings-tab-panel"
+          role="tabpanel"
+          id="platform-panel"
+          aria-labelledby="platform-tab"
+        >
+          <div className="settings-layout">
+            <div className="u-display-flex u-flex-direction-column u-gap-var-space-5">
+              <SectionHeader
+                title="Agency setup"
+                description="Defaults for agents who join without a team."
+              />
+              <section className="card card--spacious">
+                <SectionHeader
+                  title="Platform home agency"
+                  description="Solo agents approved with no team auto-join this agency — they can fund, subscribe and take calls without creating one. Teams and invites are unaffected."
                 />
-                <span>{allowCreation ? "On" : "Off"}</span>
-              </label>
-            </div>
-            <div className="u-margin-top-var-space-3 u-display-flex u-justify-content-flex-end">
-              <button className="btn btn-primary btn-sm u-min-width-110px u-min-height-36px" onClick={handleSave} disabled={saving}>
-                {saving ? <span className="spinner" /> : "Save setting"}
-              </button>
-            </div>
-            <p className="text-muted u-font-size-var-text-xs u-margin-10px-0-0 u-line-height-1-5">Heads manage members via Settings → Members. Change takes effect immediately.</p>
-          </section>
+                <div className="u-margin-top-var-space-3">
+                  <label className="settings-label" htmlFor="platform-home-agency">Home agency</label>
+                  <select
+                    id="platform-home-agency"
+                    className="input u-min-height-42px"
+                    value={platformAgencyId}
+                    onChange={(e) => setPlatformAgencyId(e.target.value)}
+                  >
+                    <option value="">Not set (approval only, as before)</option>
+                    {agencies.map((a) => (
+                      <option key={a.id} value={a.id}>{a.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="u-margin-top-var-space-3 u-display-flex u-justify-content-flex-end">
+                  <button className="btn btn-primary btn-sm u-min-width-110px u-min-height-36px" onClick={handleSave} disabled={saving}>
+                    {saving ? <span className="spinner" /> : "Save setting"}
+                  </button>
+                </div>
+              </section>
 
-          <SectionHeader title="Shortcuts" />
-          <section className="card">
-            <SectionHeader
-              title="Settings hub"
-              description="Admin configuration links that were folded out of the sidebar: people, products, dispositions and reconciliation."
-            />
-            <div className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-3 u-flex-wrap-wrap">
-              <Link href="/dashboard/admin/users" className="btn btn-secondary btn-sm">Users</Link>
-              <Link href="/dashboard/settings/products" className="btn btn-secondary btn-sm">Products</Link>
-              <Link href="/dashboard/admin/dispositions" className="btn btn-secondary btn-sm">Dispositions</Link>
-              <Link href="/dashboard/admin/reconciliation" className="btn btn-secondary btn-sm">Reconciliation</Link>
-              <Link href="/dashboard/admin/agencies" className="btn btn-ghost btn-sm">Agencies →</Link>
+              <section className="card card--spacious">
+                <SectionHeader
+                  title="Agent agency creation"
+                  description="When enabled, agents without an agency can create their own agency and become its head."
+                />
+                <div className="u-display-flex u-align-items-flex-start u-justify-content-space-between u-gap-var-space-3 u-margin-top-var-space-3 u-padding-14px u-border-1px-solid-var-line u-border-radius-8px">
+                  <div>
+                    <strong className="u-font-size-var-text-xs u-color-var-ink">{allowCreation ? "Enabled" : "Disabled"}</strong>
+                    <p className="text-muted u-font-size-var-text-xs u-margin-4px-0-0 u-line-height-1-5">
+                      {allowCreation ? "Agents can self-create agencies." : "Only invite via admin."}
+                    </p>
+                  </div>
+                  <label className="toggle u-flex-shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={allowCreation}
+                      onChange={(e) => setAllowCreation(e.target.checked)}
+                    />
+                    <span>{allowCreation ? "On" : "Off"}</span>
+                  </label>
+                </div>
+                <div className="u-margin-top-var-space-3 u-display-flex u-justify-content-flex-end">
+                  <button className="btn btn-primary btn-sm u-min-width-110px u-min-height-36px" onClick={handleSave} disabled={saving}>
+                    {saving ? <span className="spinner" /> : "Save setting"}
+                  </button>
+                </div>
+                <p className="text-muted u-font-size-var-text-xs u-margin-10px-0-0 u-line-height-1-5">
+                  Heads manage members via Settings → Members. Change takes effect immediately.
+                </p>
+              </section>
             </div>
-          </section>
-        </aside>
-      </div>
+
+            <aside className="settings-rail">
+              <SectionHeader title="Shortcuts" />
+              <section className="card card--spacious">
+                <SectionHeader
+                  title="Settings hub"
+                  description="Admin configuration links that were folded out of the sidebar: people, products, dispositions and reconciliation."
+                />
+                <div className="u-display-flex u-gap-var-space-2 u-margin-top-var-space-3 u-flex-wrap-wrap">
+                  <Link href="/dashboard/admin/users" className="btn btn-secondary btn-sm">Users</Link>
+                  <Link href="/dashboard/settings/products" className="btn btn-secondary btn-sm">Products</Link>
+                  <Link href="/dashboard/admin/dispositions" className="btn btn-secondary btn-sm">Dispositions</Link>
+                  <Link href="/dashboard/admin/reconciliation" className="btn btn-secondary btn-sm">Reconciliation</Link>
+                  <Link href="/dashboard/admin/agencies" className="btn btn-ghost btn-sm">Agencies →</Link>
+                </div>
+              </section>
+            </aside>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

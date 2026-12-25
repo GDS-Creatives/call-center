@@ -77,6 +77,17 @@ export interface FinanceFilters {
   ip?: string;
 }
 
+/**
+ * Payments mode is a PROPERTY of the Stripe Checkout session id, not a
+ * trusted boolean. Old rows written before `livemode` was stamped reliably
+ * carried the default `true` for test sessions; deriving mode from the
+ * prefix here keeps the Payments table, filters, exports and live totals
+ * honest even if a legacy/stale row slips through. Migration 0102 corrects
+ * the four known historical rows as well.
+ */
+export const PAYMENT_MODE_SQL =
+  "CASE WHEN p.stripe_session_id LIKE 'cs_test_%' THEN false WHEN p.stripe_session_id LIKE 'cs_live_%' THEN true ELSE p.livemode END";
+
 export interface FinanceWhere {
   sql: string;
   params: unknown[];
@@ -413,8 +424,8 @@ export function buildPaymentsWhere(filters: FinanceFilters): FinanceWhere {
   // at parse time for this view, so it can never reach the SQL.
 
   const mode = filters.mode ?? "live";
-  if (mode === "live") bind(conditions, params, (p) => `p.livemode = ${p}`, true);
-  if (mode === "test") bind(conditions, params, (p) => `p.livemode = ${p}`, false);
+  if (mode === "live") conditions.push(`(${PAYMENT_MODE_SQL}) = true`);
+  if (mode === "test") conditions.push(`(${PAYMENT_MODE_SQL}) = false`);
 
   if (filters.q) {
     const pattern = `%${filters.q}%`;
@@ -486,7 +497,7 @@ const FEES_FROM = `
 const PAYMENTS_SELECT = `
   SELECT p.id::text, p.agency_id::text, p.agent_id::text, p.plan_id::text, p.stripe_session_id,
          p.stripe_payment_intent_id, p.amount_cents::text AS amount_cents, p.fee_cents::text AS fee_cents,
-         p.currency, p.livemode, p.status,
+         p.currency, (${PAYMENT_MODE_SQL}) AS livemode, p.status,
          p.ip_address::text AS ip_address, p.ip_source, p.ip_trusted,
          p.created_at, p.completed_at,
          a.display_code AS agent_code,
