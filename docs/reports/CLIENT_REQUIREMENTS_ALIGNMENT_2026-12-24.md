@@ -354,3 +354,42 @@ Also confirm the Didit workflow ID is the intended live published workflow (`4b8
 | **True Ring scripts live** | Seeded global script **“Final Expense — True Ring Sales Script”** (agency_id NULL, visible to all agencies) from `docs/plans/script-framework-extracted.txt`, with the framework's 13 sections and placeholders. Confirmed live in agent Scripts list. |
 | **Training guides live** | Seeded 3 published guides under the platform home agency: **Getting started: from signup to your first call** (onboarding, required), **Taking calls: softphone, caller ID reveal and scripts** (product), **Caller privacy, compliance and wallet charges** (compliance). `TutorialRepository` now exposes platform-global guides to every agency (list, detail, progress); text guides can be marked complete from the detail page (verified live, test progress row cleaned). |
 | **Migration / verification** | Migration `0101_content_polish.sql` applied (99 migrations recorded, 0001→0101). `npx tsc --noEmit` 0 errors; `npx vitest run` **257 files / 2414 passed / 5 skipped / 0 failed**; `lint:ui` PASS (inline styles 37 vs 47 baseline); `check:migrations` PASS; `audit:docs` PASS. Production build **`2905427`** live; PM2 web/worker/gateway online. |
+
+---
+
+## 13. Payments audit, UI polish verification, hidden-page cleanup and Jai live call test — 2026-12-25 (build `84c1fe8`)
+
+### Payments / Stripe source-of-truth fixes
+
+- Payment mode now derives from the Stripe session id prefix (`cs_live_*` / `cs_test_*`), not the mutable `app.payments.livemode` flag: `PAYMENT_MODE_SQL` in `admin-finance.ts` drives Payments/Logs filters and summaries; `summarizeLiveCompleted` in `payments.ts`; `getStripeForSession()` in `stripe.ts` picks the matching test/live key for verification and `/api/v1/payments/reconcile`.
+- Migrations applied (101 files 0001→0103 recorded):
+  - `0102_payment_mode_correction.sql` — corrected 4 historical rows whose `livemode` disagreed with their session prefix.
+  - `0103_close_expired_checkout_payments.sql` — after direct Stripe API verification, marked 18 expired/unpaid pending sessions `failed`.
+- Current production reality (Stripe-verified):
+  - **Test mode:** 36 sessions — 26 completed ($4,625.00; $1,750.00 of this credited to agent wallets as 7 × $250 test top-ups), 10 expired/unpaid marked failed ($1,902.00). No ledger reversal was made for test-mode credits.
+  - **Live mode:** 1 completed ($1.00, fee $0.03), 8 expired/unpaid marked failed ($600.00). Plus a **new $250.00 (+$7.50 fee) live Checkout session for Jai (AG-0508)** created 2026-12-25 16:52:36 UTC, Stripe status `open` / `payment_status=unpaid`, expires 24h later — not credited and not counted as collected. It was created around the same time as the manual credit and remains open.
+- Live admin Payments view verified in Brave on production (before the new pending checkout): live summary showed **$1.00 collected · 1 completed live payment**, **$0.03 fees**; failed rows are excluded from collected; the Test filter shows test rows with `dashboard.stripe.com/test/search?...` links and does not change live totals.
+- **Open item:** decide whether the open $250 live checkout should be paid, left to expire, or cancelled. No money moves unless it is paid.
+
+### UI polish verified live
+
+- Shared `src/components/ui/toast-stack.tsx` renders toasts in the top-right in dashboard and auth layouts, with icons, a close button and stacking CSS. A real `Apply credit` action on `/dashboard/admin/payments?tab=credits` showed the success toast `Credited $50.00 · jai (AG-0508)` top-right (1137,72, 380×50.6 px at 1526 px viewport, class `toast-item toast-item--success`).
+- Notification bell redesigned: friendly topic labels via `notificationTopicLabel()`, relative timestamps, unread styling, empty state; verified in production browser.
+- `/dashboard/admin/settings` split into four tabs (`Providers / Billing / Compliance / Platform`) using the shared tabs component; all four render.
+- Hidden/legacy pages cleaned up: public routes redirect (307) — `/how-it-works → /#how-it-works`, `/pricing → /#pricing`, `/testimonials → /#testimonials`, `/why-choose-us → /about`, `/dev/ui → /`, `/setup → /`; dashboard legacy routes redirect to their live equivalents (`/dashboard/admin/agents/new → /dashboard/agents/new`, `/dashboard/affiliate → /dashboard`, `/dashboard/agents/earnings` + `/dashboard/agents/top-performers → /dashboard/reports?tab=agents`, `/dashboard/agents/recruit → /dashboard/agents`, `/dashboard/wallet/invoices* → /dashboard/admin/payments?tab=invoices`, `/dashboard/membership* → /dashboard/settings/members`, `/dashboard/admin/calendar → /dashboard/admin`). Hero “Watch demo” now points to `/#how-it-works`; Invite Agent “Vertical” copy changed to “Products”. All six public redirects verified live returning 307 to the expected URLs.
+
+### Jai (AG-0508) test credit + real phone call — verified
+
+- Admin Credits manual adjustment: **+$50.00** at 16:52:43 UTC (reason “Test credit for real phone call QA — jai agent (reversible after test)”), ledger row `0702decb…`, wallet $0.00 → $50.00.
+- Readiness check: agent approved, identity approved, endpoint `webrtc`, agency `require_subscription_for_online=false` (no plan needed), wallet covers the $16 campaign price. Campaign selected: **Medicare Short Buffer - $16/30 Seconds** (`agent_campaign_selections` updated 16:54:34 UTC); Jai went online and the call routed.
+- **Real inbound call verified**: caller dialed campaign number `+18886713949`; call started 16:55:42 UTC, ring to AG-0508 16:55:51, connected 16:56:00, ended 16:56:59 (~58 s connected); buffer crossed at 16:56:31 → **$16.00 charge** (`buffer_charge_cents=1600`, ledger `charge -1600`, running balance **$34.00**); `caller_reveal_state=charged`; caller last4 `3621`.
+- Jai remains available and funded: **$34.00** = two more $16 buffer charges with $2 left at that campaign’s price. The test credit was not reversed; tell us if the remaining $34 should be removed after testing. The credit is real production wallet money (admin adjustment), not Stripe money.
+
+### Checks on `84c1fe8`
+
+- `npx tsc --noEmit` → 0 errors
+- `npx vitest run` → **257 files / 2414 passed / 5 skipped / 0 failed**
+- `npm run lint:ui` → PASS (30 inline styles vs 47 baseline)
+- `npm run check:migrations` → PASS (101 files, 0001→0103, all recorded)
+- `npm run audit:docs` → PASS (44 markdown files, 0 broken references)
+- Production `/api/v1/health` → ok, build sha `84c1fe8`, branch `main`; PM2 web/worker/gateway online.
