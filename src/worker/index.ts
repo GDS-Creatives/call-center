@@ -80,7 +80,8 @@ async function main() {
   // and per-row dialing/failover is claim-guarded, so overlapping ticks are safe.
   await boss.schedule("expire-ringing-calls", "*/30 * * * * *");
 
-  // 1st of month: Dialer Fee (postpaid) + Software Access (prepaid) fee rows.
+  // 1st of month: Dialer Fee rows for active POSTPAID plan agents only
+  // (pay-as-you-go agents are per-call only — no monthly Software Access fee).
   // Monday 00:00: weekly per-agency invoice from pending fees (client Q6).
   await boss.schedule("generate-agent-fees", "0 0 1 * *");
   await boss.schedule("generate-weekly-invoices", "0 0 * * 1");

@@ -288,7 +288,7 @@ export default function AgentProfilePanel({ embedded = false, agentId }: AgentPr
               </div>
               <span className="text-muted u-font-size-var-text-xs u-margin-top-var-space-1 u-display-block">National Producer Number — leave blank if not licensed yet.</span>
             </dd>
-            <dt>Software Access</dt>
+            <dt>Software Access (legacy)</dt>
             <dd>
               <div className="stack-h u-gap-var-space-2 u-align-items-center">
                 <span className="text-mono-sm">$</span>
@@ -299,9 +299,9 @@ export default function AgentProfilePanel({ embedded = false, agentId }: AgentPr
                   step="0.01"
                   value={softwareFee}
                   onChange={(e) => setSoftwareFee(e.target.value)}
-                  placeholder="50.00"
+                  placeholder="0.00"
                 />
-                <span className="text-muted u-font-size-var-text-xs">/month (prepaid)</span>
+                <span className="text-muted u-font-size-var-text-xs">/month — not charged (per-call only)</span>
                 <button className="btn btn-sm btn-secondary" onClick={saveSoftwareFee}>Save</button>
               </div>
             </dd>

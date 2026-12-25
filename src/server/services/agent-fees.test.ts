@@ -111,24 +111,52 @@ describe("weekly invoice / agent-wallet mutual exclusion", () => {
   });
 });
 
-describe("generateMonthlyFees candidate gate", () => {
+describe("generateMonthlyFees candidate gate (per-call only)", () => {
   it("excludes NULL-agency and soft-deleted agents (their INSERT would 500)", async () => {
     queryMock.mockResolvedValueOnce([
-      { id: "a-1", agency_id: "agency-1", software_fee_cents: 5000, plan_price_cents: null },
+      { id: "a-0", agency_id: "agency-1", plan_price_cents: null, plan_billing_type: null },
     ]);
     const out = await generateMonthlyFees(new Date("2026-10-01T00:00:00Z"));
-    expect(out).toEqual({ generated: 1, skipped: 0 });
+    expect(out).toEqual({ generated: 0, skipped: 1 });
     const [sql] = queryMock.mock.calls[0] as [string];
     expect(sql).toContain("a.agency_id IS NOT NULL");
     expect(sql).toContain("a.deleted_at IS NULL");
+    expect(ensureMonthlyFeeMock).not.toHaveBeenCalled();
+  });
+
+  it("generates a Dialer Fee only for active POSTPAID plan agents", async () => {
+    queryMock.mockResolvedValueOnce([
+      { id: "a-1", agency_id: "agency-1", plan_price_cents: 5000, plan_billing_type: "postpaid" },
+    ]);
+    const out = await generateMonthlyFees(new Date("2026-10-01T00:00:00Z"));
+    expect(out).toEqual({ generated: 1, skipped: 0 });
     expect(ensureMonthlyFeeMock).toHaveBeenCalledWith(
-      expect.objectContaining({ agent_id: "a-1", kind: "software", amount_cents: 5000 }),
+      expect.objectContaining({ agent_id: "a-1", kind: "dialer", amount_cents: 5000 }),
     );
   });
 
-  it("skips zero-amount agents without inserting", async () => {
+  it("never generates a monthly Software Access fee for pay-as-you-go agents (per-call only)", async () => {
     queryMock.mockResolvedValueOnce([
-      { id: "a-2", agency_id: "agency-1", software_fee_cents: 0, plan_price_cents: null },
+      { id: "a-2", agency_id: "agency-1", plan_price_cents: null, plan_billing_type: null },
+      { id: "a-3", agency_id: "agency-1", plan_price_cents: null, plan_billing_type: null },
+    ]);
+    const out = await generateMonthlyFees(new Date("2026-10-01T00:00:00Z"));
+    expect(out).toEqual({ generated: 0, skipped: 2 });
+    expect(ensureMonthlyFeeMock).not.toHaveBeenCalled();
+  });
+
+  it("does not bill a PREPAID plan holder again (already paid at checkout)", async () => {
+    queryMock.mockResolvedValueOnce([
+      { id: "a-4", agency_id: "agency-1", plan_price_cents: 5000, plan_billing_type: "prepaid" },
+    ]);
+    const out = await generateMonthlyFees(new Date("2026-10-01T00:00:00Z"));
+    expect(out).toEqual({ generated: 0, skipped: 1 });
+    expect(ensureMonthlyFeeMock).not.toHaveBeenCalled();
+  });
+
+  it("skips zero-amount postpaid plans without inserting", async () => {
+    queryMock.mockResolvedValueOnce([
+      { id: "a-5", agency_id: "agency-1", plan_price_cents: 0, plan_billing_type: "postpaid" },
     ]);
     const out = await generateMonthlyFees(new Date("2026-10-01T00:00:00Z"));
     expect(out).toEqual({ generated: 0, skipped: 1 });

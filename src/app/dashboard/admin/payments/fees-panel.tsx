@@ -486,7 +486,7 @@ export default function FeesPanel() {
         <SectionHeader
           as="h3"
           title="Generate fees & invoices"
-          description="Postpaid agents: Dialer Fee (plan price, adjustable). Prepaid agents: Software Access (adjustable per agent). Weekly invoices are generated every Monday and emailed to the agency automatically."
+          description="Per-call only: pay-as-you-go agents pay per call from their wallet and are not charged a monthly Software Access fee. Postpaid plan agents: Dialer Fee (plan price). Weekly invoices are generated every Monday and emailed to the agency automatically."
           actions={
             <>
               <button className="btn btn-secondary btn-sm" type="button" onClick={() => void generateMonthly()} disabled={busy === "monthly"}>

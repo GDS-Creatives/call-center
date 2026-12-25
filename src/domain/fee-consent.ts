@@ -6,10 +6,11 @@
  * event that carries the policy version which was on screen when the agent
  * ticked the box.
  *
- * The version below is the final approved Privacy Policy version (client ask
- * B1 — published in the CMS on 2026-12-22). Consent is still recorded only
- * when the CMS publishes this exact version and `FEE_CONSENT_POLICY_APPROVED`
- * is true; a mismatch fails closed.
+ * The version below is the current approved Privacy Policy version (client
+ * approved the §5 advertising-measurement and §7.4 180-day retention wording
+ * on 2026-12-26; published in the CMS as 2026-12-26). Consent is still
+ * recorded only when the CMS publishes this exact version and
+ * `FEE_CONSENT_POLICY_APPROVED` is true; a mismatch fails closed.
  */
 
 /**
@@ -23,7 +24,7 @@ export const FEE_CONSENT_POLICY_APPROVED = true;
  * A consent event is only valid at the version that was shown to the agent,
  * so this constant and the CMS-published version must match exactly.
  */
-export const FEE_CONSENT_POLICY_VERSION = "2026-12-22";
+export const FEE_CONSENT_POLICY_VERSION = "2026-12-26";
 
 /** Where the agent reads the policy the consent refers to. */
 export const FEE_CONSENT_POLICY_URL = "/privacy";

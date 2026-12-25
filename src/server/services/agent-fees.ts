@@ -6,44 +6,55 @@ import { sendWeeklyInvoice } from "@/server/services/invoice-delivery";
 interface FeeCandidate {
   id: string;
   agency_id: string;
-  software_fee_cents: number;
   plan_price_cents: number | null;
+  plan_billing_type: string | null;
 }
 
 /**
- * Monthly fee generation (client Q3/Q5):
- * - Postpaid agents (active plan subscription): "Dialer Fee" = plan price (adjustable per plan).
- * - Prepaid agents (no active plan): "Software Access" = agent.software_fee_cents (adjustable per agent).
+ * Monthly fee generation (client decision 2026-12-26 — per-call only):
+ * - Pay-as-you-go/prepaid agents are NOT charged a monthly "Software Access"
+ *   platform fee. Their only charge is the per-call wallet charge, so no
+ *   monthly fee is generated for them.
+ * - Postpaid plan agents (`billing_type = 'postpaid'` with an active plan and
+ *   remaining allowance): "Dialer Fee" = plan price (adjustable per plan).
+ *   Prepaid plan agents already paid for their plan at checkout and are not
+ *   billed again here.
  * Idempotent per (agent, kind, due month) via the unique constraint.
  */
 export async function generateMonthlyFees(dueDate: Date = new Date()): Promise<{ generated: number; skipped: number }> {
   const due = dueDate.toISOString().slice(0, 10);
 
   const rows = await query<FeeCandidate>(
-    `SELECT a.id, a.agency_id, a.software_fee_cents,
-            (SELECT p.price_cents
-             FROM app.agent_subscriptions s
-             JOIN app.agent_plans p ON p.id = s.plan_id
-             WHERE s.agent_id = a.id AND s.status = 'active'
-               AND (s.end_date IS NULL OR s.end_date > now())
-               AND s.calls_used < p.call_allowance
-             ORDER BY s.created_at DESC LIMIT 1) AS plan_price_cents
-      FROM app.agents a
-     WHERE a.agency_id IS NOT NULL
-       AND a.deleted_at IS NULL`,
+    `SELECT a.id, a.agency_id,
+            pl.price_cents AS plan_price_cents,
+            pl.billing_type AS plan_billing_type
+       FROM app.agents a
+       LEFT JOIN LATERAL (
+         SELECT p.price_cents, p.billing_type
+           FROM app.agent_subscriptions s
+           JOIN app.agent_plans p ON p.id = s.plan_id
+          WHERE s.agent_id = a.id
+            AND s.status = 'active'
+            AND (s.end_date IS NULL OR s.end_date > now())
+            AND s.calls_used < p.call_allowance
+          ORDER BY s.created_at DESC
+          LIMIT 1
+       ) pl ON true
+      WHERE a.agency_id IS NOT NULL
+        AND a.deleted_at IS NULL`,
   );
 
   let generated = 0;
   let skipped = 0;
   for (const a of rows) {
-    const isPostpaid = a.plan_price_cents != null;
-    const kind = isPostpaid ? "dialer" : "software";
-    const amount = isPostpaid ? a.plan_price_cents! : a.software_fee_cents;
+    const isPostpaidPlan = a.plan_billing_type === "postpaid" && a.plan_price_cents != null;
+    if (!isPostpaidPlan) { skipped++; continue; }
+    const amount = a.plan_price_cents!;
     if (amount <= 0) { skipped++; continue; }
     const row = await agentFees.ensureMonthlyFee({
       agent_id: a.id,
       agency_id: a.agency_id,
-      kind,
+      kind: "dialer",
       amount_cents: amount,
       due_date: due,
     });
