@@ -301,3 +301,44 @@ Also confirm the Didit workflow ID is the intended live published workflow (`4b8
 4. **Client decisions**: B0 SMS OTP paperwork/Telnyx access; B1 approve fee-consent policy version (published 2026-12-22 vs server draft `2026-12-15-draft`, flag false); B4 caller-charge written confirmation; B5 two pool allocations; B6 fee payer wallet; funding-lock enforcement flag remains OFF (2 approved agents compute locked and never got a day-10 warning); fee policy conflict ($50/mo software fee vs “no platform fee only per-call”).
 5. **Non-browser product polish**: nav declutter (agent 14 / admin 27 vs plan 9 / 14), Take Calls simplification, True Ring scripts/tutorial content (0 live), legal update for 180-day purge wording, demo “Jordan” data cleanup decision.
 6. **Ops note**: Earlier VPS logs showed Postgres connection-slot exhaustion/timeout errors (likely concurrent local dev/QA traffic against the shared DB); watch PM2/DB connection limits.
+
+---
+
+## 11. Client answers applied — 2026-12-25 later pass (build `4da6267`)
+
+### Client decisions received and applied
+
+| Item | Decision | Action taken |
+|---|---|---|
+| **B1 — privacy/terms content final** | Approved | `FEE_CONSENT_POLICY_APPROVED = true`; `FEE_CONSENT_POLICY_VERSION = "2026-12-22"` matches the CMS `privacy` `policy_version`. Live agent wallet checkbox is now enabled and the API reports `active:true, version:"2026-12-22"`. `verify:fee-autocharge` passes **42/42** (run with a temporary command-only debit flag; every write rolled back). Found and fixed an ambiguous `$4` parameter cast in the canonical fee-charge audit insert (`fee-autocharge.ts`). **Auto-charge sweep/debit env flags remain OFF in production**: 29 legacy pending fees ($1,450) and the $50/mo software-fee vs per-call-only conflict still need a client decision before real money moves automatically. |
+| **B4 — caller-ID charge** | Confirmed yes | Recorded; existing implementation matches the confirmed rule (one wallet charge per call at campaign price after buffer; blocked if short; plan-covered call free). |
+| **B5 — two old disabled-pool allocations** | Option B — credit agents | Executed via audited admin Credits API: 2 agency debits of $250 + 2 agent credits of $250 (Mahtab AG-0025, Jonu test AG-0026), with idempotency keys and reasons. Agency pot 50,000 → 0 cents; each agent 25,000 → 50,000 cents; total ledger unchanged at **316,360 cents**, rows 20 → 24. |
+| **B6 — fee auto-charge balance** | Agent wallet | Confirmed; canonical `chargeAgentFee` already debits the agent wallet. Production rollout flags remain off pending the legacy-fee/software-fee decision above. |
+| **D7 — cookie banner** | Yes, cookie banner is ok | Added `CookieConsentBanner` on public/auth pages and gated `MetaPixel` on explicit **Accept**. Isolated-browser checks: before choice `fbq` undefined + no Facebook scripts; after **Reject** still absent; after **Accept** script loaded (`fbq` v2.9.451) and choice stored in localStorage + `cc_marketing_consent` cookie. Server CAPI remains active (hashed data only). **Privacy Policy §5 still says no advertising pixels** and §7.4 still says 180-day deletion is not implemented; client called policy content final, so text was not silently changed — needs a one-line policy update/approval. |
+
+### New client asks added
+
+- **Sign-up checkboxes:** the Terms + Privacy checkbox was already on `/register`; it is now also a server-side hard gate (`terms_accepted === true`, otherwise HTTP 400 `TERMS_NOT_ACCEPTED`). Added a separate, unbundled SMS opt-in checkbox with TCPA-style wording (requires a phone number when checked). Every real signup writes an append-only `app.signup_consents` row with terms flag, SMS opt-in flag, name/email/phone, server-resolved IP, user agent and device fingerprint.
+- **Signup info + IP in access logs (agent or publisher):** added closed event `signup` (migration `0100`, admin Logs filter has **Signup**) and a `signup` access-log row on successful `/api/auth/sign-up/email` with the new user id. Access-log reads now also project **Email** and **Role** alongside the existing name/account columns; UI and CSV/XLSX export include them. Live QA: missing-terms signup rejected 400 (no user created); valid test signup `jai2004bgmi+signupqa20261225@gmail.com` created, `signup_consents` row and `signup` access row both captured IP `152.59.80.35` (`x-real-ip`, trusted), email and role (`device_fingerprint` was null only because the API test carried no browser `cc_device_id` cookie; real browser signups do). The test user remains unverified in production until cleanup is requested.
+
+### Popup and nav questions answered
+
+- **“Jordan closed an FE policy with AP” popup:** it was leftover demo/test marketing data from the 23 Dec QA run — one orphan `closed_sale.closed` outbox row + 1 showcase agent + 3 showcase sales + 1 active `showcase_social_proof` row. Because the side-notice polls `/api/v1/closed-sales` every 30 s and remembers dismissals only in `sessionStorage`, it returned in every fresh session/private window. Removed all those demo rows (feed now empty, social-proof empty, no popup/bell item in live agent check).
+- **Subscriptions in agent nav:** checked client history — client never asked to remove Subscriptions. `Agent- Points To Change.docx` says “Wallet Option mostly… Payment History and everything transaction related”; decision D-5 keeps subscription as a per-agency toggle (new agencies default pay-as-you-go; existing unchanged), and D-6/B6 auto-charge is about subscription fees. Both Wallet and Subscriptions remain intentional.
+
+### Verification on build `4da6267`
+
+- `npx tsc --noEmit` → 0 errors
+- `npx vitest run` → **257 files / 2414 passed / 5 skipped / 0 failed**
+- `npm run lint:ui` → **PASS**
+- `npm run check:migrations` → **PASS** (98 files, 0001→0100, all recorded)
+- `npm run verify:fee-autocharge:selftest` → 5/5 PASS; live gate with command-only debit flag → **42/42 PASS**
+- Live browser/isolated browser checks (production): cookie banner accept/reject; Meta Pixel gating; signup checkboxes; Terms server gate 400; signup consent + access log rows; B1 fee-consent active `2026-12-22` checkbox enabled; Jordan popup gone; admin Logs API returns signup row with name/email/role/IP; health build sha `4da6267`.
+
+### Still pending after this pass
+
+1. **D1 simple-language question for client** (forward as-is): “Publisher phone numbers: should we buy a number only when a publisher is approved (about $1.10 per number per month, recommended) or pre-buy a pool of numbers first? And should that monthly number cost appear as a charge in Admin → Payments?” G5 cannot be built until answered.
+2. **Privacy Policy alignment:** approve update to §5 (Meta Pixel/CAPI + cookie banner) and §7.4 (180-day log purge is now implemented). D7 banner itself is live.
+3. **Fee auto-charge rollout:** confirm whether legacy 29 pending fees ($1,450) and the 20 old agency invoices ($1,650) should stay default-on/charged or be waived, and resolve $50/mo software fee vs per-call-only before enabling `FEE_AGENT_WALLET_DEBIT_ENABLED` / `FEE_AUTOCHARGE_SWEEP_ENABLED`. Consent checkbox is now live.
+4. **GHL token** still needs Contacts read/write scope; **B0 SMS** still needs EIN/legal name/address/3 sample texts/Telnyx access; **G2/G6** PandaDoc on hold; **funding lock enforcement** flag still off pending notification/approval; **content** (scripts/tutorials) still empty; nav declutter/Take Calls simplification/product polish still open.
+5. **QA signup test account** `jai2004bgmi+signupqa20261225@gmail.com` is unverified (used for live signup evidence test) — delete on request.
