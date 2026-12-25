@@ -236,7 +236,6 @@ function CallsInner() {
   const [campaignOptions, setCampaignOptions] = useState<FilterOption[]>([]);
   const [accountOptions, setAccountOptions] = useState<FilterOption[]>([]);
   const [publisherOptions, setPublisherOptions] = useState<FilterOption[]>([]);
-  const [isAdmin, setIsAdmin] = useState(false);
   const [savedViews, setSavedViews] = useState<SavedCallView[]>([]);
   const [savedViewName, setSavedViewName] = useState("");
 
@@ -337,7 +336,6 @@ function CallsInner() {
           const meBody = await meRes.json();
           const admin = meBody.data?.user?.role === "admin";
           canListDirectories = admin || meBody.data?.isHead === true;
-          if (!cancelled) setIsAdmin(admin);
         }
       } catch {
         /* fall back to no directory calls */

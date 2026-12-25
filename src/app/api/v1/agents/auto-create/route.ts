@@ -1,4 +1,6 @@
 import { apiHandler, ok, created, fail } from "@/server/api-utils";
+import { clientIpDetails } from "@/server/rate-limit";
+import { trackCompleteRegistration } from "@/server/services/meta-capi";
 import { agents } from "@/server/repositories";
 import { query } from "@/server/db";
 import { assertValidSkills } from "@/server/services/skills.service";
@@ -48,6 +50,19 @@ export const POST = apiHandler(async (req, { user }) => {
     agentOnboardingStore(),
   );
   if (result.created) {
+    // G3: the standard signup path applies saved preferences here (after email
+    // verification / first login), so CompleteRegistration must fire on this
+    // path too — not only on /signup/preferences. Same deterministic event id
+    // as the browser pixel (`complete_registration:<agentId>`) for dedupe.
+    const ip = clientIpDetails(req);
+    void trackCompleteRegistration({
+      agentId: result.agent.id,
+      email: user.email,
+      phone: (user as { phone_number?: string | null }).phone_number ?? null,
+      clientIp: ip.ip,
+      userAgent: req.headers.get("user-agent"),
+      sourceUrl: req.headers.get("referer"),
+    }).catch(() => {});
     void import("@/server/services/ghl-sync")
       .then(({ syncAgentToGhl }) => syncAgentToGhl(result.agent.id))
       .catch(() => {});

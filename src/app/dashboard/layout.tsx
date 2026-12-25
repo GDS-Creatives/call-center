@@ -14,6 +14,7 @@ import {
 import { authClient } from "@/lib/auth-client";
 import { showToast, useToast } from "@/lib/use-toast";
 import { ensureAgentProfile } from "@/server/services/agent-onboarding";
+import { trackMetaBrowserEvent } from "@/lib/meta-pixel-client";
 import { useSocket } from "@/lib/use-socket";
 import { PRESENCE_HEARTBEAT_MS } from "@/lib/presence";
 import Softphone from "@/components/softphone";
@@ -481,6 +482,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             clearOnSuccess: true,
           });
           if (result.agentId && !cancelled) {
+            // The signup-time browser CompleteRegistration event cannot fire
+            // when the wizard ran signed out (email verification pending).
+            // Fire it here with the same event id the server sends so Meta
+            // deduplicates the pair.
+            if (result.applied) {
+              trackMetaBrowserEvent(
+                "CompleteRegistration",
+                `complete_registration:${result.agentId}`,
+                { content_name: "Agent signup" },
+              );
+            }
             resolvedAgentId = result.agentId;
             setAgentId(result.agentId);
           }
