@@ -1585,7 +1585,7 @@ async function main(): Promise<void> {
       // ---------------------------------------------------------------------
       const agentCO = await createFixtureAgent(client, marker, agencyId, "co");
       const consentOldVersion = "2025-01-01";
-      const consentNewVersion = "2026-12-15-draft";
+      const consentNewVersion = "2026-12-22";
       const consentSameTime = ago(2 * HOUR_MS);
       const consentIds = [randomUUID(), randomUUID(), randomUUID()];
       await insertConsentEvent(client, {

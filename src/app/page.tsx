@@ -8,6 +8,7 @@ import TestimonialsSection from "@/components/landing/TestimonialsSection";
 import FAQSection from "@/components/landing/FAQSection";
 import CoverageFooterCTA from "@/components/landing/CoverageFooterCTA";
 import MetaPixel from "@/components/meta-pixel";
+import CookieConsentBanner from "@/components/cookie-consent-banner";
 import { cmsSections } from "@/server/repositories/cms-sections";
 import "./hero-globals.css";
 
@@ -42,6 +43,7 @@ export default async function Home() {
   return (
     <div className="hero-homepage-root">
       <MetaPixel />
+      <CookieConsentBanner />
       <SiteHeader />
       <main>
         <div id="hero-v5">

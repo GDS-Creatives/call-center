@@ -481,7 +481,7 @@ describe("access evidence — static assets and controlled metadata", () => {
     expect(appendAccessLogMock).not.toHaveBeenCalled();
   });
 
-  it("restricts the event vocabulary to the six controlled values", async () => {
+  it("restricts the event vocabulary to the seven controlled values", async () => {
     expect(ACCESS_EVENTS).toEqual([
       "request",
       "login_success",
@@ -489,6 +489,7 @@ describe("access evidence — static assets and controlled metadata", () => {
       "logout",
       "session_revoked",
       "password_reset",
+      "signup",
     ]);
     expect(isAccessEvent("request")).toBe(true);
     expect(isAccessEvent("caller_supplied_event")).toBe(false);

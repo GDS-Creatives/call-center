@@ -98,6 +98,7 @@ const ACCESS_EVENT_OPTIONS: Agent360TypeOption[] = [
   { value: "logout", label: "Logout" },
   { value: "session_revoked", label: "Session revoked" },
   { value: "password_reset", label: "Password reset" },
+  { value: "signup", label: "Signup" },
 ];
 
 const WEBHOOK_TYPE_OPTIONS: Agent360TypeOption[] = [

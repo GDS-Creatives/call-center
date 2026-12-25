@@ -21,6 +21,7 @@ function RegisterForm() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [smsOptIn, setSmsOptIn] = useState(false);
   const [termsError, setTermsError] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -86,6 +87,12 @@ function RegisterForm() {
       showToast(msg, "error");
       return;
     }
+    if (smsOptIn && !cleanPhone) {
+      const msg = "Enter a phone number to receive SMS messages, or uncheck SMS consent.";
+      setError(msg);
+      showToast(msg, "error");
+      return;
+    }
     setLoading(true);
     try {
       // Human check first: Google consumes the token on verify, so it proves
@@ -120,6 +127,10 @@ function RegisterForm() {
         email: email.trim(),
         password,
         callbackURL: "/dashboard",
+        // Consent flags are read and persisted server-side by the auth route
+        // (app.signup_consents) and enforced before Better Auth creates a user.
+        terms_accepted: termsAccepted,
+        sms_opt_in: smsOptIn,
         ...(cleanPhone ? { phone_number: cleanPhone } : {}),
       } as Parameters<typeof authClient.signUp.email>[0]);
       if (signUpError) {
@@ -237,6 +248,24 @@ function RegisterForm() {
             onChange={(e) => setPhone(e.target.value)}
             aria-required="false"
           />
+        </div>
+
+        <div className="form-group">
+          <div className="auth-check">
+            <input
+              id="sms-opt-in"
+              name="sms_opt_in"
+              type="checkbox"
+              checked={smsOptIn}
+              onChange={(e) => setSmsOptIn(e.target.checked)}
+            />
+            <label className="auth-check__label" htmlFor="sms-opt-in">
+              I agree to receive SMS text messages from Coverage Calls about my account,
+              including verification codes and account notifications. Message and data
+              rates may apply. Reply STOP to opt out. Consent is not a condition of
+              creating an account.
+            </label>
+          </div>
         </div>
 
         <div className="form-group">

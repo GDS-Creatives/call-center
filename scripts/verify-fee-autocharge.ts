@@ -38,7 +38,7 @@ import {
 } from "@/domain/fee-autocharge";
 import {
   FEE_CONSENT_POLICY_APPROVED,
-  FEE_CONSENT_POLICY_TEXT,
+  FEE_CONSENT_TEXT as FEE_CONSENT_POLICY_TEXT,
   FEE_CONSENT_POLICY_URL,
   FEE_CONSENT_POLICY_VERSION,
 } from "@/domain/fee-consent";

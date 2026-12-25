@@ -127,6 +127,8 @@ export interface AccessLogReadRow {
   request_id: string | null;
   agent_code?: string | null;
   agent_name?: string | null;
+  user_email?: string | null;
+  user_role?: string | null;
   agency_name?: string | null;
   agency_code?: string | null;
 }
@@ -272,6 +274,8 @@ const ACCESS_LOG_READ_SELECT = `
          l.user_agent, l.device_fingerprint, l.request_id,
          COALESCE(am.display_code, au.display_code, '') AS agent_code,
          COALESCE(u.name, '') AS agent_name,
+         COALESCE(u.email, '') AS user_email,
+         COALESCE(u.role, '') AS user_role,
          ag.name AS agency_name, ag.display_code AS agency_code
 `;
 

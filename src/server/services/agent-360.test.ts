@@ -86,6 +86,7 @@ vi.mock("@/server/services/access-log", () => ({
     "logout",
     "session_revoked",
     "password_reset",
+    "signup",
   ],
   deviceFingerprintConfigured: fingerprintConfiguredMock,
 }));

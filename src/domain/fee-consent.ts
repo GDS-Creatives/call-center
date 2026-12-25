@@ -6,25 +6,24 @@
  * event that carries the policy version which was on screen when the agent
  * ticked the box.
  *
- * The version below is a PLACEHOLDER until the client approves the revised
- * privacy policy (client ask B1). Until then the machinery FAILS CLOSED:
- * `FEE_CONSENT_POLICY_APPROVED` is false, so no consent can be recorded and
- * no fee can ever be auto-charged. A "coming soon" privacy page is not
- * consent evidence.
+ * The version below is the final approved Privacy Policy version (client ask
+ * B1 — published in the CMS on 2026-12-22). Consent is still recorded only
+ * when the CMS publishes this exact version and `FEE_CONSENT_POLICY_APPROVED`
+ * is true; a mismatch fails closed.
  */
 
 /**
  * Whether the client has approved the revised privacy policy (ask B1).
  * While this is false the consent endpoints refuse to record anything.
  */
-export const FEE_CONSENT_POLICY_APPROVED = false;
+export const FEE_CONSENT_POLICY_APPROVED = true;
 
 /**
  * The policy version the server expects the CMS privacy page to publish.
  * A consent event is only valid at the version that was shown to the agent,
  * so this constant and the CMS-published version must match exactly.
  */
-export const FEE_CONSENT_POLICY_VERSION = "2026-12-15-draft";
+export const FEE_CONSENT_POLICY_VERSION = "2026-12-22";
 
 /** Where the agent reads the policy the consent refers to. */
 export const FEE_CONSENT_POLICY_URL = "/privacy";

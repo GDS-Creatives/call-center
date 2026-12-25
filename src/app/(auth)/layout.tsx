@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useToast } from "@/lib/use-toast";
 import MetaPixel from "@/components/meta-pixel";
+import CookieConsentBanner from "@/components/cookie-consent-banner";
 import "@/styles/auth.css";
 
 const EDITORIAL: Record<string, { eyebrow: string; headline: React.ReactNode; lede: string }> = {
@@ -88,6 +89,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className="auth-shell">
       <MetaPixel skipAuthCheck />
+      <CookieConsentBanner />
       <a href="#auth-main" className="auth-skip">
         Skip to content
       </a>

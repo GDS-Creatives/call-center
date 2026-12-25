@@ -36,9 +36,13 @@ const columns: Column<LogTableRow>[] = [
     header: "Agent / Account",
     render: (row) => (
       <span className="u-font-size-var-text-xs">
-        <strong>{text(row, "agent_name") || text(row, "agent_code") || "Unattributed"}</strong>
+        <strong>{text(row, "agent_name") || text(row, "user_email") || text(row, "agent_code") || "Unattributed"}</strong>
+        {text(row, "user_email") ? (
+          <span className="text-muted u-display-block">{text(row, "user_email")}</span>
+        ) : null}
         <span className="text-muted u-display-block">
           {text(row, "agency_name") || text(row, "agency_code") || "No account"}
+          {text(row, "user_role") ? ` · ${text(row, "user_role")}` : ""}
         </span>
       </span>
     ),

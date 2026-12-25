@@ -82,6 +82,8 @@ async function probeMarkers(pool) {
     ["0099", tables.has("closed_sales") && tables.has("showcase_sales") && tables.has("showcase_social_proof") && cols.has("app.agents.showcase_opt_in")],
     // Phase G4 — GHL signup sync operational trail.
     ["0095", tables.has("integration_sync_log")],
+    // Signup consent evidence + the explicit signup access-log event.
+    ["0100", tables.has("signup_consents") && cols.has("app.signup_consents.sms_opt_in") && cols.has("app.signup_consents.ip")],
   ];
 
   return Object.fromEntries(markers);

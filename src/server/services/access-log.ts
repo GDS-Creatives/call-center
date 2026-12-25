@@ -20,6 +20,7 @@ export const ACCESS_EVENTS = [
   "logout",
   "session_revoked",
   "password_reset",
+  "signup",
 ] as const;
 
 export type AccessEvent = (typeof ACCESS_EVENTS)[number];

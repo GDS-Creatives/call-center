@@ -72,6 +72,7 @@ const ACCESS_TYPE_OPTIONS: LogTypeOption[] = [
   { value: "logout", label: "Logout" },
   { value: "session_revoked", label: "Session revoked" },
   { value: "password_reset", label: "Password reset" },
+  { value: "signup", label: "Signup" },
 ];
 
 const WEBHOOK_TYPE_OPTIONS: LogTypeOption[] = [
@@ -104,6 +105,8 @@ const ACCESS_EXPORT_COLUMNS: AdminLogExportColumn[] = [
   { key: "date", label: "Date" },
   { key: "event", label: "Event" },
   { key: "agent", label: "Agent" },
+  { key: "user_email", label: "Email" },
+  { key: "user_role", label: "Role" },
   { key: "account", label: "Account" },
   { key: "method", label: "Method" },
   { key: "path", label: "Path" },
@@ -450,6 +453,8 @@ export function buildAccessLogExportRows(rows: AccessLogReadRow[]): Array<Record
     date: rowTimestamp(row, "created_at"),
     event: row.event,
     agent: rowAgent(row),
+    user_email: rowText(row, "user_email"),
+    user_role: rowText(row, "user_role"),
     account: rowAccount(row),
     method: rowText(row, "method"),
     path: rowText(row, "path"),
