@@ -12,12 +12,14 @@ export const GET = apiHandler(async (req, context) => {
   // gates here and roles branch explicitly. POST stays agents:manage.)
   if (!TUTORIAL_READER_ROLES.includes(context.user?.role ?? "")) return fail("Forbidden", 403);
   const agencyId = context.agencyId;
-  if (!agencyId) return ok([]);
   const category = new URL(req.url).searchParams.get("category");
   const canManage = hasPermission((context.user?.role ?? "") as Role, "agents", "manage");
-  const rows = canManage
+  // Publishers (and any signed-in viewer without an agency) read the
+  // platform-global guides only: a null agency matches just the platform
+  // agency's published rows in findPublishedWithProgress.
+  const rows = canManage && agencyId
     ? await tutorials.findByAgency(agencyId)
-    : await tutorials.findPublishedWithProgress(agencyId, context.user!.id);
+    : await tutorials.findPublishedWithProgress(agencyId ?? null, context.user!.id);
   const filtered = category ? rows.filter((r) => r.category === category) : rows;
   return ok(filtered);
 }, { auth: true });

@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const findAllMock = vi.hoisted(() => vi.fn(async () => [{ id: "t-draft" }]));
 const findPublishedMock = vi.hoisted(() => vi.fn(async () => [{ id: "t-live" }]));
 let sessionRole = "agent";
+let sessionAgencyId: string | null = "agency-1";
 
 vi.mock("@/server/repositories", () => ({
   tutorials: {
@@ -21,8 +22,8 @@ vi.mock("@/server/api-utils", async (importOriginal) => {
           return await handler(req, {
             ...(ctx as object),
             user: { id: "user-1", role: sessionRole },
-            agencyId: "agency-1",
-            membership: { id: "m-1" },
+            agencyId: sessionAgencyId,
+            membership: sessionAgencyId ? { id: "m-1" } : null,
           });
         } catch (e: unknown) {
           const err = e as { message?: string; status?: number };
@@ -42,6 +43,7 @@ function get(url: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   sessionRole = "agent";
+  sessionAgencyId = "agency-1";
 });
 
 describe("GET /api/v1/tutorials role split (P2.2)", () => {
@@ -60,5 +62,14 @@ describe("GET /api/v1/tutorials role split (P2.2)", () => {
     expect(res.status).toBe(200);
     expect(findAllMock).toHaveBeenCalledWith("agency-1");
     expect(findPublishedMock).not.toHaveBeenCalled();
+  });
+
+  it("publishers without an agency still get published platform guides", async () => {
+    sessionRole = "publisher";
+    sessionAgencyId = null;
+    const res = await get("/api/v1/tutorials");
+    expect(res.status).toBe(200);
+    expect(findPublishedMock).toHaveBeenCalledWith(null, "user-1");
+    expect(findAllMock).not.toHaveBeenCalled();
   });
 });

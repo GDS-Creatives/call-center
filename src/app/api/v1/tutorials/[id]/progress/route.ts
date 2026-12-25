@@ -13,9 +13,10 @@ export const PATCH = apiHandler(async (req, context) => {
   const { id } = await context.params;
   const userId = context.user?.id;
   if (!userId) return fail("Authentication required", 401);
-  if (!context.agencyId) return fail("Agency required", 403);
   const body = validate(tutorialProgressSchema, await req.json());
-  const tutorial = await tutorials.findById(id, context.agencyId).catch(() => null);
+  // No-agency viewers (publishers) can mark platform-global guides complete:
+  // findById with an undefined agency matches only platform-global rows.
+  const tutorial = await tutorials.findById(id, context.agencyId ?? undefined).catch(() => null);
   if (!tutorial) return fail("Tutorial not found", 404);
   const row = await tutorials.recordProgress(id, userId, body);
   return ok(row, row.completed ? "Tutorial completed" : "Progress saved");

@@ -86,9 +86,12 @@ export class TutorialRepository extends BaseRepository<TutorialRow> {
     );
   }
 
-  /** Published list with the viewer's progress joined (one query, no N+1). */
+  /** Published list with the viewer's progress joined (one query, no N+1).
+   *  `agencyId` may be null (e.g. a publisher portal user with no agency):
+   *  the SQL then matches only platform-global guides (agency_id = the
+   *  platform agency), because `t.agency_id = NULL` is never true. */
   async findPublishedWithProgress(
-    agencyId: string,
+    agencyId: string | null,
     userId: string,
     client?: PoolClient,
   ): Promise<TutorialWithProgress[]> {

@@ -243,7 +243,7 @@ function PublisherOverviewInner(){
             <section className="cc-card u-padding-14px" aria-label="Payout Overview">
               <span className="cc-kicker">Payout Overview</span>
               <p className="u-font-600-18px-var-serif u-margin-6px-0-0 u-color-var-ink">{formatCents(totalPayout)}</p>
-              <p className="text-muted u-font-size-var-text-xs u-margin-4px-0-0">Next payout: 15 Sept</p>
+              <p className="text-muted u-font-size-var-text-xs u-margin-4px-0-0">Paid monthly — see Payouts</p>
               <Link href="/dashboard/publisher/payouts" className="btn btn-primary btn-sm u-margin-top-10px u-width-100 u-justify-content-center u-border-radius-8px">View Payouts</Link>
             </section>
           </div>

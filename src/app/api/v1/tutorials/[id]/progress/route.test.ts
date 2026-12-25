@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const recordMock = vi.hoisted(() => vi.fn(async () => ({ tutorial_id: "t-1", completed: false })));
 const progressMock = vi.hoisted(() => vi.fn(async (): Promise<unknown> => null));
 const findTutorialMock = vi.hoisted(() => vi.fn(async () => ({ id: "t-1" })));
+let sessionAgencyId: string | null = "agency-1";
 
 vi.mock("@/server/repositories", () => ({
   tutorials: {
@@ -22,8 +23,8 @@ vi.mock("@/server/api-utils", async (importOriginal) => {
           return await handler(req, {
             ...(ctx as object),
             user: { id: "user-agent-1", role: "agent" },
-            agencyId: "agency-1",
-            membership: { id: "m-1" },
+            agencyId: sessionAgencyId,
+            membership: sessionAgencyId ? { id: "m-1" } : null,
           });
         } catch (e: unknown) {
           const err = e as { message?: string; status?: number };
@@ -47,6 +48,7 @@ const ctx = { params: Promise.resolve({ id: "t-1" }) };
 
 beforeEach(() => {
   vi.clearAllMocks();
+  sessionAgencyId = "agency-1";
 });
 
 describe("tutorial progress API (P2.2)", () => {
@@ -77,5 +79,16 @@ describe("tutorial progress API (P2.2)", () => {
     const res = await GET(req("GET"), ctx);
     expect(res.status).toBe(200);
     expect(progressMock).toHaveBeenCalledWith("t-1", "user-agent-1");
+  });
+
+  it("a no-agency viewer (publisher) can record progress on a platform-global guide", async () => {
+    sessionAgencyId = null;
+    const res = await PATCH(req("PATCH", { watched_seconds: 10, watched_percent: 100 }), ctx);
+    expect(res.status).toBe(200);
+    expect(findTutorialMock).toHaveBeenCalledWith("t-1", undefined);
+    expect(recordMock).toHaveBeenCalledWith("t-1", "user-agent-1", {
+      watched_seconds: 10,
+      watched_percent: 100,
+    });
   });
 });
