@@ -79,6 +79,8 @@ docs/
 
 | File | What it is |
 |---|---|
+| `reports/CLIENT_REQUIREMENTS_ALIGNMENT_2026-12-24.md` | **Client requirements traceability & gap audit (24 Dec 2026, resolution update 25 Dec)** — every admin/agent/new-point ask checked against deployed code (`bb5cda2`), live database, VPS config and UI; status matrix, contradictions/overlaps, open client inputs, required fixes, plus the 25 Dec resolution update (Didit secret + webhook verified, IP/fingerprint/log budget configured, Meta Pixel/CAPI live verified, GHL code ready pending token scope, agent browser retest) |
+| `reports/QA_CALLING_PUBLISHER_WALLET_2026-12-24.md` | **QA report (24 Dec 2026)** — calling logic (100/100), publisher portal (42/42), agencies/wallet/ledger (34/35), browser pass; all test fixtures cleaned; ledger 16 rows / 316,360 cents |
 | `reports/STATUS_REPORT_2026-12-23.md` | **Current status report (23 Dec 2026)** — 53/55 core tasks done (96%), Phase F complete, QA + Didit sandbox flow verified, updated legal docs live, what is done, what is left (deploy, B0 OTP, D6 rollout, Didit go-live, Phase G), exact go-live configuration checklists, and links |
 | `reports/QA_FULL_SWEEP_2026-12-23.md` | **Full QA sweep report (23 Dec 2026)** — every page and API route, role matrix, Reports/Logs/Calls/Leads/Closed Sale/Showcase/OTP flows, real Didit sandbox flow test, three bugs fixed at source with regression tests, cleanup and final gate |
 | `reports/PLATFORM_FLOW_AND_DASHBOARDS_2026-12-23.md` | **How the whole platform and the three dashboards work** — flow diagrams (full visitor→call→money lifecycle, Admin/Agent/Publisher dashboards, Didit flow, Closed Sale + showcase flow, OTP flow, reports/scope matrix) with plain-language explanation |
