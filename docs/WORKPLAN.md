@@ -7,7 +7,7 @@
 
 > **📋 What we need from the client** → see **[Client-side asks](#client-side-asks--what-we-need-from-the-client-and-what-each-item-blocks)** below. Two items block live work (the 10DLC business paperwork + Telnyx access — **B0**); five one-line answers each block one task; one deployment setting; and four Phase G items that are deliberately deferred.
 >
-> **📌 Current snapshot (23 Dec 2026):** **53/55 core tasks done (96%)**. Phase F (F1–F7) is complete; full QA sweep + Didit sandbox flow are verified. Remaining: **B0** (client 10DLC/EIN/Telnyx data), **D6 rollout** (client B1/B6), the **VPS deploy**, Didit production switches, and **G2–G6** (deferred integrations needing credentials/decisions). Full report: `docs/reports/STATUS_REPORT_2026-12-23.md` · Client test guide: `docs/client/CLIENT_TESTING_GUIDE_2026-12-23.md` · Flow diagrams: `docs/reports/PLATFORM_FLOW_AND_DASHBOARDS_2026-12-23.md`.
+> **📌 Current snapshot (23 Dec 2026):** **53/55 core tasks done (96%)**. Phase F (F1–F7) is complete; full QA sweep + Didit sandbox flow are verified. Remaining: **B0** (client 10DLC/EIN/Telnyx data), **D6 rollout** (client B1/B6), the **VPS deploy**, Didit production switches, and **G2–G6** (deferred integrations needing credentials/decisions). Full report: `docs/reports/STATUS_REPORT_2026-12-23.md` · Client test guide: `docs/client/CLIENT_TESTING_GUIDE_2026-12-23.md` · Flow diagrams: `docs/reports/PLATFORM_FLOW_AND_DASHBOARDS_2026-12-23.md`. [archived doc removed in 26 Dec 2026 docs cleanup]
 
 > The repo-root `ROADMAP.md` is the **older lifecycle roadmap** (Phases 0–7, Aug–Sep 2026). Phases 6 and 7 are deferred behind this cleanup. It is kept for history and is **not** the active queue.
 
@@ -195,7 +195,7 @@
 
 ### C7 — Post-buffer caller-ID deduction + per-campaign routing affordability
 
-**Plan:** `docs/plans/PLAN_C7_BUFFER_CHARGE_2026-12-14.md` (the analysis, the decisions and the slices).
+**Plan:** `docs/plans/PLAN_C7_BUFFER_CHARGE_2026-12-14.md` (the analysis, the decisions and the slices). [archived doc removed in 26 Dec 2026 docs cleanup]
 
 - **The gap it closes.** Today the reveal is gated by TIME only (`callerRevealFor`) and the agent is charged at CALL END (`deductAgentForCall`, a partial `min(balance, price)` charge). The client wants ONE atomic event at the buffer crossing where the reveal is **impossible without the payment**, and a shortfall **blocks** the reveal instead of charging a partial amount.
 - **The atomic event is one transaction that persists its verdict.** The verdict lives on the call (`app.calls.caller_reveal_state` — migration 0090): `charged` (the wallet paid), `blocked` (the wallet was short — NO ledger row, the number stays masked), `free` (nothing to pay), `not_crossed` (the call ended before the buffer), `legacy` (the call predates C7 and was charged by the old rule). The money path writes it; the reveal gate reads it. **One fact, two readers — they cannot disagree.**
@@ -433,7 +433,7 @@ A fresh-context reviewer re-read the whole path. It **confirmed 8 of the 9 round
 
 ## Phase E — Logs & Agent 360 🟡 E1 + E2 DONE (both review-fix rounds closed; the build plan is written)
 **Depends on:** Migration 0081–0085, proxy (A1).
-**The full plan:** `docs/plans/PLAN_PHASE_E_LOGS_AND_AGENT_360_2026-12-16.md`.
+**The full plan:** `docs/plans/PLAN_PHASE_E_LOGS_AND_AGENT_360_2026-12-16.md`. [archived doc removed in 26 Dec 2026 docs cleanup]
 
 | ID | Task | Depends | Test Gate |
 |---|---|---|---|
@@ -491,7 +491,7 @@ A fresh-context reviewer re-read the whole E1 path and came back **FAIL — 2 MA
 
 ## Phase F — Reports + Polish ✅ DONE (F1–F7 verified 2026-12-23)
 
-**The full plan:** `docs/plans/PLAN_PHASE_F_REPORTS_AND_POLISH_2026-12-17.md`.
+**The full plan:** `docs/plans/PLAN_PHASE_F_REPORTS_AND_POLISH_2026-12-17.md`. [archived doc removed in 26 Dec 2026 docs cleanup]
 
 | ID | Task | Test Gate |
 |---|---|---|
@@ -506,7 +506,7 @@ A fresh-context reviewer re-read the whole E1 path and came back **FAIL — 2 MA
 **Gate:** Lighthouse a11y ≥ 95 on Command, Calls, Wallet · Client QA passes.  
 **Tests:** none new beyond phase-specific additions.
 
-> **Full QA sweep (2026-12-23):** every page (89 page files, public/auth/admin/agent/publisher + mobile 375) and every API route (124 GET × 4 auth modes, 109 unauth mutating gates, reports/logs/calls/leads/closed-sale use cases, phone OTP gates, + Didit provider) tested live. **0 × 5xx**; three findings fixed at source with regression tests (products seeding 500; admin cross-agency lead scoping/export/notice; compact `+1` E.164 phone rejected in OTP). Report: `docs/reports/QA_FULL_SWEEP_2026-12-23.md`.
+> **Full QA sweep (2026-12-23):** every page (89 page files, public/auth/admin/agent/publisher + mobile 375) and every API route (124 GET × 4 auth modes, 109 unauth mutating gates, reports/logs/calls/leads/closed-sale use cases, phone OTP gates, + Didit provider) tested live. **0 × 5xx**; three findings fixed at source with regression tests (products seeding 500; admin cross-agency lead scoping/export/notice; compact `+1` E.164 phone rejected in OTP). Report: `docs/reports/QA_FULL_SWEEP_2026-12-23.md`. [archived doc removed in 26 Dec 2026 docs cleanup]
 
 > **Four things the plan settled that the spec left open.**
 > 1. **The Admin Reports export is broken today and the plan fixes it first.** `src/app/api/v1/reports/export/calls/route.ts` filters `WHERE c.agency_id = $1` with an admin's `agencyId = null` — and `c.agency_id = NULL` matches no row, so **a platform admin downloads an empty file**. It also **hard-codes 30 days** (ignoring the range the user picked) and **sums every invoice status** while the screen counts only *paid* ones — so **the download can disagree with the screen**. The plan routes every tab's export through the **same service call the table uses**, so the two cannot diverge, and reuses D5's 5,000-row cap + `X-Export-Truncated`.
@@ -546,7 +546,7 @@ A fresh-context reviewer re-read the whole E1 path and came back **FAIL — 2 MA
 
 | ID | Task | Depends on | What the client must supply | Flag | Effort | Status |
 |---|---|---|---|---|---|---|
-| **G1** | **Didit identity verification** + the Compliance queue + the Settings toggle | **E2** (the `webhook_events` table — a Didit delivery is a webhook event, including a declined one) | Nothing external to **build** — but a Didit account + workflow ID must be created before it can be tested live | `IDENTITY_VERIFICATION_ENABLED` | ~3 dev-days | ✅ **SHIPPED 2026-12-19** (`1100d29`, 40 files) — migration **0083** applied **out of order** after 0097 and recorded (`check:migrations`: 94 files, 0001→0097, all recorded); the Didit adapter + signature-verified webhook (also a `webhook_events` row), the session endpoint, the go-live gate (ON+require blocks until approved; a provider error **fails open**), `/dashboard/admin/compliance` (override requires a reason, audited), the Settings block (secrets encrypted at rest, masked only), the agent Verify-identity step, and the **E4 seam** `readIdentityVerificationForAgent()`. **Independent review PASS** (no MAJOR; 4 MINOR + 5 NIT **all closed** in `3bb2e88`: UUID event-id replay counter, `status.updated`-only verdict dispatch, `created_at` out-of-order guard, Didit `-Previous` rotation headers, and the three NITs). **Ships dark** — the flag defaults OFF and effective ON requires BOTH the env flag and the stored toggle. **No money moved**. **2026-12-23:** real sandbox flow verified end-to-end (settings → session → hosted `verify.didit.me` sandbox ID step → signed `status.updated` webhook → redacted approved verdict → agent identity page + admin Compliance/Settings) — production go-live needs deploy, flag ON, toggle ON, webhook URL + secret; see `docs/reports/STATUS_REPORT_2026-12-23.md`. |
+| **G1** | **Didit identity verification** + the Compliance queue + the Settings toggle | **E2** (the `webhook_events` table — a Didit delivery is a webhook event, including a declined one) | Nothing external to **build** — but a Didit account + workflow ID must be created before it can be tested live | `IDENTITY_VERIFICATION_ENABLED` | ~3 dev-days | ✅ **SHIPPED 2026-12-19** (`1100d29`, 40 files) — migration **0083** applied **out of order** after 0097 and recorded (`check:migrations`: 94 files, 0001→0097, all recorded); the Didit adapter + signature-verified webhook (also a `webhook_events` row), the session endpoint, the go-live gate (ON+require blocks until approved; a provider error **fails open**), `/dashboard/admin/compliance` (override requires a reason, audited), the Settings block (secrets encrypted at rest, masked only), the agent Verify-identity step, and the **E4 seam** `readIdentityVerificationForAgent()`. **Independent review PASS** (no MAJOR; 4 MINOR + 5 NIT **all closed** in `3bb2e88`: UUID event-id replay counter, `status.updated`-only verdict dispatch, `created_at` out-of-order guard, Didit `-Previous` rotation headers, and the three NITs). **Ships dark** — the flag defaults OFF and effective ON requires BOTH the env flag and the stored toggle. **No money moved**. **2026-12-23:** real sandbox flow verified end-to-end (settings → session → hosted `verify.didit.me` sandbox ID step → signed `status.updated` webhook → redacted approved verdict → agent identity page + admin Compliance/Settings) — production go-live needs deploy, flag ON, toggle ON, webhook URL + secret; see `docs/reports/STATUS_REPORT_2026-12-23.md`. | [archived doc removed in 26 Dec 2026 docs cleanup]
 | **G2** | **PandaDoc e-sign gate before card entry** + the signature record | The Stripe card-entry point (Phase B funding flow) | 🔴 **PandaDoc API key, template ID, the agreement document, and a decision on whether agency admins also sign** (ask **D2**) | `esign_required_for_card` | ~3 dev-days | ⏸️ Deferred — ⚠️ **elevated 2026-12-10: the client confirmed this is a HARD gate, not a nice-to-have** — a first-time signer must sign before adding a card, and the signature evidence (agreement version, signer, timestamp, IP/device, document ref) links to the funding record for chargeback defence (D-43) |
 | **G3** | **Meta Pixel / Conversion API** (`Lead`, `CompleteRegistration`, `Purchase`) | Nothing | 🔴 Pixel ID, CAPI token, test event code (ask **D3**) | `meta_pixel_enabled` | ~1.5 dev-days | ⏸️ Deferred — client parked it |
 | **G4** | **GoHighLevel sign-up workflow** (`agent.created` + licensed states) | The Phase B sign-up event | 🔴 GHL API key + location ID (ask **D4**) | `ghl_sync_enabled` | ~2 dev-days | ⏸️ Deferred — client parked it |
@@ -609,7 +609,7 @@ A fresh-context reviewer re-read the whole E1 path and came back **FAIL — 2 MA
 
 ## Client-side asks — what we need from the client, and what each item blocks
 
-**Everything we can build without the client, we build.** The list below is the complete set of things only the client can supply. Two of them block live work; the rest block one task each. The client-facing version of this list is `docs/client/CLIENT_PHASE_REPORT_2026-12-15.md` §13.
+**Everything we can build without the client, we build.** The list below is the complete set of things only the client can supply. Two of them block live work; the rest block one task each. The client-facing version of this list is `docs/client/CLIENT_PHASE_REPORT_2026-12-15.md` §13. [archived doc removed in 26 Dec 2026 docs cleanup]
 
 ### 🔴 BLOCKING — nothing else can start until this lands
 
@@ -624,7 +624,7 @@ A fresh-context reviewer re-read the whole E1 path and came back **FAIL — 2 MA
 
 | # | Question | Our recommended answer (already implemented or ready) | Blocks | Waiting since |
 |---|---|---|---|---|
-| **B1** | **Privacy policy revision** — will you write it, or shall we draft it for your review? | **ANSWERED 2026-12-17 - "Share the draft with me." So we draft it**, — faster, and the revised version is needed to make the fee auto-charge consent defensible. The client only has to read and approve it. | **D6 slice 2** — the consent machinery is built and **fails closed** until the published policy is active and version-matched, The draft is in flight (`docs/legal/PRIVACY_POLICY_DRAFT_2026-12-17.md`); after the client approves it we publish it to the CMS with a final version string, and only then can an agent's consent be accepted. | **answered 2026-12-17** |
+| **B1** | **Privacy policy revision** — will you write it, or shall we draft it for your review? | **ANSWERED 2026-12-17 - "Share the draft with me." So we draft it**, — faster, and the revised version is needed to make the fee auto-charge consent defensible. The client only has to read and approve it. | **D6 slice 2** — the consent machinery is built and **fails closed** until the published policy is active and version-matched, The draft is in flight (`docs/legal/PRIVACY_POLICY_DRAFT_2026-12-17.md`); after the client approves it we publish it to the CMS with a final version string, and only then can an agent's consent be accepted. | **answered 2026-12-17** | [archived doc removed in 26 Dec 2026 docs cleanup]
 | **B2** | **Closed Sale leaderboard** — yes or no? | **ANSWERED 2026-12-17 - "Yes", plus NEW SCOPE:** *"apart from agents the admin can add closed sales reports and showcase it to agents as the form of marketing"* and *"the admin can create some agents and put it so it showcases the success of agents."* | **F6** - this also closes the master spec's **D-41** (the leaderboard was waiting on a yes/no). The new scope is tracked as **F7**. | **answered 2026-12-17** |
 | **B3** | **Closed Sale timestamps** — confirm the randomised timestamps, with the disclosure line? | **ANSWERED 2026-12-17 - and the answer is NOT what we proposed.** *"closed sale timestamp should not be shown on the leaderboard. Anyone who closes a sale should [see it]. It should first shown as a Side Notification that example 'John closed an FE policy with AP'... we need to show this on the sign up site as a form of marketing. We need to also show this on agent portal."* | **F6** - **NO timestamp on the leaderboard at all**, so the master spec's **D-40** (the randomised-timestamp disclosure) no longer needs a disclosure line - the simpler and safer reading of the client's instruction is to show no timestamp. The sale is announced by a **side notification** ("John closed an FE policy with AP"), appears as **social proof on the public sign-up site**, and shows in the **agent portal**. | **answered 2026-12-17** |
 | **B4** | **Caller-ID charge price** — confirm one wallet charge per call at the campaign's per-call price, at the buffer crossing | **NOT ANSWERED - the client wrote "i don't understand properly the Caller ID charge part."** This is **our fault**: we described it in implementation words, so it must be re-asked in plain language (the re-explanation is in `docs/client/CLIENT_REPLIES_REPORT_2026-12-17.md`). The feature is built, live and reviewed - only the client's confirmation is missing. | **C7** - already built and reviewed; the confirmation closes the contract | **2026-12-10 - re-ask 2026-12-17** |
@@ -705,7 +705,7 @@ Removed to avoid confusion:
 - `docs/PROGRESS.md` — **the log**: append-only session history
 - `docs/README.md` — index of every doc in this folder
 - `docs/client/CLIENT_REPLIES_REPORT_2026-12-07.md` — what the client approved, what ships now vs Phase G
-- `docs/client/CLIENT_UPDATE_2026-12-10.md` — current plain-language client update
+- `docs/client/CLIENT_UPDATE_2026-12-10.md` — current plain-language client update [archived doc removed in 26 Dec 2026 docs cleanup]
 - `docs/client/CLIENT_DECISIONS_2026-12-10.md` — the client's 2026-12-10 answers as exact implementation contracts (caller-ID reveal + wallet, auto-lock, Closed Sale, fees/consent/PandaDoc) + what is still needed
-- `docs/reports/PHASE_B_PROGRESS_REPORT.md` — technical progress report (Phases 0→B)
+- `docs/reports/PHASE_B_PROGRESS_REPORT.md` — technical progress report (Phases 0→B) [archived doc removed in 26 Dec 2026 docs cleanup]
 - `../ROADMAP.md` — the **older lifecycle roadmap** (Phases 0–7, Aug–Sep 2026). Its Phases 0/1/1.5/2/3 are complete; **Phases 6 (RTB marketplace) and 7 (CMS) are deferred** behind the Phase 0→F cleanup. Kept for history — it is **not** the active queue.

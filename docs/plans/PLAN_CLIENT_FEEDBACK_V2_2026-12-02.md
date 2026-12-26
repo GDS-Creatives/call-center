@@ -1009,7 +1009,7 @@ Per phase, non-negotiable:
 ## 14. Companion documents
 
 - `docs/client/CLIENT_REPLIES_REPORT_2026-12-07.md` — what we understood, what ships now, what ships at the end.
-- `docs/client/CLIENT_UPDATE_2026-12-10.md` — the current client update (Phases 0–B, plain language).
+- `docs/client/CLIENT_UPDATE_2026-12-10.md` — the current client update (Phases 0–B, plain language). [archived doc removed in 26 Dec 2026 docs cleanup]
 - `docs/WORKPLAN.md` — live task-level roadmap with per-phase test gates.
 
 **Execution order is fixed:** Phases 0 → A → B → C → D → E → F. Phase G (deferred integrations) does not start until F is signed off.

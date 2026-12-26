@@ -294,4 +294,4 @@ Acceptable, but it must be documented for the client, not silently dropped. B2's
 
 - `docs/plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md` — master plan (Phase G added)
 - `docs/WORKPLAN.md` — live task-level roadmap with per-phase test gates
-- `docs/client/CLIENT_UPDATE_2026-12-10.md` — the current client update (Phases 0–B)
+- `docs/client/CLIENT_UPDATE_2026-12-10.md` — the current client update (Phases 0–B) [archived doc removed in 26 Dec 2026 docs cleanup]

@@ -382,5 +382,5 @@ The reasons, each verified against the code rather than assumed:
 | **this file** | The full Phase G build plan — the task-by-task design, the migrations, the flags, the risks. |
 | `docs/WORKPLAN.md` → "Phase G" | The live queue: the task table, the order, the gate, the effort. |
 | `docs/PROGRESS.md` | The append-only log — one line per Phase G task as it ships. |
-| `docs/client/CLIENT_PHASE_REPORT_2026-12-15.md` §13 | The client-facing version of the asks. |
-| `docs/client/DRAFT_CLIENT_ASK_2026-12-15.md` | The ready-to-send message. |
+| `docs/client/CLIENT_PHASE_REPORT_2026-12-15.md` §13 | The client-facing version of the asks. | [archived doc removed in 26 Dec 2026 docs cleanup]
+| `docs/client/DRAFT_CLIENT_ASK_2026-12-15.md` | The ready-to-send message. | [archived doc removed in 26 Dec 2026 docs cleanup]

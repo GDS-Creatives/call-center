@@ -18,7 +18,7 @@
 | `docs/plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md` | Master spec, decisions register D-1…D-43 |
 | `docs/plans/PLAN_PHASE_G_DEFERRED_INTEGRATIONS_2026-12-16.md` | G1–G6 build specs and credential asks |
 | `docs/client/CLIENT_TESTING_GUIDE_2026-12-23.md` | What the client was told is ready / not ready |
-| `docs/reports/QA_CALLING_PUBLISHER_WALLET_2026-12-24.md` | Latest call/publisher/wallet QA evidence |
+| `docs/reports/QA_CALLING_PUBLISHER_WALLET_2026-12-24.md` | Latest call/publisher/wallet QA evidence | [archived doc removed in 26 Dec 2026 docs cleanup]
 
 ## Live snapshot at audit time
 
@@ -120,12 +120,12 @@
 6. **GHL owns automation vs platform owns lock:** client wants GHL to send day-10 warning/day-14 notice; implementation correctly makes the platform the lock authority, but GHL integration is missing, so only in-app/email outbox notifications exist when the sweep finds a notice condition. A GHL outage cannot unlock accounts (correct), but GHL notices are not sent.
 7. **Default pre-paid vs existing agencies:** new agencies default to pay-as-you-go, but 14/15 existing agencies remain subscription + wallet and Plans is always in the nav. Existing unchanged was the agreed D-5 rule; if the client expects the whole platform to look pre-paid now, admin must switch them or a global default view is needed.
 8. **6-month logs + storage capacity:** retention code and daily purge are live, but the storage budget is unset so the 70% alert cannot fire; privacy policy still says 180-day deletion is “planned but not currently implemented” (stale after E5 shipped). Update legal text and configure budget.
-9. **Docs vs reality:** `docs/WORKPLAN.md` / `docs/reports/STATUS_REPORT_2026-12-23.md` mark 53/55 core tasks done; several client-visible requirements are still partial or off in production (see statuses). `docs/client/CLIENT_TESTING_GUIDE_2026-12-23.md` says Didit stays OFF until configured, but production was switched ON + required on 2026-12-24 without a webhook secret. `docs/README.md` also omits several newer reports.
+9. **Docs vs reality:** `docs/WORKPLAN.md` / `docs/reports/STATUS_REPORT_2026-12-23.md` mark 53/55 core tasks done; several client-visible requirements are still partial or off in production (see statuses). `docs/client/CLIENT_TESTING_GUIDE_2026-12-23.md` says Didit stays OFF until configured, but production was switched ON + required on 2026-12-24 without a webhook secret. `docs/README.md` also omits several newer reports. [archived doc removed in 26 Dec 2026 docs cleanup]
 10. **Sidebar promise vs current UI:** master spec promised agent 9 / admin 14 nav items; current `src/app/dashboard/nav-config.ts` has **14 agent items and 27 admin items**. This directly conflicts with the client's “remove all unnecessary options” and the declutter theme.
 11. **Skills rename vs residual Skills UI:** plan D-1 renamed Skills to Products, but admin new-agent/list/profile screens and the first-run Command modal still say “Skills/verticals”. This is both a client-facing terminology gap and a leftover from the plan's acceptance criteria (“zero modal on Command”).
 12. **Closed Sale data on production:** latest client testing guide uses “Jordan … FE … AP” as a showcase example; production currently has that orphan feed notice and 3 showcase sales (1 active public). Confirm whether these are intended demo marketing or leftover QA data to clear.
 13. **Legal accuracy:** Privacy Policy 2026-12-22 §7.4 says 180-day log deletion is not implemented (it is now implemented), and §9 mentions SMS for login/2FA/password recovery (only signup phone verification is built). Align policy text with the actual platform.
-14. **Older client-facing docs vs final policy:** `docs/client/CLIENT_REPLIES_REPORT_2026-12-17.md` still describes the privacy policy as a draft in flight; `docs/legal/PRIVACY_POLICY_CLIENT_2026-12-22.md` is now published in CMS. Code still expects the draft version/approval flag.
+14. **Older client-facing docs vs final policy:** `docs/client/CLIENT_REPLIES_REPORT_2026-12-17.md` still describes the privacy policy as a draft in flight; `docs/legal/PRIVACY_POLICY_CLIENT_2026-12-22.md` is now published in CMS. Code still expects the draft version/approval flag. [archived doc removed in 26 Dec 2026 docs cleanup]
 15. **Didit live config vs go-live gate:** enabling identity verification with `require_before_go_live=true` and no approved agents creates a hard operational conflict: every agent is blocked from going online until verified/overridden, while the webhook is refused for lack of a signing secret. This is the highest-priority alignment failure.
 
 ---
@@ -195,7 +195,7 @@ Also confirm the Didit workflow ID is the intended live published workflow (`4b8
 | **Medium** | Funding lock code is live but not enforced (flag unset); 2 of 9 approved agents compute locked | `src/server/services/agent-funding-lock.ts:65-68`; DB `agent_funding_state` counts; VPS env unset |
 | **Low** | Scripts empty-state still references Final Expense | `src/app/dashboard/scripts/page.tsx:167` |
 | **Low** | Access logs from page navigation carry no user id, so per-agent access history shows API calls but not page views | `src/proxy.ts:78` calls `logAccess` with no actor; DB has 7,557 user-null rows (e.g. `/dashboard/admin` rows) |
-| **Low (docs)** | `docs/README.md` does not list the newest reports (e.g. QA_CALLING report); `STATUS_REPORT`/`WORKPLAN` claim more live readiness than production shows | `docs/README.md`; `docs/reports/STATUS_REPORT_2026-12-23.md`; `docs/WORKPLAN.md` |
+| **Low (docs)** | `docs/README.md` does not list the newest reports (e.g. QA_CALLING report); `STATUS_REPORT`/`WORKPLAN` claim more live readiness than production shows | `docs/README.md`; `docs/reports/STATUS_REPORT_2026-12-23.md`; `docs/WORKPLAN.md` | [archived doc removed in 26 Dec 2026 docs cleanup]
 | **Low (data)** | Test/demo rows in production outbox/showcase | `app.outbox`: 1 orphan `closed_sale.closed`, 2 `funding.locked` + 2 `funding.unlocked`; `closed_sales` 0; `showcase_sales` 3 (1 active) |
 
 ---
