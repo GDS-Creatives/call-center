@@ -37,6 +37,7 @@ This folder holds the documents that matter day to day: the **workplan**, the **
 | File | What it is |
 |---|---|
 | `docs/reports/FINAL_REPORT_2026-12-26.md` | **Final project report** — our work done: planned phases, extra out-of-scope work, 25–26 Dec decisions, database/deployment changes, verification, live snapshot and what is left |
+| `docs/reports/FINAL_REPORT_2026-12-26.docx` | **Final project report (Word version)** — same content, formatted for sharing, with clickable links and page numbers |
 | `docs/reports/CLIENT_REQUIREMENTS_ALIGNMENT_2026-12-24.md` | **Requirements traceability audit** — every client ask checked against code, database and live config. §3 lists the client messages that arrived after the original doc files (out of scope) |
 
 ## `plans/` — reference plans
