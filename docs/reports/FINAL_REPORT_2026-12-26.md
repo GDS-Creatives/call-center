@@ -30,12 +30,12 @@
 - `docs/Agent- Points To Change.docx` — **11 agent points** (G1–G11).
 - These were turned into the agreed **55-task plan** (Phases 0 → F, plus deferred Phase G) in `docs/plans/PLAN_CLIENT_FEEDBACK_V2_2026-12-02.md`.
 
-**Out of scope — client messages that arrived AFTER those doc files were sent.** The requirements audit (`docs/reports/CLIENT_REQUIREMENTS_ALIGNMENT_2026-12-24.md`) records them in two groups:
+**Out of scope — client messages that arrived after those doc files were sent.** The requirements audit (`docs/reports/CLIENT_REQUIREMENTS_ALIGNMENT_2026-12-24.md`) records them in two groups:
 
 1. **The client's later file `currentProgress on call center.docx`** — labelled the **“outside doc file new points” list**: **PandaDoc e-sign, Meta Pixel/CAPI, GoHighLevel sync, publisher phone provisioning, 10DLC/SMS OTP**.
 2. **Later client messages and decisions** — §3 of the same audit (“Later client messages, new-points list and decisions”): billable/non-billable caller-ID behaviour, licensed states at signup, 6-month logs + IP + storage capacity, postpaid/prepaid default, 14-day auto-lock + day-10 warning, Closed Sale entry/feed/leaderboard/showcase, True Ring scripts, simplified Take Calls, Meta Pixel/CAPI, GHL signup workflow, publisher one-screen provisioning, PandaDoc gate, SMS OTP, auto-charge consent + privacy policy, caller-ID reveal/charge rule refinements, and the deployment values C1/C2. Follow-up asks followed later: cookie banner, signup consents + SMS opt-in, fee-model switch, legacy waivers, funding-lock enforcement.
 
-**We completed most of these out-of-scope items anyway** because they were needed for launch and quality. They took additional time outside the original estimate. A few remain on hold because they need client credentials or decisions (listed in section 3.4).
+**We went ahead and completed most of these out-of-scope items** because they were needed for launch and quality, which added extra work beyond the original plan. A few remain on hold pending client credentials or decisions (listed in section 3.4).
 
 ---
 
@@ -47,7 +47,7 @@
 |---|---|---|
 | **Didit identity verification (G1)** | Full integration, Compliance queue with Approve/Override, admin setting toggle, webhook verification; recovered the webhook secret from the client’s Didit account via API, configured production keys and webhook, verified a signed webhook and tested the sandbox flow | ✅ **Live** — identity verification is ON and required before going live |
 | **Meta Pixel + Conversions API (G3)** | Consent-gated browser Pixel (loads only after cookie Accept), server-side CAPI with SHA-256 hashed email/phone, Lead / CompleteRegistration / Purchase events, event-ID matching, kill switches; live Pixel/CAPI configured and verified (`events_received: 1`) | ✅ **Live** |
-| **GoHighLevel contact sync (G4)** | Sync code, migration `0095`, worker retry job, environment config, 5 unit tests; deployed | 🟡 **Code deployed, switch OFF** — the supplied token lacks Contacts permission; needs a new token |
+| **GoHighLevel contact sync (G4)** | Sync code, migration `0095`, worker retry job, environment config, 5 unit tests; deployed | 🟡 **Code deployed, switch OFF** — the current GoHighLevel token does not yet include Contacts read/write permission; the sync can be switched on once a new token is provided |
 
 ### 3.2 Later client-message requests we completed (out of scope)
 
@@ -67,7 +67,7 @@
 | **Signup consents + signup access logs** | Separate SMS opt-in checkbox, server-side Terms gate, append-only `app.signup_consents` table, new `signup` access-log event, Admin Logs filter/export by Signup, Email and Role (migration `0100`) |
 | **26 Dec decisions** | Per-call-only fee model, legacy fees & invoices waived ($1,450 + $1,650), funding-lock enforcement ON, Privacy Policy version 2026-12-26 — detailed in section 5 |
 
-### 3.3 Extra work we did proactively (not requested by the client)
+### 3.3 Extra work we did proactively (reliability, quality and polish)
 
 - **Payments / Stripe audit:** payment mode now comes from the Stripe session ID prefix (`cs_live_` / `cs_test_`) instead of the unreliable flag; corrected 4 historical rows (migration `0102`); checked 22 expired/unpaid sessions directly with Stripe and marked 18 failed (migration `0103`); test and live totals cleanly separated.
 - **Live QA defect batch (8 real bugs fixed):** wallet/ledger totals displayed as $20,012,310 instead of $13.23; calls stuck in “ringing” after a claim failure; agent Reject returning 403; admin cross-agency scoping errors; switching a member to publisher left agent availability online; unsigned mock telephony webhook exposed; publisher tracking ID missing from overview; stale-session redirect loop.
@@ -78,7 +78,7 @@
 - **Data cleanups:** removed leftover “Jordan closed an FE policy” demo data; removed **$1,734.00** of Stripe test-mode wallet credits with 7 canonical debits (section 5.3); deleted the unverified QA signup test account; deleted the temporary demo publisher used for guide screenshots.
 - **Docs folder cleanup (26 Dec):** removed 30 stale markdown files (old updates, drafts, superseded legal versions, completed phase plans, old QA/progress/status reports, research notes). Kept the workplan, live log, client messages, decisions, current legal documents, current dashboard guide, requirements alignment audit and final report.
 
-### 3.4 Out-of-scope items still on hold (need client input)
+### 3.4 Out-of-scope items still on hold (awaiting client details)
 
 | Item | What is built | What we need |
 |---|---|---|
@@ -236,7 +236,7 @@ Total: **103 migration files, `0001` → `0105`**, all recorded. (`0094` and `00
 
 ## 9. What is still left
 
-**Waiting on the client (cannot finish without client input):**
+**Waiting on client details (these cannot be completed until they are provided):**
 1. **GoHighLevel token** with Contacts read/write → switch GHL sync ON and test one contact sync.
 2. **SMS OTP / 10DLC** — EIN, exact legal business name, registered business address, 3 sample OTP texts, Telnyx access → register the number/campaign and switch phone verification on.
 3. **PandaDoc e-sign** — agreement template, PandaDoc API key, decision whether agency admins also sign → build and enable.
